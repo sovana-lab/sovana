@@ -13,9 +13,18 @@ def main() -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
 
     mapping = [
-        (repo_root / "specs" / "ephemeris" / "ephemeris_1900_2100.bin", data_dir / "ephemeris_1900_2100.bin"),
-        (repo_root / "specs" / "geo" / "vn_bi_temporal_geo.json", data_dir / "vn_bi_temporal_geo.json"),
-        (repo_root / "specs" / "geo" / "vn_tz_regimes.json", data_dir / "vn_tz_regimes.json"),
+        (
+            repo_root / "specs" / "ephemeris" / "ephemeris_1900_2100.bin",
+            data_dir / "ephemeris_1900_2100.bin",
+        ),
+        (
+            repo_root / "specs" / "geo" / "vn_bi_temporal_geo.json",
+            data_dir / "vn_bi_temporal_geo.json",
+        ),
+        (
+            repo_root / "specs" / "geo" / "vn_tz_regimes.json",
+            data_dir / "vn_tz_regimes.json",
+        ),
     ]
     for src, dst in mapping:
         shutil.copy2(src, dst)

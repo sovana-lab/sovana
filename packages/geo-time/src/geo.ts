@@ -1,10 +1,13 @@
 import { loadGeoDataset } from './data.js';
 import type {
   DistrictLegacy,
+  GeoDataset,
+  HistoricalAlias,
   LocationQuery,
   ProvinceLegacy63,
   ProvincePost2025,
   ResolvedLocation,
+  SpecialZone,
 } from './types.js';
 
 export function stripAccents(text: string): string {
@@ -42,24 +45,133 @@ function makeCoords(lat: number, lon: number): { latMicroDeg: number; lonMicroDe
   };
 }
 
+interface IndexedDistrict {
+  order: number;
+  dist: DistrictLegacy;
+  fullKey: string;
+  prov63Key: string;
+  post2025Key: string;
+}
+
+interface GeoIndex {
+  geo: GeoDataset;
+  p34ById: Map<string, ProvincePost2025>;
+  p34ByKey: Map<string, ProvincePost2025>;
+  p63ByCode: Map<string, ProvinceLegacy63>;
+  p63ByKey: Map<string, ProvinceLegacy63>;
+  szByKey: Map<string, SpecialZone>;
+  distByCode: Map<string, IndexedDistrict>;
+  distByFullKey: Map<string, IndexedDistrict[]>;
+  distByKey: Map<string, IndexedDistrict[]>;
+  aliasByKey: Map<string, HistoricalAlias>;
+}
+
+let cachedIndex: GeoIndex | null = null;
+
+function addToBucket(map: Map<string, IndexedDistrict[]>, k: string, item: IndexedDistrict): void {
+  let arr = map.get(k);
+  if (!arr) {
+    arr = [];
+    map.set(k, arr);
+  }
+  if (!arr.includes(item)) {
+    arr.push(item);
+  }
+}
+
+function getGeoIndex(): GeoIndex {
+  if (cachedIndex) return cachedIndex;
+  const geo = loadGeoDataset();
+
+  const p34ById = new Map<string, ProvincePost2025>();
+  const p34ByKey = new Map<string, ProvincePost2025>();
+  for (const p of geo.provincesPost2025) {
+    p34ById.set(p.id, p);
+    for (const k of [normalizeSearchKey(p.shortName), normalizeSearchKey(p.name)]) {
+      if (!p34ByKey.has(k)) p34ByKey.set(k, p);
+    }
+  }
+
+  const p63ByCode = new Map<string, ProvinceLegacy63>();
+  const p63ByKey = new Map<string, ProvinceLegacy63>();
+  for (const p of geo.provincesLegacy63) {
+    p63ByCode.set(p.code, p);
+    for (const k of [normalizeSearchKey(p.shortName), normalizeSearchKey(p.name)]) {
+      if (!p63ByKey.has(k)) p63ByKey.set(k, p);
+    }
+  }
+
+  const szByKey = new Map<string, SpecialZone>();
+  for (const sz of geo.specialZones) {
+    for (const k of [
+      sz.id,
+      normalizeSearchKey(sz.shortName),
+      normalizeSearchKey(sz.name),
+      normalizeSearchKey(sz.name, false),
+    ]) {
+      if (!szByKey.has(k)) szByKey.set(k, sz);
+    }
+  }
+
+  const distByCode = new Map<string, IndexedDistrict>();
+  const distByFullKey = new Map<string, IndexedDistrict[]>();
+  const distByKey = new Map<string, IndexedDistrict[]>();
+  for (let i = 0; i < geo.districtsLegacy.length; i++) {
+    const dist = geo.districtsLegacy[i]!;
+    const fullKey = normalizeSearchKey(dist.name, false);
+    const shortKey = normalizeSearchKey(dist.name, true);
+    const item: IndexedDistrict = {
+      order: i,
+      dist,
+      fullKey,
+      prov63Key: normalizeSearchKey(dist.province63Name),
+      post2025Key: normalizeSearchKey(dist.post2025Name),
+    };
+    distByCode.set(dist.code, item);
+    addToBucket(distByFullKey, fullKey, item);
+    addToBucket(distByKey, shortKey, item);
+  }
+
+  const aliasByKey = new Map<string, HistoricalAlias>();
+  for (const alias of geo.historicalAliases) {
+    for (const n of [alias.name, ...alias.aliases]) {
+      for (const k of [normalizeSearchKey(n), normalizeSearchKey(n, false)]) {
+        if (!aliasByKey.has(k)) aliasByKey.set(k, alias);
+      }
+    }
+  }
+
+  cachedIndex = {
+    geo,
+    p34ById,
+    p34ByKey,
+    p63ByCode,
+    p63ByKey,
+    szByKey,
+    distByCode,
+    distByFullKey,
+    distByKey,
+    aliasByKey,
+  };
+  return cachedIndex;
+}
+
 export function listProvinces34(): readonly ProvincePost2025[] {
-  return loadGeoDataset().provincesPost2025;
+  return getGeoIndex().geo.provincesPost2025;
 }
 
 export function listProvinces63(): readonly ProvinceLegacy63[] {
-  return loadGeoDataset().provincesLegacy63;
+  return getGeoIndex().geo.provincesLegacy63;
 }
 
 export function map63To34(codeOrName: string): ProvincePost2025 {
-  const geo = loadGeoDataset();
-  const key = normalizeSearchKey(codeOrName);
-  const p63 = geo.provincesLegacy63.find(
-    (p) => p.code === codeOrName.trim() || normalizeSearchKey(p.shortName) === key || normalizeSearchKey(p.name) === key,
-  );
+  const idx = getGeoIndex();
+  const trimmed = codeOrName.trim();
+  const p63 = idx.p63ByCode.get(trimmed) ?? idx.p63ByKey.get(normalizeSearchKey(trimmed));
   if (!p63) {
     throw new Error(`Legacy 63 province not found: ${codeOrName}`);
   }
-  const p34 = geo.provincesPost2025.find((p) => p.id === p63.post2025Id);
+  const p34 = idx.p34ById.get(p63.post2025Id);
   if (!p34) {
     throw new Error(`Post-2025 province missing for code ${p63.code}`);
   }
@@ -67,27 +179,21 @@ export function map63To34(codeOrName: string): ProvincePost2025 {
 }
 
 export function map34To63(idOrName: string): ProvinceLegacy63[] {
-  const geo = loadGeoDataset();
-  const key = normalizeSearchKey(idOrName);
-  const p34 = geo.provincesPost2025.find(
-    (p) => p.id === idOrName.trim() || normalizeSearchKey(p.shortName) === key || normalizeSearchKey(p.name) === key,
-  );
+  const idx = getGeoIndex();
+  const trimmed = idOrName.trim();
+  const p34 = idx.p34ById.get(trimmed) ?? idx.p34ByKey.get(normalizeSearchKey(trimmed));
   if (!p34) {
     throw new Error(`Post-2025 province not found: ${idOrName}`);
   }
-  const codeSet = new Set(p34.mergedFrom63Codes);
-  return geo.provincesLegacy63.filter((p) => codeSet.has(p.code));
+  return p34.mergedFrom63Codes.map((c) => idx.p63ByCode.get(c)!);
 }
 
 export function resolveLocation(query: LocationQuery): ResolvedLocation {
-  const geo = loadGeoDataset();
-  const p34ById = new Map(geo.provincesPost2025.map((p) => [p.id, p]));
-  const p63ByCode = new Map(geo.provincesLegacy63.map((p) => [p.code, p]));
+  const idx = getGeoIndex();
 
   if (typeof query !== 'string') {
     if (query.code || query.name) {
-      const text = query.code ?? query.name ?? '';
-      return resolveLocation(text);
+      return resolveLocation(query.code ?? query.name ?? '');
     }
     if (query.lat !== undefined && query.lon !== undefined) {
       const c = makeCoords(query.lat, query.lon);
@@ -113,171 +219,161 @@ export function resolveLocation(query: LocationQuery): ResolvedLocation {
   }
 
   const rawQuery = query.trim();
-  const parts = rawQuery.split(',').map((s) => s.trim()).filter(Boolean);
-  const primaryRaw = parts[0] ?? rawQuery;
-  const provFilterKey = parts.length > 1 ? normalizeSearchKey(parts[parts.length - 1]!) : null;
+  const commaIdx = rawQuery.indexOf(',');
+  const hasComma = commaIdx !== -1;
+  const primaryRaw = hasComma ? rawQuery.slice(0, commaIdx).trim() : rawQuery;
+  const lastComma = hasComma ? rawQuery.lastIndexOf(',') : -1;
+  const provFilterKey = hasComma ? normalizeSearchKey(rawQuery.slice(lastComma + 1).trim()) : null;
   const key = normalizeSearchKey(primaryRaw);
   const fullKey = normalizeSearchKey(rawQuery, false);
 
   // 1. Special zones & islands
-  for (const sz of geo.specialZones) {
-    if (
-      sz.id === rawQuery.toLowerCase() ||
-      normalizeSearchKey(sz.shortName) === key ||
-      normalizeSearchKey(sz.name) === key ||
-      normalizeSearchKey(sz.name, false) === fullKey
-    ) {
-      const p63 = p63ByCode.get(sz.legacy63Code);
-      const p34 = p34ById.get(sz.post2025Id);
-      const c = makeCoords(sz.lat, sz.lon);
-      return {
-        matchedBy: 'special_zone',
-        query: rawQuery,
-        canonicalName: sz.name,
-        province63Code: p63?.code ?? sz.legacy63Code,
-        province63Name: p63?.shortName ?? null,
-        post2025Id: p34?.id ?? sz.post2025Id,
-        post2025Name: p34?.shortName ?? null,
-        districtCode: null,
-        districtName: sz.shortName,
-        ...c,
-        tzZone: sz.tzZone,
-        koppenZone: sz.koppenZone,
-        wideLongitudeWarning: false,
-        lonSpanDeg: 0,
-      };
-    }
-  }
-
-  // 2. Legacy 63 provinces (unless user passed "District, Province")
-  if (parts.length === 1) {
-    for (const p63 of geo.provincesLegacy63) {
-      if (
-        p63.code === rawQuery ||
-        normalizeSearchKey(p63.shortName) === key ||
-        normalizeSearchKey(p63.name) === key
-      ) {
-        const p34 = p34ById.get(p63.post2025Id);
-        const c = makeCoords(p63.lat, p63.lon);
-        return {
-          matchedBy: 'legacy63',
-          query: rawQuery,
-          canonicalName: p63.name,
-          province63Code: p63.code,
-          province63Name: p63.shortName,
-          post2025Id: p63.post2025Id,
-          post2025Name: p63.post2025Name,
-          districtCode: null,
-          districtName: null,
-          ...c,
-          tzZone: p63.tzZone,
-          koppenZone: p63.koppenZone,
-          wideLongitudeWarning: p34?.wideLongitudeWarning ?? false,
-          lonSpanDeg: p34?.lonSpanDeg ?? Math.round((p63.maxLon - p63.minLon) * 10000) / 10000,
-        };
-      }
-    }
-
-    // 3. Post-2025 34 provinces (by slug id or name)
-    for (const p34 of geo.provincesPost2025) {
-      if (
-        p34.id === rawQuery.toLowerCase() ||
-        normalizeSearchKey(p34.shortName) === key ||
-        normalizeSearchKey(p34.name) === key
-      ) {
-        const leadCode = p34.mergedFrom63Codes[0]!;
-        const c = makeCoords(p34.lat, p34.lon);
-        return {
-          matchedBy: 'post2025',
-          query: rawQuery,
-          canonicalName: p34.name,
-          province63Code: leadCode,
-          province63Name: p63ByCode.get(leadCode)?.shortName ?? null,
-          post2025Id: p34.id,
-          post2025Name: p34.shortName,
-          districtCode: null,
-          districtName: null,
-          ...c,
-          tzZone: p34.tzZone,
-          koppenZone: p34.koppenZone,
-          wideLongitudeWarning: p34.wideLongitudeWarning,
-          lonSpanDeg: p34.lonSpanDeg,
-        };
-      }
-    }
-  }
-
-  // 4. Legacy districts (~696)
-  const rawPrimaryNormFull = normalizeSearchKey(primaryRaw, false);
-  const matchedDistricts: DistrictLegacy[] = [];
-  for (const d of geo.districtsLegacy) {
-    if (
-      d.code === rawQuery ||
-      normalizeSearchKey(d.name, false) === rawPrimaryNormFull ||
-      normalizeSearchKey(d.name, true) === key
-    ) {
-      matchedDistricts.push(d);
-    }
-  }
-  if (matchedDistricts.length > 0) {
-    let chosen = matchedDistricts[0]!;
-    if (provFilterKey) {
-      const filtered = matchedDistricts.find(
-        (d) =>
-          normalizeSearchKey(d.province63Name) === provFilterKey ||
-          normalizeSearchKey(d.post2025Name) === provFilterKey ||
-          d.post2025Id === provFilterKey,
-      );
-      if (filtered) chosen = filtered;
-    } else if (matchedDistricts.length > 1) {
-      // Deterministic tie-breaker: prefer exact prefix match (e.g. Quận vs Huyện), then lowest GSO code
-      const exactFull = matchedDistricts.find((d) => normalizeSearchKey(d.name, false) === rawPrimaryNormFull);
-      chosen = exactFull ?? matchedDistricts[0]!;
-    }
-    const c = makeCoords(chosen.lat, chosen.lon);
+  const sz = idx.szByKey.get(rawQuery.toLowerCase()) ?? idx.szByKey.get(key) ?? idx.szByKey.get(fullKey);
+  if (sz) {
+    const p63 = idx.p63ByCode.get(sz.legacy63Code);
+    const p34 = idx.p34ById.get(sz.post2025Id);
+    const c = makeCoords(sz.lat, sz.lon);
     return {
-      matchedBy: 'district',
+      matchedBy: 'special_zone',
       query: rawQuery,
-      canonicalName: `${chosen.name}, ${chosen.province63Name}`,
-      province63Code: chosen.province63Code,
-      province63Name: chosen.province63Name,
-      post2025Id: chosen.post2025Id,
-      post2025Name: chosen.post2025Name,
-      districtCode: chosen.code,
-      districtName: chosen.name,
+      canonicalName: sz.name,
+      province63Code: p63?.code ?? sz.legacy63Code,
+      province63Name: p63?.shortName ?? null,
+      post2025Id: p34?.id ?? sz.post2025Id,
+      post2025Name: p34?.shortName ?? null,
+      districtCode: null,
+      districtName: sz.shortName,
       ...c,
-      tzZone: chosen.tzZone,
-      koppenZone: chosen.koppenZone,
+      tzZone: sz.tzZone,
+      koppenZone: sz.koppenZone,
       wideLongitudeWarning: false,
       lonSpanDeg: 0,
     };
   }
 
-  // 5. Historical aliases (Sài Gòn, Gia Định, Hà Tây, Sông Bé...)
-  for (const alias of geo.historicalAliases) {
-    const names = [alias.name, ...alias.aliases];
-    if (names.some((n) => normalizeSearchKey(n) === key || normalizeSearchKey(n, false) === fullKey)) {
-      const leadCode = alias.legacy63Codes[0]!;
-      const p63 = p63ByCode.get(leadCode)!;
-      const p34 = p34ById.get(p63.post2025Id)!;
-      const c = makeCoords(alias.lat, alias.lon);
+  // 2 & 3. Legacy 63 & Post-2025 34 provinces
+  if (!hasComma) {
+    const p63 = idx.p63ByCode.get(rawQuery) ?? idx.p63ByKey.get(key);
+    if (p63) {
+      const p34 = idx.p34ById.get(p63.post2025Id);
+      const c = makeCoords(p63.lat, p63.lon);
       return {
-        matchedBy: 'historical_alias',
+        matchedBy: 'legacy63',
         query: rawQuery,
-        canonicalName: alias.name,
+        canonicalName: p63.name,
         province63Code: p63.code,
         province63Name: p63.shortName,
+        post2025Id: p63.post2025Id,
+        post2025Name: p63.post2025Name,
+        districtCode: null,
+        districtName: null,
+        ...c,
+        tzZone: p63.tzZone,
+        koppenZone: p63.koppenZone,
+        wideLongitudeWarning: p34?.wideLongitudeWarning ?? false,
+        lonSpanDeg: p34?.lonSpanDeg ?? Math.round((p63.maxLon - p63.minLon) * 10000) / 10000,
+      };
+    }
+
+    const p34 = idx.p34ById.get(rawQuery.toLowerCase()) ?? idx.p34ByKey.get(key);
+    if (p34) {
+      const leadCode = p34.mergedFrom63Codes[0]!;
+      const c = makeCoords(p34.lat, p34.lon);
+      return {
+        matchedBy: 'post2025',
+        query: rawQuery,
+        canonicalName: p34.name,
+        province63Code: leadCode,
+        province63Name: idx.p63ByCode.get(leadCode)?.shortName ?? null,
         post2025Id: p34.id,
         post2025Name: p34.shortName,
         districtCode: null,
         districtName: null,
         ...c,
-        tzZone: c.lat >= 17.006 ? 'VN_NORTH_DRV' : 'VN_SOUTH_RVN',
-        koppenZone: p63.koppenZone,
+        tzZone: p34.tzZone,
+        koppenZone: p34.koppenZone,
         wideLongitudeWarning: p34.wideLongitudeWarning,
         lonSpanDeg: p34.lonSpanDeg,
       };
     }
+  }
+
+  // 4. Legacy districts (~696)
+  const rawPrimaryNormFull = normalizeSearchKey(primaryRaw, false);
+  const byCode = idx.distByCode.get(rawQuery);
+  let matchedDistricts: IndexedDistrict[];
+  if (byCode) {
+    matchedDistricts = [byCode];
+  } else {
+    const a = idx.distByFullKey.get(rawPrimaryNormFull) ?? [];
+    const b = idx.distByKey.get(key) ?? [];
+    if (a.length === 0) {
+      matchedDistricts = b;
+    } else if (b.length === 0) {
+      matchedDistricts = a;
+    } else {
+      const set = new Set<IndexedDistrict>([...a, ...b]);
+      matchedDistricts = [...set].sort((x, y) => x.order - y.order);
+    }
+  }
+
+  if (matchedDistricts.length > 0) {
+    let chosen = matchedDistricts[0]!;
+    if (provFilterKey) {
+      const filtered = matchedDistricts.find(
+        (m) =>
+          m.prov63Key === provFilterKey ||
+          m.post2025Key === provFilterKey ||
+          m.dist.post2025Id === provFilterKey,
+      );
+      if (filtered) chosen = filtered;
+    } else if (matchedDistricts.length > 1) {
+      const exactFull = matchedDistricts.find((m) => m.fullKey === rawPrimaryNormFull);
+      if (exactFull) chosen = exactFull;
+    }
+    const d = chosen.dist;
+    const c = makeCoords(d.lat, d.lon);
+    return {
+      matchedBy: 'district',
+      query: rawQuery,
+      canonicalName: `${d.name}, ${d.province63Name}`,
+      province63Code: d.province63Code,
+      province63Name: d.province63Name,
+      post2025Id: d.post2025Id,
+      post2025Name: d.post2025Name,
+      districtCode: d.code,
+      districtName: d.name,
+      ...c,
+      tzZone: d.tzZone,
+      koppenZone: d.koppenZone,
+      wideLongitudeWarning: false,
+      lonSpanDeg: 0,
+    };
+  }
+
+  // 5. Historical aliases
+  const alias = idx.aliasByKey.get(key) ?? idx.aliasByKey.get(fullKey);
+  if (alias) {
+    const leadCode = alias.legacy63Codes[0]!;
+    const p63 = idx.p63ByCode.get(leadCode)!;
+    const p34 = idx.p34ById.get(p63.post2025Id)!;
+    const c = makeCoords(alias.lat, alias.lon);
+    return {
+      matchedBy: 'historical_alias',
+      query: rawQuery,
+      canonicalName: alias.name,
+      province63Code: p63.code,
+      province63Name: p63.shortName,
+      post2025Id: p34.id,
+      post2025Name: p34.shortName,
+      districtCode: null,
+      districtName: null,
+      ...c,
+      tzZone: c.lat >= 17.006 ? 'VN_NORTH_DRV' : 'VN_SOUTH_RVN',
+      koppenZone: p63.koppenZone,
+      wideLongitudeWarning: p34.wideLongitudeWarning,
+      lonSpanDeg: p34.lonSpanDeg,
+    };
   }
 
   throw new Error(`Unable to resolve Vietnam location: '${rawQuery}'`);

@@ -28,6 +28,26 @@ function formatOffsetLabel(offsetSeconds: number): string {
   return ss === 0 ? `${sign}${pad2(hh)}:${pad2(mm)}` : `${sign}${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
 }
 
+const dtfCache = new Map<string, Intl.DateTimeFormat>();
+
+function getFormatter(ianaTimeZone: string): Intl.DateTimeFormat {
+  let dtf = dtfCache.get(ianaTimeZone);
+  if (!dtf) {
+    dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: ianaTimeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+    dtfCache.set(ianaTimeZone, dtf);
+  }
+  return dtf;
+}
+
 function resolveIntlOffsetSeconds(
   ianaTimeZone: string,
   year: number,
@@ -38,16 +58,7 @@ function resolveIntlOffsetSeconds(
   second: number,
 ): { offsetSeconds: number; isDstGapOrFold: boolean } {
   const wallUtcMs = epochDayFromCivil(year, month, day) * 86_400_000 + (hour * 3600 + minute * 60 + second) * 1000;
-  const dtf = new Intl.DateTimeFormat('en-US', {
-    timeZone: ianaTimeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
+  const dtf = getFormatter(ianaTimeZone);
 
   const partsToUtcMs = (utcGuessMs: number): number => {
     const parts = dtf.formatToParts(new Date(utcGuessMs));

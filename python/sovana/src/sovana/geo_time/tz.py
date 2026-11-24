@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import zoneinfo
+from functools import lru_cache
 
 from sovana.geo_time.data import load_tz_regimes
 from sovana.geo_time.ephemeris import epoch_day_from_civil, format_iso_date
@@ -12,6 +13,12 @@ from sovana.geo_time.models import TimezoneResolution, VietnamTzZone
 VN_IANA_ALIASES = {"Asia/Ho_Chi_Minh", "Asia/Saigon", "Asia/Hanoi"}
 
 
+@lru_cache(maxsize=64)
+def _get_zoneinfo(iana: str) -> zoneinfo.ZoneInfo:
+    return zoneinfo.ZoneInfo(iana)
+
+
+@lru_cache(maxsize=64)
 def _parse_wall_seconds(iso_wall: str) -> int:
     year = int(iso_wall[0:4])
     month = int(iso_wall[5:7])
@@ -113,7 +120,7 @@ def resolve_historical_timezone(
         )
 
     iana = iana_time_zone or "UTC"
-    zi = zoneinfo.ZoneInfo(iana)
+    zi = _get_zoneinfo(iana)
     local_dt = dt.datetime(year, month, day, hour, minute, second, tzinfo=zi)
     utcoff = local_dt.utcoffset()
     offset_seconds = int(utcoff.total_seconds()) if utcoff is not None else 0

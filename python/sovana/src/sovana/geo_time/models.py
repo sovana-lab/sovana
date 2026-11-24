@@ -25,7 +25,7 @@ class SovanaModel(BaseModel):
     )
 
     def to_canonical_dict(self) -> dict[str, Any]:
-        return self.model_dump(by_alias=True, mode="json")
+        return self.model_dump(by_alias=True)
 
 
 class EphemerisTable(BaseModel):
