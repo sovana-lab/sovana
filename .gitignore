@@ -1,0 +1,25 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+.pnpm-store/
+packages/*/data/
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+
+# External raw caches (never commit JPL kernels or raw GIS dumps)
+.cache/
+*.bsp
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
