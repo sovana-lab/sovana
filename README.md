@@ -31,8 +31,8 @@
 ```bash
 # TypeScript workspace (Node >= 22, pnpm 10)
 pnpm install
-pnpm typecheck
 pnpm build
+pnpm typecheck
 pnpm test
 
 # Python workspace (Python >= 3.11, uv)

@@ -41,17 +41,17 @@ jobs:
       - name: Install Node.js workspace dependencies
         run: pnpm install
 
-      - name: TypeScript typecheck
-        run: pnpm typecheck
+      - name: Sync Python uv workspace
+        run: uv sync --all-packages
 
       - name: Build TypeScript packages
         run: pnpm build
 
+      - name: TypeScript typecheck
+        run: pnpm typecheck
+
       - name: Run TypeScript unit & property tests
         run: pnpm test
-
-      - name: Sync Python uv workspace
-        run: uv sync --all-packages
 
       - name: Lint Python with Ruff
         run: uv run ruff check
