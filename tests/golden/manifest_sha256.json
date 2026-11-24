@@ -8,17 +8,17 @@
     "window73050Days": 73050,
     "mismatches": 0,
     "aggregateSha256": "5ac0f49b6819749e271625f4463d5b3a9d9de3264c6cd3ca3227aea372f3c51d",
-    "tsElapsedMs": 1507.02,
-    "pyElapsedMs": 9595.72
+    "tsElapsedMs": 1631.56,
+    "pyElapsedMs": 10903.5
   },
   "adversarialVectors": {
     "totalVectors": 10000,
     "mismatches": 0,
     "aggregateSha256": "9a0e16cb93ad83cf36fe7ef43526a37c712cafc549ba487e552030bb6fe16da4",
-    "tsElapsedMs": 622.74,
-    "tsMsPerOp": 0.0623,
-    "pyElapsedMs": 3910.17,
-    "pyMsPerOp": 0.391,
+    "tsElapsedMs": 648.05,
+    "tsMsPerOp": 0.0648,
+    "pyElapsedMs": 4176.35,
+    "pyMsPerOp": 0.4176,
     "sampleVectors": [
       {
         "index": 0,
