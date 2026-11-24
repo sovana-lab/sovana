@@ -13,10 +13,17 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "verify:lockstep": "node tests/golden/verify_lockstep.mjs"
+    "verify:lockstep": "node tests/golden/verify_lockstep.mjs && node tests/golden/verify_full_stack_lockstep.mjs",
+    "verify:fullstack": "node tests/golden/verify_full_stack_lockstep.mjs"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "fast-check": "^3.22.0",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }

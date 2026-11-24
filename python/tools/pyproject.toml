@@ -14,4 +14,4 @@ dependencies = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["ephemeris_compiler", "geo_compiler"]
+packages = ["ephemeris_compiler", "geo_compiler", "oracle_fuzzer"]

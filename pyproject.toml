@@ -14,9 +14,11 @@ members = [
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.115.0",
     "mypy>=1.13.0",
     "pytest>=8.3.0",
     "ruff>=0.8.0",
+    "zstandard>=0.23.0",
 ]
 
 [tool.ruff]
@@ -25,6 +27,11 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"python/tools/ephemeris_compiler/*.py" = ["E501", "F401", "F841", "UP017"]
+"python/tools/geo_compiler/*.py" = ["E501", "F401", "UP017"]
+"python/tools/tests/test_*_compiler.py" = ["E501", "F401"]
 
 [tool.pytest.ini_options]
 testpaths = ["python/sovana/tests", "python/tools/tests"]
