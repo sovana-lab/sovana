@@ -1,0 +1,51 @@
+{
+  "name": "@sovana/mcp",
+  "version": "0.1.0",
+  "description": "Zero-dependency JSON-RPC 2.0 Model Context Protocol (MCP) stdio server for SOVANA deterministic ephemeris, Vietnam GIS, ChartIR kernel, and Stratified DAG Solver.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "sovana-mcp": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sovana-lab/sovana.git",
+    "directory": "packages/mcp-server"
+  },
+  "keywords": [
+    "sovana",
+    "mcp",
+    "model-context-protocol",
+    "ephemeris",
+    "vietnam-gis",
+    "ziwei",
+    "bazi",
+    "dag-solver"
+  ],
+  "dependencies": {
+    "@sovana/geo-time": "workspace:*",
+    "@sovana/kernel": "workspace:*",
+    "@sovana/solver": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

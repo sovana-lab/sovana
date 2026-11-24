@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@sovana/geo-time": ["../../packages/geo-time/src/index.ts"],
+      "@sovana/kernel": ["../../packages/kernel/src/index.ts"],
+      "@sovana/solver": ["../../packages/solver/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
+}
