@@ -4,6 +4,7 @@ dist/
 *.tsbuildinfo
 .pnpm-store/
 packages/*/data/
+python/sovana/src/sovana/geo_time/data/
 
 # Python / uv
 .venv/
