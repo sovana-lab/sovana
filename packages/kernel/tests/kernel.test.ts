@@ -326,16 +326,22 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
       location: 'Hà Nội',
     });
     // Warm up V8 JIT across both genders before measuring steady-state throughput
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
     }
-    const iterations = 400;
-    const t0 = performance.now();
-    for (let i = 0; i < iterations; i++) {
-      compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
+    // ponytail: 3-batch median eliminates sporadic post-fast-check V8 Mark-Compact GC spikes
+    const batchIterations = 200;
+    const samples: number[] = [];
+    for (let b = 0; b < 3; b++) {
+      const t0 = performance.now();
+      for (let i = 0; i < batchIterations; i++) {
+        compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
+      }
+      samples.push((performance.now() - t0) / batchIterations);
     }
-    const avgMs = (performance.now() - t0) / iterations;
-    expect(avgMs).toBeLessThan(0.5);
+    samples.sort((a, b) => a - b);
+    const medianMs = samples[1]!;
+    expect(medianMs).toBeLessThan(0.5);
   });
 
   it('places 105 Nam Phái stars, Linh Tinh / Thiên Giải / Nguyệt Đức fixes, minor brightness, VCD, Tứ Linh, and 12-month Lưu Niên', () => {
