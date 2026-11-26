@@ -69,9 +69,16 @@ export function computeEmpiricalForks(
       }
     }
 
-    const toanMinorByName = new Map(pToan.minorStars.map((s) => [s.name, s]));
-    for (const sNam of pNam.minorStars) {
-      const sToan = toanMinorByName.get(sNam.name);
+    // ponytail: both minorStars arrays are sorted by code point; zero-alloc two-pointer scan replaces 12 Maps
+    const toanMinors = pToan.minorStars;
+    let ti = 0;
+    const tLen = toanMinors.length;
+    for (let ni = 0; ni < pNam.minorStars.length; ni++) {
+      const sNam = pNam.minorStars[ni]!;
+      while (ti < tLen && toanMinors[ti]!.name < sNam.name) {
+        ti++;
+      }
+      const sToan = ti < tLen && toanMinors[ti]!.name === sNam.name ? toanMinors[ti]! : undefined;
       const toanSihua = sToan ? sToan.sihuaTransform : null;
       if (sNam.sihuaTransform !== toanSihua) {
         forkedStars.push({

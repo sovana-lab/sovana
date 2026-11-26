@@ -325,8 +325,10 @@ describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
       minute: 20,
       location: 'Hà Nội',
     });
-    // Warm up
-    compileChartIR({ temporal: sampleTemporal, gender: 'male' });
+    // Warm up V8 JIT across both genders before measuring steady-state throughput
+    for (let i = 0; i < 20; i++) {
+      compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
+    }
     const iterations = 400;
     const t0 = performance.now();
     for (let i = 0; i < iterations; i++) {

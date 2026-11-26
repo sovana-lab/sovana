@@ -11,6 +11,9 @@ const K256 = new Uint32Array([
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
+// ponytail: reusable 64-word schedule buffer + Int32 bitwise adds avoid per-call allocs & V8 double boxing
+const W_SCRATCH = new Uint32Array(64);
+
 function rotr(x: number, n: number): number {
   return (x >>> n) | (x << (32 - n));
 }
@@ -20,39 +23,45 @@ function hex32(n: number): string {
 }
 
 export function sha256BytesToHex(input: Uint8Array): string {
-  let h0 = 0x6a09e667;
-  let h1 = 0xbb67ae85;
-  let h2 = 0x3c6ef372;
-  let h3 = 0xa54ff53a;
-  let h4 = 0x510e527f;
-  let h5 = 0x9b05688c;
-  let h6 = 0x1f83d9ab;
-  let h7 = 0x5be0cd19;
+  let h0 = 0x6a09e667 | 0;
+  let h1 = 0xbb67ae85 | 0;
+  let h2 = 0x3c6ef372 | 0;
+  let h3 = 0xa54ff53a | 0;
+  let h4 = 0x510e527f | 0;
+  let h5 = 0x9b05688c | 0;
+  let h6 = 0x1f83d9ab | 0;
+  let h7 = 0x5be0cd19 | 0;
 
   const len = input.byteLength;
   const bitLenHi = Math.floor(len / 0x20000000);
   const bitLenLo = (len * 8) >>> 0;
-  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const paddedLen = ((len + 9 + 63) & ~63);
   const padded = new Uint8Array(paddedLen);
   padded.set(input);
   padded[len] = 0x80;
 
-  const dv = new DataView(padded.buffer, padded.byteOffset, padded.byteLength);
-  dv.setUint32(paddedLen - 8, bitLenHi, false);
-  dv.setUint32(paddedLen - 4, bitLenLo, false);
+  padded[paddedLen - 8] = (bitLenHi >>> 24) & 0xff;
+  padded[paddedLen - 7] = (bitLenHi >>> 16) & 0xff;
+  padded[paddedLen - 6] = (bitLenHi >>> 8) & 0xff;
+  padded[paddedLen - 5] = bitLenHi & 0xff;
+  padded[paddedLen - 4] = (bitLenLo >>> 24) & 0xff;
+  padded[paddedLen - 3] = (bitLenLo >>> 16) & 0xff;
+  padded[paddedLen - 2] = (bitLenLo >>> 8) & 0xff;
+  padded[paddedLen - 1] = bitLenLo & 0xff;
 
-  const w = new Uint32Array(64);
+  const w = W_SCRATCH;
 
   for (let offset = 0; offset < paddedLen; offset += 64) {
     for (let i = 0; i < 16; i++) {
-      w[i] = dv.getUint32(offset + i * 4, false);
+      const o = offset + (i << 2);
+      w[i] = ((padded[o]! << 24) | (padded[o + 1]! << 16) | (padded[o + 2]! << 8) | padded[o + 3]!) >>> 0;
     }
     for (let i = 16; i < 64; i++) {
       const w15 = w[i - 15]!;
       const w2 = w[i - 2]!;
       const s0 = rotr(w15, 7) ^ rotr(w15, 18) ^ (w15 >>> 3);
       const s1 = rotr(w2, 17) ^ rotr(w2, 19) ^ (w2 >>> 10);
-      w[i] = (w[i - 16]! + s0 + w[i - 7]! + s1) >>> 0;
+      w[i] = (w[i - 16]! + s0 + w[i - 7]! + s1) | 0;
     }
 
     let a = h0;
@@ -67,29 +76,29 @@ export function sha256BytesToHex(input: Uint8Array): string {
     for (let i = 0; i < 64; i++) {
       const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
       const ch = (e & f) ^ (~e & g);
-      const temp1 = (h + S1 + ch + K256[i]! + w[i]!) >>> 0;
+      const temp1 = (h + S1 + ch + K256[i]! + w[i]!) | 0;
       const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
       const maj = (a & b) ^ (a & c) ^ (b & c);
-      const temp2 = (S0 + maj) >>> 0;
+      const temp2 = (S0 + maj) | 0;
 
       h = g;
       g = f;
       f = e;
-      e = (d + temp1) >>> 0;
+      e = (d + temp1) | 0;
       d = c;
       c = b;
       b = a;
-      a = (temp1 + temp2) >>> 0;
+      a = (temp1 + temp2) | 0;
     }
 
-    h0 = (h0 + a) >>> 0;
-    h1 = (h1 + b) >>> 0;
-    h2 = (h2 + c) >>> 0;
-    h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0;
-    h5 = (h5 + f) >>> 0;
-    h6 = (h6 + g) >>> 0;
-    h7 = (h7 + h) >>> 0;
+    h0 = (h0 + a) | 0;
+    h1 = (h1 + b) | 0;
+    h2 = (h2 + c) | 0;
+    h3 = (h3 + d) | 0;
+    h4 = (h4 + e) | 0;
+    h5 = (h5 + f) | 0;
+    h6 = (h6 + g) | 0;
+    h7 = (h7 + h) | 0;
   }
 
   return `${hex32(h0)}${hex32(h1)}${hex32(h2)}${hex32(h3)}${hex32(h4)}${hex32(h5)}${hex32(h6)}${hex32(h7)}`;

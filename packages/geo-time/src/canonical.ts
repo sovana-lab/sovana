@@ -20,24 +20,42 @@ function pad2(n: number): string {
 
 function serializeCanonical(value: unknown): string {
   if (value === null) return 'null';
-  if (typeof value === 'boolean') return value ? 'true' : 'false';
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      throw new Error(`Non-finite number not allowed in canonical JSON: ${value}`);
+  const t = typeof value;
+  if (t === 'boolean') return value ? 'true' : 'false';
+  if (t === 'number') {
+    const n = value as number;
+    if (!Number.isFinite(n)) {
+      throw new Error(`Non-finite number not allowed in canonical JSON: ${n}`);
     }
-    return Object.is(value, -0) ? '0' : JSON.stringify(value);
+    return n === 0 ? '0' : String(n);
   }
-  if (typeof value === 'string') return JSON.stringify(value);
+  if (t === 'string') return JSON.stringify(value);
   if (Array.isArray(value)) {
-    return `[${value.map((item) => serializeCanonical(item)).join(',')}]`;
+    const len = value.length;
+    if (len === 0) return '[]';
+    let out = '[' + serializeCanonical(value[0]);
+    for (let i = 1; i < len; i++) {
+      out += ',' + serializeCanonical(value[i]);
+    }
+    return out + ']';
   }
-  if (typeof value === 'object') {
+  if (t === 'object') {
     const obj = value as Record<string, unknown>;
-    const keys = Object.keys(obj).filter((k) => obj[k] !== undefined).sort();
-    const entries = keys.map((k) => `${JSON.stringify(k)}:${serializeCanonical(obj[k])}`);
-    return `{${entries.join(',')}}`;
+    const keys = Object.keys(obj);
+    keys.sort();
+    let out = '{';
+    let first = true;
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i]!;
+      const v = obj[k];
+      if (v === undefined) continue;
+      if (!first) out += ',';
+      first = false;
+      out += JSON.stringify(k) + ':' + serializeCanonical(v);
+    }
+    return out + '}';
   }
-  throw new Error(`Unsupported canonical JSON value type: ${typeof value}`);
+  throw new Error(`Unsupported canonical JSON value type: ${t}`);
 }
 
 export function canonicalJson(value: unknown): string {

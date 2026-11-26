@@ -64,6 +64,11 @@ export function compareCodePoint(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+// ponytail: module-level comparator avoids 24 closure allocations per castZiweiChart
+function compareStarByName(a: ZiweiStarIR, b: ZiweiStarIR): number {
+  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+}
+
 function computeHoaLinhStarts(yBranch: number): [number, number] {
   if (yBranch === 2 || yBranch === 6 || yBranch === 10) {
     return [1, 3];
@@ -133,13 +138,21 @@ export function castZiweiChart(
   const thienPhuBranch = floorMod(4 - tuViBranch, 12);
 
   const sihuaTuple = axiom.sihuaByStem[String(yStem)]!;
-  const sihuaMap = new Map<string, SihuaTransform>();
-  for (let i = 0; i < 4; i++) {
-    sihuaMap.set(sihuaTuple[i]!, SIHUA_LABELS[i]!);
-  }
+  const sh0 = sihuaTuple[0]!;
+  const sh1 = sihuaTuple[1]!;
+  const sh2 = sihuaTuple[2]!;
+  const sh3 = sihuaTuple[3]!;
+  // ponytail: 4-branch direct compare beats Map alloc + 105 hash lookups per chart
+  const getSihua = (starName: string): SihuaTransform | null => {
+    if (starName === sh0) return SIHUA_LABELS[0]!;
+    if (starName === sh1) return SIHUA_LABELS[1]!;
+    if (starName === sh2) return SIHUA_LABELS[2]!;
+    if (starName === sh3) return SIHUA_LABELS[3]!;
+    return null;
+  };
 
-  const majorBuckets: ZiweiStarIR[][] = Array.from({ length: 12 }, () => []);
-  const minorBuckets: ZiweiStarIR[][] = Array.from({ length: 12 }, () => []);
+  const majorBuckets: ZiweiStarIR[][] = [[], [], [], [], [], [], [], [], [], [], [], []];
+  const minorBuckets: ZiweiStarIR[][] = [[], [], [], [], [], [], [], [], [], [], [], []];
 
   const addMajor = (starName: string, branch: number): void => {
     const brightnessRow = axiom.majorStarBrightnessByBranch[starName];
@@ -148,7 +161,7 @@ export function castZiweiChart(
       name: starName,
       category: 'major',
       brightness,
-      sihuaTransform: sihuaMap.get(starName) ?? null,
+      sihuaTransform: getSihua(starName),
     });
   };
 
@@ -159,7 +172,7 @@ export function castZiweiChart(
       name: starName,
       category,
       brightness,
-      sihuaTransform: sihuaMap.get(starName) ?? null,
+      sihuaTransform: getSihua(starName),
     });
   };
 
@@ -284,8 +297,8 @@ export function castZiweiChart(
     addMinor(trangSinhStar, b, 'ring');
     addMinor(bacSyStar, b, 'ring');
 
-    const sortedMajor = [...majorBuckets[b]!].sort((x, y) => compareCodePoint(x.name, y.name));
-    const sortedMinor = [...minorBuckets[b]!].sort((x, y) => compareCodePoint(x.name, y.name));
+    const sortedMajor = majorBuckets[b]!.sort(compareStarByName);
+    const sortedMinor = minorBuckets[b]!.sort(compareStarByName);
     const isTuan = b === tuanTrungBranches[0] || b === tuanTrungBranches[1];
     const isTriet = b === trietLoBranches[0] || b === trietLoBranches[1];
 
