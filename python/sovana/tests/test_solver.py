@@ -1036,3 +1036,107 @@ def test_120_case_phi_tinh_ast_ops_lockstep() -> None:
     assert len(ts_shas) == 120
     assert py_shas == ts_shas
 
+
+def test_empty_string_optional_fields_and_palace_aliases_lockstep() -> None:
+    solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
+    if not solver_dist.exists():
+        pytest.skip("sovana-solver dist not built yet")
+
+    t = normalize_birth_temporal(1980, 4, 12, 0, 0, "Hà Nội")
+    chart = compile_chart_ir(t, "male", include_bac_phai_phi_tinh=True)
+    assert chart.ziwei_bac_phai_phi_tinh is not None
+    palaces = [p.palace_name for p in chart.ziwei_bac_phai_phi_tinh.palaces]
+
+    rules: list[dict[str, object]] = [
+        {
+            "id": f"EDGE-FLY-{fp}-{tp}",
+            "silo": "bac-phai-phi-tinh",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "CAT",
+            "when": {
+                "op": "palace_flies_sihua_to",
+                "fromPalace": fp,
+                "toPalace": tp,
+                "transform": "Hóa Lộc",
+                "mode": "",
+            },
+            "claimVi": "Empty mode defaults to NHAP_CUNG",
+            "classicalSource": "Test",
+        }
+        for fp in palaces
+        for tp in palaces
+    ]
+    rules.extend(
+        [
+            {
+                "id": "EDGE-TH-EMPTY",
+                "silo": "bac-phai-phi-tinh",
+                "stratum": 1,
+                "domain": "tai",
+                "polarity": "TRUNG",
+                "when": {
+                    "op": "palace_has_tu_hoa",
+                    "palace": "Tài Bạch",
+                    "direction": "",
+                    "transform": "",
+                },
+                "claimVi": "Empty direction/transform defaults to ANY/*",
+                "classicalSource": "Test",
+            },
+            {
+                "id": "EDGE-ALIAS-GIAOHUU",
+                "silo": "bac-phai-phi-tinh",
+                "stratum": 1,
+                "domain": "noboc",
+                "polarity": "TRUNG",
+                "when": {
+                    "op": "palace_has_tu_hoa",
+                    "palace": "giao hữu",
+                    "direction": "ANY",
+                },
+                "claimVi": "Case/diacritic Giao Huu alias",
+                "classicalSource": "Test",
+            },
+            {
+                "id": "EDGE-ALIAS-LAINHAN",
+                "silo": "bac-phai-phi-tinh",
+                "stratum": 1,
+                "domain": "menh",
+                "polarity": "TRUNG",
+                "when": {
+                    "op": "lai_nhan_cung_in",
+                    "palaces": ["phu mau", "thân", "mệnh"],
+                },
+                "claimVi": "Case/diacritic Lai Nhan aliases",
+                "classicalSource": "Test",
+            },
+        ]
+    )
+
+    py_rep = evaluate_rules_dag(chart, rules)
+    py_by_id = {n.node_id: n for n in py_rep.nodes}
+    assert py_by_id["EDGE-TH-EMPTY"].matched_facts == [
+        "ziwei:bac-phai-phi-tinh:palace_has_tu_hoa:Tài Bạch:ANY:*"
+    ]
+    assert "EDGE-ALIAS-GIAOHUU" in py_by_id
+    assert "EDGE-ALIAS-LAINHAN" in py_by_id
+    for nid, node in py_by_id.items():
+        if nid.startswith("EDGE-FLY-"):
+            assert node.matched_facts[0].endswith(":NHAP_CUNG")
+
+    node_script = (
+        "import fs from 'node:fs';"
+        "import { sha256Canonical } from './packages/geo-time/dist/index.js';"
+        "import { evaluateRulesDAG } from './packages/solver/dist/index.js';"
+        "const { chart, rules } = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+        "console.log(sha256Canonical(evaluateRulesDAG(chart, rules)));"
+    )
+    ts_sha = subprocess.check_output(
+        ["node", "--input-type=module", "-e", node_script],
+        cwd=REPO_ROOT,
+        input=json.dumps({"chart": chart.to_canonical_dict(), "rules": rules}),
+        text=True,
+        encoding="utf-8",
+    ).strip()
+    assert sha256_canonical(py_rep) == ts_sha

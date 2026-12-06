@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import cast
 
 from sovana.geo_time.ephemeris import BRANCHES_VI, STEMS_VI, floor_mod
+from sovana.geo_time.geo import strip_accents
 from sovana.geo_time.models import NormalizedBirthTemporal
 from sovana.kernel.data import load_ziwei_axiom
 from sovana.kernel.models import (
@@ -79,9 +80,33 @@ _DONG_HAN_MING_OFFSETS: dict[int, int] = {
 }
 
 
+_PALACE_NAMES: tuple[str, ...] = (
+    "Mệnh",
+    "Phụ Mẫu",
+    "Phúc Đức",
+    "Điền Trạch",
+    "Quan Lộc",
+    "Nô Bộc",
+    "Thiên Di",
+    "Tật Ách",
+    "Tài Bạch",
+    "Tử Tức",
+    "Phu Thê",
+    "Huynh Đệ",
+    "Thân",
+)
+_PALACE_CANON: dict[str, str] = {"giao huu": "Nô Bộc"}
+for _p in _PALACE_NAMES:
+    _PALACE_CANON[_p] = _p
+    _PALACE_CANON[strip_accents(_p).lower()] = _p
+
+
 def normalize_palace_key(name: str) -> str:
     t = name.strip()
-    return "Nô Bộc" if t in ("Giao Hữu", "Nô Bộc") else t
+    if t in _PALACE_CANON:
+        return _PALACE_CANON[t]
+    k = " ".join(strip_accents(t).lower().split())
+    return _PALACE_CANON.get(k, t)
 
 
 def find_ziwei_palace(ziwei: ZiweiChartIR, palace_query: str) -> ZiweiPalaceIR | None:

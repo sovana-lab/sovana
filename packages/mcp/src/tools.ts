@@ -1,5 +1,6 @@
 import {
   convertLunarToSolar,
+  isValidCivilDate,
   map34To63,
   map63To34,
   normalizeBirthTemporal,
@@ -216,8 +217,23 @@ function asInt(val: unknown, name: string, min: number, max: number, fallback?: 
     if (fallback !== undefined) return fallback;
     throw new Error(`Missing required integer field '${name}'`);
   }
-  const n = typeof val === 'number' ? Math.trunc(val) : Number.parseInt(String(val), 10);
-  if (!Number.isFinite(n) || n < min || n > max) {
+  let n: number;
+  if (typeof val === 'number') {
+    if (!Number.isInteger(val)) {
+      throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${String(val)}`);
+    }
+    n = val === 0 ? 0 : val;
+  } else if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!/^-?\d+$/.test(trimmed)) {
+      throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${JSON.stringify(val)}`);
+    }
+    n = Number(trimmed);
+    if (n === 0) n = 0;
+  } else {
+    throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${typeof val}`);
+  }
+  if (!Number.isSafeInteger(n) || n < min || n > max) {
     throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${String(val)}`);
   }
   return n;
@@ -283,6 +299,11 @@ function compilePerson(
   const year = asInt(obj.year, 'year', 1900, 2100);
   const month = asInt(obj.month, 'month', 1, 12);
   const day = asInt(obj.day, 'day', 1, 31);
+  if (!isValidCivilDate(year, month, day)) {
+    throw new Error(
+      `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+    );
+  }
   const hour = asInt(obj.hour, 'hour', 0, 23);
   const minute = asInt(obj.minute, 'minute', 0, 59, 0);
   const gender = asGender(obj.gender);
@@ -330,7 +351,14 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
     }
 
     case 'convert_vietnam_calendar': {
-      const mode = args.mode === 'lunar_to_solar' ? 'lunar_to_solar' : 'solar_to_lunar';
+      let mode: 'solar_to_lunar' | 'lunar_to_solar' = 'solar_to_lunar';
+      if (args.mode !== undefined && args.mode !== null) {
+        if (args.mode === 'solar_to_lunar' || args.mode === 'lunar_to_solar') {
+          mode = args.mode;
+        } else {
+          throw new Error(`Invalid conversion mode: ${String(args.mode)}`);
+        }
+      }
       const calendarMode = asCalendarMode(args.calendarMode);
       const location =
         typeof args.location === 'string' && args.location.trim() ? args.location.trim() : 'Hà Nội';
@@ -353,6 +381,11 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const year = asInt(args.year, 'year', 1900, 2100);
       const month = asInt(args.month, 'month', 1, 12);
       const day = asInt(args.day, 'day', 1, 31);
+      if (!isValidCivilDate(year, month, day)) {
+        throw new Error(
+          `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        );
+      }
       const hour = asInt(args.hour, 'hour', 0, 23, 12);
       const minute = asInt(args.minute, 'minute', 0, 59, 0);
       const second = asInt(args.second, 'second', 0, 59, 0);

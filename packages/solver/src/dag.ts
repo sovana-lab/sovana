@@ -88,7 +88,7 @@ function selectZiweiChart(
   explicitSilo?: ZiweiSilo | undefined,
 ): { siloId: ZiweiSilo; ziwei: ZiweiChartIR } {
   const siloId: ZiweiSilo =
-    explicitSilo ??
+    explicitSilo ||
     (ruleSilo === 'toan-thu' || ruleSilo === 'bac-phai-phi-tinh' ? ruleSilo : 'nam-phai');
   if (siloId === 'toan-thu') return { siloId, ziwei: chart.ziweiToanThu };
   if (siloId === 'bac-phai-phi-tinh') {
@@ -301,7 +301,7 @@ function evaluateCondition(
       const dst = findZiweiPalace(ziwei, cond.toPalace);
       const hit = src && dst ? resolveSihuaPlacements(ziwei, src.stemIndex).find((p) => p.transform === cond.transform) : undefined;
       if (!hit || !dst) return UNMATCHED;
-      const mode = cond.mode ?? 'NHAP_CUNG';
+      const mode = cond.mode || 'NHAP_CUNG';
       const isNhap = hit.branchIndex === dst.branchIndex;
       const isXung = (hit.branchIndex + 6) % 12 === dst.branchIndex;
       return (mode === 'NHAP_CUNG' ? isNhap : mode === 'XUNG_CHIEU' ? isXung : isNhap || isXung)
@@ -312,7 +312,7 @@ function evaluateCondition(
       const pal = findZiweiPalace(ziwei, cond.palace);
       if (!pal) return UNMATCHED;
       const th = detectPalaceTuHoa(ziwei, pal.branchIndex);
-      const dir = cond.direction ?? 'ANY';
+      const dir = cond.direction || 'ANY';
       const tr = cond.transform;
       const hit = (es: readonly { transform: string }[]) => es.some((e) => !tr || e.transform === tr);
       const matched =
@@ -323,15 +323,15 @@ function evaluateCondition(
             : dir === 'SONG_TU_HOA'
               ? th.hasSongTuHoa && (!tr || hit(th.selfTransforms) || hit(th.centripetalTransforms))
               : hit(th.selfTransforms) || hit(th.centripetalTransforms);
-      return matched ? ok(`ziwei:${siloId}:${cond.op}:${cond.palace}:${dir}:${tr ?? '*'}`) : UNMATCHED;
+      return matched ? ok(`ziwei:${siloId}:${cond.op}:${cond.palace}:${dir}:${tr || '*'}`) : UNMATCHED;
     }
     case 'lai_nhan_cung_in': {
       const ln = resolveLaiNhanCung(ziwei, chart.temporal.pillars.lunarYearPillar.stemIndex);
       const pal = ziwei.palaces[ln.primaryBranchIndex]!;
       const group = getPalaceGroup(pal.palaceName);
-      if (cond.palaceGroup !== undefined && group !== cond.palaceGroup) return UNMATCHED;
+      if (cond.palaceGroup != null && group !== cond.palaceGroup) return UNMATCHED;
       if (
-        cond.palaces !== undefined &&
+        cond.palaces != null &&
         !cond.palaces.some((q) =>
           normalizePalaceKey(q) === 'Thân' ? pal.isThan : normalizePalaceKey(q) === normalizePalaceKey(pal.palaceName),
         )

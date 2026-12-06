@@ -89,7 +89,7 @@ export function detectStructuredPatterns(chart: ZiweiChartIR): ZiweiStructuredPa
   const nextMing = chart.palaces[floorMod(chart.menhBranch + 1, 12)]!;
   const sf = sfSetOf(chart);
   const mingSfBr = sfBranches(chart.menhBranch);
-  const clampPals = (a: string, b: string): string[] => ['Mệnh', prevMing.palaceName, nextMing.palaceName];
+  const clampPals = (): string[] => ['Mệnh', prevMing.palaceName, nextMing.palaceName];
   const hasK = (p: ZiweiPalaceIR, ...l: string[]) => countInPal(p, l) > 0;
   const bnBr = (): [string[], string[]] => [[], []];
 
@@ -252,7 +252,7 @@ export function detectStructuredPatterns(chart: ZiweiChartIR): ZiweiStructuredPa
     const mP = hasStar(prevMing, 'Thái Âm') ? prevMing : nextMing;
     emit(
       'PAT-14',
-      clampPals('Thái Dương', 'Thái Âm'),
+      clampPals(),
       ['Thái Dương và Thái Âm giáp hai bên cung Mệnh'],
       isBright(sP, 'Thái Dương') && isBright(mP, 'Thái Âm') ? ['Nhật Nguyệt đều sáng'] : [],
       isHam(sP, 'Thái Dương') || isHam(mP, 'Thái Âm') ? ['Nhật hoặc Nguyệt lạc hãm'] : [],
@@ -299,7 +299,7 @@ export function detectStructuredPatterns(chart: ZiweiChartIR): ZiweiStructuredPa
     ['Văn Xương', 'Văn Khúc', 'PAT-20', 'Văn Xương – Văn Khúc giáp Mệnh'],
     ['Thiên Khôi', 'Thiên Việt', 'PAT-21', 'Thiên Khôi – Thiên Việt giáp Mệnh'],
   ] as const) {
-    if (isClamping(prevMing, nextMing, a, b)) emit(id, clampPals(a, b), [lbl]);
+    if (isClamping(prevMing, nextMing, a, b)) emit(id, clampPals(), [lbl]);
   }
 
   if (sf.has('Lộc Tồn') && sfHasSh(chart, 'Hóa Lộc')) {
@@ -376,13 +376,13 @@ export function detectStructuredPatterns(chart: ZiweiChartIR): ZiweiStructuredPa
   }
 
   if (palHasSh(ming, 'Hóa Kỵ') && isClamping(prevMing, nextMing, 'Kình Dương', 'Đà La')) {
-    emit('PAT-36', clampPals('Kình Dương', 'Đà La'), ['Mệnh tọa Hóa Kỵ bị Kình – Đà giáp']);
+    emit('PAT-36', clampPals(), ['Mệnh tọa Hóa Kỵ bị Kình – Đà giáp']);
   }
   if (isClamping(prevMing, nextMing, 'Hỏa Tinh', 'Linh Tinh')) {
-    emit('PAT-37', clampPals('Hỏa Tinh', 'Linh Tinh'), ['Hỏa Tinh – Linh Tinh giáp Mệnh'], hasStar(ming, 'Tham Lang') ? ['Mệnh có Tham Lang'] : []);
+    emit('PAT-37', clampPals(), ['Hỏa Tinh – Linh Tinh giáp Mệnh'], hasStar(ming, 'Tham Lang') ? ['Mệnh có Tham Lang'] : []);
   }
   if (isClamping(prevMing, nextMing, 'Địa Không', 'Địa Kiếp')) {
-    emit('PAT-38', clampPals('Địa Không', 'Địa Kiếp'), ['Địa Không – Địa Kiếp giáp Mệnh']);
+    emit('PAT-38', clampPals(), ['Địa Không – Địa Kiếp giáp Mệnh']);
   }
   if (sf.has('Liêm Trinh') && sf.has('Thất Sát') && sf.has('Kình Dương')) {
     emit('PAT-39', ['Mệnh'], ['Liêm Trinh, Thất Sát, Kình Dương hội tam phương'], hKhoa || sf.has('Thiên Khôi') ? ['Có Khoa / Khôi chế hóa'] : []);

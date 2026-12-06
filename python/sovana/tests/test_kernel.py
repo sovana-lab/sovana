@@ -35,6 +35,7 @@ from sovana.kernel import (
     detect_structured_patterns,
     get_sihua_tuple_by_stem,
     load_ziwei_axiom,
+    normalize_palace_key,
     resolve_lai_nhan_cung,
 )
 
@@ -631,3 +632,14 @@ def test_bac_phai_phi_tinh_and_120_case_lockstep() -> None:
     assert len(ts_shas) == 120
     assert py_shas == ts_shas
 
+    assert normalize_palace_key("Giao Hữu") == "Nô Bộc"
+    assert normalize_palace_key("  giao   hữu  ") == "Nô Bộc"
+    assert normalize_palace_key("GIAO HỮU") == "Nô Bộc"
+    assert normalize_palace_key("Giao Huu") == "Nô Bộc"
+    assert normalize_palace_key("nô bộc") == "Nô Bộc"
+    assert normalize_palace_key("thân") == "Thân"
+    assert normalize_palace_key("Than") == "Thân"
+    assert normalize_palace_key("mệnh") == "Mệnh"
+    assert normalize_palace_key("ĐIỀN TRẠCH") == "Điền Trạch"
+    assert normalize_palace_key("dien trach") == "Điền Trạch"
+    assert normalize_palace_key("  CustomPalace  ") == "CustomPalace"

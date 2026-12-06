@@ -1,4 +1,4 @@
-import { BRANCHES_VI, STEMS_VI, floorMod, type NormalizedBirthTemporal } from 'sovana-geo-time';
+import { BRANCHES_VI, STEMS_VI, floorMod, stripAccents, type NormalizedBirthTemporal } from 'sovana-geo-time';
 import { loadZiweiAxiom } from './store.js';
 import type {
   GengSihuaVariant,
@@ -70,9 +70,16 @@ export interface MultiLayerSihuaOptions {
   readonly inquiryHourBranch?: number | undefined;
 }
 
+const PALACE_NAMES = [
+  'Mệnh', 'Phụ Mẫu', 'Phúc Đức', 'Điền Trạch', 'Quan Lộc', 'Nô Bộc',
+  'Thiên Di', 'Tật Ách', 'Tài Bạch', 'Tử Tức', 'Phu Thê', 'Huynh Đệ', 'Thân',
+];
+const PALACE_CANON: Record<string, string> = { 'giao huu': 'Nô Bộc' };
+for (const p of PALACE_NAMES) PALACE_CANON[p] = PALACE_CANON[stripAccents(p).toLowerCase()] = p;
+
 export const normalizePalaceKey = (name: string): string => {
   const t = name.trim();
-  return t === 'Giao Hữu' || t === 'Nô Bộc' ? 'Nô Bộc' : t;
+  return PALACE_CANON[t] ?? PALACE_CANON[stripAccents(t).toLowerCase().replace(/\s+/g, ' ')] ?? t;
 };
 
 export function findZiweiPalace(ziwei: ZiweiChartIR, palaceQuery: string): ZiweiPalaceIR | undefined {

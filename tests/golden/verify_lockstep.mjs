@@ -349,8 +349,100 @@ function main() {
   };
 
   const manifestPath = path.join(repoRoot, 'tests', 'golden', 'manifest_sha256.json');
-  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
-  console.log('LOCKSTEP VERIFIED 100% BIT-EXACT:', JSON.stringify(manifest, null, 2));
+  const writeManifest =
+    process.argv.includes('--write-manifest') || process.env.WRITE_MANIFEST === '1';
+
+  if (writeManifest) {
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
+    console.log('LOCKSTEP VERIFIED & MANIFEST WRITTEN:', JSON.stringify(manifest, null, 2));
+    return;
+  }
+
+  if (!fs.existsSync(manifestPath)) {
+    console.error(
+      `GOLDEN MANIFEST MISSING: ${manifestPath} (re-run with --write-manifest or WRITE_MANIFEST=1 to generate)`,
+    );
+    process.exit(1);
+  }
+
+  const expected = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+  const expDaily = expected.dailySweep ?? {};
+  const expAdv = expected.adversarialVectors ?? {};
+  const expSamples = Array.isArray(expAdv.sampleVectors) ? expAdv.sampleVectors : [];
+  const sampleMismatches = [];
+
+  if (expSamples.length !== manifest.adversarialVectors.sampleVectors.length) {
+    sampleMismatches.push({
+      reason: 'sampleVectors length mismatch',
+      expected: expSamples.length,
+      actual: manifest.adversarialVectors.sampleVectors.length,
+    });
+  } else {
+    for (let i = 0; i < expSamples.length; i++) {
+      const e = expSamples[i];
+      const a = manifest.adversarialVectors.sampleVectors[i];
+      if (
+        e.index !== a.index ||
+        e.sha256 !== a.sha256 ||
+        canonicalJson(e.input) !== canonicalJson(a.input)
+      ) {
+        sampleMismatches.push({ position: i, expected: e, actual: a });
+      }
+    }
+  }
+
+  const manifestErrors = [];
+  if (expected.schemaVersion !== manifest.schemaVersion) {
+    manifestErrors.push({
+      field: 'schemaVersion',
+      expected: expected.schemaVersion,
+      actual: manifest.schemaVersion,
+    });
+  }
+  if (
+    expDaily.startDate !== manifest.dailySweep.startDate ||
+    expDaily.endDate !== manifest.dailySweep.endDate ||
+    expDaily.totalDays !== manifest.dailySweep.totalDays ||
+    expDaily.window73050InclusiveEndDate !== manifest.dailySweep.window73050InclusiveEndDate ||
+    expDaily.window73050Days !== manifest.dailySweep.window73050Days ||
+    expDaily.mismatches !== 0 ||
+    expDaily.aggregateSha256 !== manifest.dailySweep.aggregateSha256
+  ) {
+    manifestErrors.push({
+      field: 'dailySweep',
+      expected: expDaily,
+      actual: manifest.dailySweep,
+    });
+  }
+  if (
+    expAdv.totalVectors !== manifest.adversarialVectors.totalVectors ||
+    expAdv.mismatches !== 0 ||
+    expAdv.aggregateSha256 !== manifest.adversarialVectors.aggregateSha256
+  ) {
+    manifestErrors.push({
+      field: 'adversarialVectors',
+      expected: {
+        totalVectors: expAdv.totalVectors,
+        mismatches: expAdv.mismatches,
+        aggregateSha256: expAdv.aggregateSha256,
+      },
+      actual: {
+        totalVectors: manifest.adversarialVectors.totalVectors,
+        mismatches: manifest.adversarialVectors.mismatches,
+        aggregateSha256: manifest.adversarialVectors.aggregateSha256,
+      },
+    });
+  }
+  if (sampleMismatches.length > 0) {
+    manifestErrors.push({ field: 'sampleVectors', sampleMismatches });
+  }
+
+  if (manifestErrors.length > 0) {
+    console.error('GOLDEN MANIFEST VERIFICATION FAILURE:', JSON.stringify(manifestErrors, null, 2));
+    process.exit(1);
+  }
+
+  console.log('LOCKSTEP VERIFIED 100% BIT-EXACT (manifest unchanged):', JSON.stringify(manifest, null, 2));
 }
 
 main();

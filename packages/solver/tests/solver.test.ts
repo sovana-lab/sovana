@@ -1289,4 +1289,137 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
     ) as string[];
     expect(pyShas).toEqual([sha256Canonical(repLazy), sha256Canonical(repExplicit)]);
   });
+
+  it('maintains TS <-> Python parity on empty-string optional ConditionAST fields and case/diacritic palace aliases', () => {
+    const temporal = normalizeBirthTemporal({
+      year: 1980,
+      month: 4,
+      day: 12,
+      hour: 0,
+      minute: 0,
+      location: 'Hà Nội',
+    });
+    const chart = compileChartIR({ temporal, gender: 'male', includeBacPhaiPhiTinh: true });
+
+    const edgeRules: RuleIR[] = [];
+    const palaces = chart.ziweiBacPhaiPhiTinh!.palaces.map((p) => p.palaceName);
+    for (const fromP of palaces) {
+      for (const toP of palaces) {
+        edgeRules.push({
+          id: `EDGE-FLY-${fromP}-${toP}`,
+          silo: 'bac-phai-phi-tinh',
+          stratum: 1,
+          domain: 'menh',
+          polarity: 'CAT',
+          when: {
+            op: 'palace_flies_sihua_to',
+            fromPalace: fromP,
+            toPalace: toP,
+            transform: 'Hóa Lộc',
+            mode: '' as unknown as 'NHAP_CUNG',
+          },
+          claimVi: 'Empty mode defaults to NHAP_CUNG',
+          classicalSource: 'Test',
+        });
+      }
+    }
+    edgeRules.push(
+      {
+        id: 'EDGE-TH-EMPTY',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'TRUNG',
+        when: {
+          op: 'palace_has_tu_hoa',
+          palace: 'Tài Bạch',
+          direction: '' as unknown as 'ANY',
+          transform: '',
+        },
+        claimVi: 'Empty direction/transform defaults to ANY/*',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-GIAOHUU-LOWER',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'noboc',
+        polarity: 'TRUNG',
+        when: { op: 'palace_has_tu_hoa', palace: 'giao hữu', direction: 'ANY' },
+        claimVi: 'Lowercase alias',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-GIAOHUU-UPPER',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'noboc',
+        polarity: 'TRUNG',
+        when: { op: 'palace_has_tu_hoa', palace: 'GIAO HỮU', direction: 'ANY' },
+        claimVi: 'Uppercase alias',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-GIAOHUU-ASCII',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'noboc',
+        polarity: 'TRUNG',
+        when: { op: 'palace_has_tu_hoa', palace: 'Giao Huu', direction: 'ANY' },
+        claimVi: 'ASCII alias',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-MENH-LOWER',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'palace_major_count', palace: 'mệnh', min: 0 },
+        claimVi: 'Lowercase menh',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-THAN-LOWER',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'palace_major_count', palace: 'thân', min: 0 },
+        claimVi: 'Lowercase than',
+        classicalSource: 'Test',
+      },
+    );
+
+    const tsRep = evaluateRulesDAG(chart, edgeRules);
+    const byId = new Map(tsRep.nodes.map((n) => [n.nodeId, n]));
+    for (const n of tsRep.nodes) {
+      if (n.nodeId.startsWith('EDGE-FLY-')) {
+        expect(n.matchedFacts[0]).toMatch(/:NHAP_CUNG$/);
+      }
+    }
+    expect(byId.get('EDGE-TH-EMPTY')?.matchedFacts).toEqual([
+      'ziwei:bac-phai-phi-tinh:palace_has_tu_hoa:Tài Bạch:ANY:*',
+    ]);
+    expect(byId.has('EDGE-ALIAS-GIAOHUU-LOWER')).toBe(true);
+    expect(byId.has('EDGE-ALIAS-GIAOHUU-UPPER')).toBe(true);
+    expect(byId.has('EDGE-ALIAS-GIAOHUU-ASCII')).toBe(true);
+    expect(byId.has('EDGE-ALIAS-MENH-LOWER')).toBe(true);
+    expect(byId.has('EDGE-ALIAS-THAN-LOWER')).toBe(true);
+
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import sha256_canonical',
+      'from sovana.solver import evaluate_rules_dag',
+      'payload = json.load(sys.stdin)',
+      'print(sha256_canonical(evaluate_rules_dag(payload["chart"], payload["rules"])))',
+    ].join('\n');
+    const pySha = execFileSync('uv', ['run', 'python', '-c', pyScript], {
+      cwd: repoRoot,
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+      input: JSON.stringify({ chart, rules: edgeRules }),
+      encoding: 'utf-8',
+    }).trim();
+    expect(sha256Canonical(tsRep)).toBe(pySha);
+  });
 });

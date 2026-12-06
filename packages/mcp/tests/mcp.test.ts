@@ -216,6 +216,35 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     const badHourPayload = badHourRes?.result as { isError: boolean; content: Array<{ text: string }> };
     expect(badHourPayload.isError).toBe(true);
     expect(badHourPayload.content[0]?.text).toContain('inquiryDayStemIndex');
+
+    const badCases: Array<{ name: string; arguments: Record<string, unknown> }> = [
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 2, day: 31, hour: 12 } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 2, day: 29, hour: 10 } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 2, day: 31, hour: 12, gender: 'male' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 2, day: 29, hour: 10, gender: 'female' } },
+      { name: 'compile_bazi_chart', arguments: { year: 1990, month: 4, day: 31, hour: 12, gender: 'male' } },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 2, day: 31, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+        },
+      },
+      { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: 1.5 } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: '2abc' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: '' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: true } },
+    ];
+    badCases.forEach((tc, idx) => {
+      const r = handleJsonRpcRequest({
+        jsonrpc: '2.0',
+        id: 200 + idx,
+        method: 'tools/call',
+        params: tc,
+      });
+      const p = r?.result as { isError: boolean; content: Array<{ text: string }> };
+      expect(p.isError).toBe(true);
+    });
   });
 
   it('speaks valid newline-delimited JSON-RPC 2.0 over real stdio subprocess', async () => {

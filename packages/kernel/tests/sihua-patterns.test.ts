@@ -10,6 +10,7 @@ import {
   getLuuThoiStemIndex,
   getSihuaTupleByStem,
   loadZiweiAxiom,
+  normalizePalaceKey,
   resolveDongHan,
   resolveLaiNhanCung,
 } from '../src/index.js';
@@ -226,5 +227,18 @@ describe('Multi-Layer Si Hua, Phi Tinh / Tự Hóa, Đồng Hạn & 3-Tier Patte
     expect(seenClasses.has('HUONG_TAM')).toBe(true);
     expect(seenClasses.has('SONG_TU_HOA')).toBe(true);
     expect(seenSongKinds.size).toBeGreaterThanOrEqual(2);
+
+    // Case/diacritic/whitespace-resilient normalizePalaceKey
+    expect(normalizePalaceKey('Giao Hữu')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('  giao   hữu  ')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('GIAO HỮU')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('Giao Huu')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('nô bộc')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('thân')).toBe('Thân');
+    expect(normalizePalaceKey('Than')).toBe('Thân');
+    expect(normalizePalaceKey('mệnh')).toBe('Mệnh');
+    expect(normalizePalaceKey('ĐIỀN TRẠCH')).toBe('Điền Trạch');
+    expect(normalizePalaceKey('dien trach')).toBe('Điền Trạch');
+    expect(normalizePalaceKey('  CustomPalace  ')).toBe('CustomPalace');
   });
 });

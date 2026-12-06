@@ -89,10 +89,7 @@ def _sorted_unique(items: Sequence[str]) -> list[str]:
 
 
 def _normalize_palace_key(name: str) -> str:
-    trimmed = name.strip()
-    if trimmed in ("Giao Hữu", "Nô Bộc"):
-        return "Nô Bộc"
-    return trimmed
+    return normalize_palace_key(name)
 
 
 def _find_palace(ziwei: Mapping[str, Any], palace_query: str) -> Mapping[str, Any] | None:
