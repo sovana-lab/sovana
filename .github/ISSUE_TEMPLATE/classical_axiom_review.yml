@@ -1,0 +1,44 @@
+name: Classical Axiom Review
+description: Propose or audit a Zi Wei, BaZi, or Chu Dịch formula, star brightness entry, or pattern definition using public-domain classics.
+title: "[Axiom Review]: "
+labels: ["classical-axiom"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        SOVANA keeps schools strictly isolated (`nam-phai`, `toan-thu`, and upcoming `bac-phai-phi-tinh`) and accepts **only public-domain classics or clean-room MIT mathematical definitions** (zero non-commercial or proprietary rulebooks).
+  - type: dropdown
+    id: silo
+    attributes:
+      label: School / System
+      options:
+        - Tử Vi — Nam Phái (nam-phai)
+        - Tử Vi — Toàn Thư (toan-thu)
+        - Tử Vi — Bắc Phái Phi Tinh (V2-M1)
+        - Tứ Trụ Bát Tự (Cùng Thông Bảo Giám / Trích Thiên Tủy)
+        - Chu Dịch / Lục Hào (Tăng San Bốc Dịch / Mai Hoa Dịch Số)
+    validations:
+      required: true
+  - type: textarea
+    id: axiom
+    attributes:
+      label: Axiom / Star / Brightness / Pattern Under Review
+      description: Specify the exact star, branch, pattern ID, or formula and what SOVANA currently outputs vs what you expect.
+    validations:
+      required: true
+  - type: textarea
+    id: citation
+    attributes:
+      label: Public-Domain Classical Citation
+      description: Cite the chapter/verse from a public-domain work in `tuvi-master/knowledge/public-domain-classics/markdown/` or an MIT reference oracle.
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean_room
+    attributes:
+      label: Clean-Room Verification
+      options:
+        - label: Source is public-domain (Ming/Qing/early-20th-century) or MIT-licensed
+          required: true
+        - label: Contains zero verbatim text from proprietary or non-commercial corpora
+          required: true

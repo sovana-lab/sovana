@@ -1,0 +1,34 @@
+name: Feature Request
+description: Propose a new engine capability, MCP tool enhancement, GIS alias, or DX improvement for SOVANA.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - sovana-geo-time (Ephemeris / GIS / Timezones)
+        - sovana-kernel (Zi Wei / BaZi / Liuyao)
+        - sovana-solver (DAG / Rectification / Hop Ban)
+        - sovana-mcp (MCP Server / Registry)
+        - python/sovana
+        - Cross-harness Skills / Commands
+        - Developer Experience & Docs
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem & Proposed Solution
+      description: Explain what gap exists and how the proposed change preserves zero runtime dependencies and TS↔Python lockstep.
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Clean-Room & Architectural Checks
+      options:
+        - label: Compatible with zero third-party runtime dependencies in JS packages
+        - label: Uses strictly MIT or public-domain formulas/sources (zero non-commercial corpora)
+        - label: Can be implemented identically in both TypeScript and Python (0 SHA-256 drift)

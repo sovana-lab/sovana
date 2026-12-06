@@ -1,0 +1,21 @@
+name: Good First Issue
+description: Scoped starter task for new contributors to SOVANA (docs, test vectors, GIS aliases, Python parity, or MCP examples).
+title: "[Good First Issue]: "
+labels: ["good first issue"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Task Summary & Context
+      description: Clear, self-contained explanation suitable for first-time contributors.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria & Verification Commands
+      placeholder: |
+        - [ ] Changes scoped to expected files
+        - [ ] `pnpm build && pnpm test && pnpm validate:plugin` passes
+    validations:
+      required: true
