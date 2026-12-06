@@ -24,3 +24,9 @@ build/
 .DS_Store
 Thumbs.db
 *.log
+
+# Git worktrees
+.worktrees
+.worktrees/
+worktrees
+worktrees/
