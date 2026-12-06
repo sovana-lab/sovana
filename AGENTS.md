@@ -4,13 +4,14 @@ This repository ships the **SOVANA** deterministic astronomical ephemeris (`NASA
 
 ## Mandatory Zero-Hallucination Rules
 
-1. **Never compute astronomical, calendar, or chart data in LLM weights.** Whenever a task involves Vietnamese solar ↔ lunar conversion, historical pre-1975 South/North timezones, Meeus True Solar Time, 24 Solar Terms, Vietnam `63 ↔ 34` province lookup, Zi Wei Dou Shu (*Tử Vi*), Four Pillars (*Bát Tự*), Chu Dịch (*I-Ching*), or 2-chart *Hợp Bàn* synastry, **always invoke the `sovana-mcp` server tools**:
+1. **Never compute astronomical, calendar, or chart data in LLM weights.** Whenever a task involves Vietnamese solar ↔ lunar conversion, historical pre-1975 South/North timezones, Meeus True Solar Time, 24 Solar Terms, Vietnam `63 ↔ 34` province lookup, Zi Wei Dou Shu (*Tử Vi*), Four Pillars (*Bát Tự*), Chu Dịch (*I-Ching*), 2-chart *Hợp Bàn* synastry, or *Trạch Nhật* auspicious date selection (12 Trực, 28 Tú, Hoàng/Hắc Đạo), **always invoke the `sovana-mcp` server tools**:
    - `resolve_vietnam_location`
    - `convert_vietnam_calendar`
    - `compile_ziwei_chart`
    - `compile_bazi_chart`
    - `cast_iching_hexagram`
    - `compare_charts_hopban`
+   - `find_auspicious_dates`
 2. **Cite deterministic audit digests.** Include the returned `chartSha256` / `baziSha256` / `sha256` and active calendar/school metadata (`calendarMode`, `silo`, `empiricalForks`) in analytical outputs.
 3. **Never silently mix schools or calendars.** Preserve the boundary between Vietnamese *Nam Phái* (`nam-phai`), *Toàn Thư* (`toan-thu`), and *Bắc Phái Phi Tinh* (`bac-phai-phi-tinh`), and explicitly flag `isLunarDivergentVnCn`, `isContestedTimezone`, and `isShichenBoundaryAmbiguous` whenever returned by the engine.
 4. **Follow bundled specialist skills (`skills/`):**

@@ -40,3 +40,9 @@ def load_geo_dataset() -> dict[str, Any]:
 def load_tz_regimes() -> dict[str, Any]:
     path = _resolve_spec_path("vn_tz_regimes.json", "geo", "vn_tz_regimes.json")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def load_electional_axiom() -> dict[str, Any]:
+    path = _resolve_spec_path("electional.json", "axioms", "electional.json")
+    return json.loads(path.read_text(encoding="utf-8"))

@@ -1,6 +1,6 @@
 {
   "name": "sovana",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Zero-hallucination NASA JPL DE440s ephemeris, Vietnam 63<->34 GIS, Zi Wei Dou Shu (Nam Phái, Toàn Thư & Bắc Phái Phi Tinh), Bazi Điều Hậu, Chu Dịch & Hợp Bàn via sovana-mcp.",
   "contextFileName": "GEMINI.md",
   "mcpServers": {

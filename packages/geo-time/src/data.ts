@@ -3,18 +3,20 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEphemeris } from './ephemeris.js';
 import { registerGeoTimeLoaders } from './store.js';
-import type { EphemerisTable, GeoDataset, TzRegimesSpec } from './types.js';
+import type { ElectionalAxiomSpec, EphemerisTable, GeoDataset, TzRegimesSpec } from './types.js';
 
 export interface GeoTimeBrowserInit {
   ephemeris: Uint8Array | EphemerisTable;
   geoDataset: GeoDataset;
   tzRegimes: TzRegimesSpec;
+  electional?: ElectionalAxiomSpec | undefined;
 }
 
 export interface GeoTimeAssetUrls {
   ephemerisUrl?: string | undefined;
   geoDatasetUrl?: string | undefined;
   tzRegimesUrl?: string | undefined;
+  electionalUrl?: string | undefined;
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +26,7 @@ const repoRoot = path.resolve(pkgRoot, '../..');
 let cachedEphemeris: EphemerisTable | null = null;
 let cachedGeo: GeoDataset | null = null;
 let cachedTz: TzRegimesSpec | null = null;
+let cachedElectional: ElectionalAxiomSpec | null = null;
 
 function resolveDataFile(pkgRel: string, repoRel: string): string {
   const pkgPath = path.join(pkgRoot, 'data', pkgRel);
@@ -42,12 +45,14 @@ export function initGeoTimeBrowser(init: GeoTimeBrowserInit): void {
     init.ephemeris instanceof Uint8Array ? parseEphemeris(init.ephemeris) : init.ephemeris;
   cachedGeo = init.geoDataset;
   cachedTz = init.tzRegimes;
+  if (init.electional) cachedElectional = init.electional;
 }
 
 export async function preloadGeoTimeData(_urls?: GeoTimeAssetUrls): Promise<void> {
   loadEphemeris();
   loadGeoDataset();
   loadTzRegimes();
+  loadElectionalAxiom();
 }
 
 export function loadEphemeris(): EphemerisTable {
@@ -81,8 +86,17 @@ export function loadTzRegimes(): TzRegimesSpec {
   return cachedTz;
 }
 
+export function loadElectionalAxiom(): ElectionalAxiomSpec {
+  if (!cachedElectional) {
+    const filePath = resolveDataFile('electional.json', path.join('axioms', 'electional.json'));
+    cachedElectional = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as ElectionalAxiomSpec;
+  }
+  return cachedElectional;
+}
+
 registerGeoTimeLoaders({
   loadEphemeris,
   loadGeoDataset,
   loadTzRegimes,
+  loadElectionalAxiom,
 });

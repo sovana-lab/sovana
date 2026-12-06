@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr, field_validator
 
 CalendarMode = Literal["VN_UTC7", "CN_UTC8", "VN_HISTORICAL"]
 LeapMonthPolicy = Literal["keep", "split-15", "next-month", "prev-month"]
@@ -235,3 +235,130 @@ class NormalizedBirthTemporal(SovanaModel):
     pillars: SexagenaryPillars
     uncertainty: BoundaryUncertainty
     migration: MigrationAzimuthResult | None = None
+
+
+ElectionalRating = Literal["CAT", "TRUNG", "HUNG"]
+ElectionalTierVi = Literal["Đại Cát", "Thuận Lợi", "Trung Hòa", "Cần Lưu Tâm", "Đại Kỵ"]
+ElectionalActivity = Literal[
+    "tong-quat",
+    "khai-truong",
+    "ky-hop-dong",
+    "cuoi-hoi",
+    "dong-tho",
+    "nhap-trach",
+    "xuat-hanh",
+    "giao-dich",
+]
+
+
+class ElectionalPersonalProfile(SovanaModel):
+    natal_year_stem_index: StrictInt
+    natal_year_branch_index: StrictInt
+    natal_day_stem_index: StrictInt | None = None
+    natal_day_branch_index: StrictInt | None = None
+    dung_than_element_vi: StrictStr | None = None
+    hy_than_element_vi: StrictStr | None = None
+    ky_than_elements_vi: list[StrictStr] | None = None
+    menh_branch_index: StrictInt | None = None
+
+    @field_validator("dung_than_element_vi", "hy_than_element_vi")
+    @classmethod
+    def _validate_element_str(cls, val: str | None) -> str | None:
+        if val is not None and any(ord(ch) < 32 or ord(ch) == 127 for ch in val):
+            raise ValueError("Personal element field contains forbidden control characters")
+        return val
+
+    @field_validator("ky_than_elements_vi", mode="before")
+    @classmethod
+    def _validate_ky_than_list(cls, val: Any) -> Any:
+        if val is not None and not isinstance(val, list):
+            raise ValueError("Field 'personal.kyThanElementsVi' must be a list of strings")
+        return val
+
+    @field_validator("ky_than_elements_vi")
+    @classmethod
+    def _validate_ky_than_entries(cls, val: list[str] | None) -> list[str] | None:
+        if val is not None:
+            for item in val:
+                if any(ord(ch) < 32 or ord(ch) == 127 for ch in item):
+                    raise ValueError(
+                        "Field 'personal.kyThanElementsVi' contains forbidden control characters"
+                    )
+        return val
+
+
+class ElectionalLunarDate(SovanaModel):
+    year: int
+    month: int
+    day: int
+    is_leap_month: bool
+    label_vi: str
+
+
+class ElectionalTrucInfo(SovanaModel):
+    index: int
+    id: str
+    name_vi: str
+    han_zi: str
+    rating: ElectionalRating
+    is_nguyet_pha: bool
+    summary_vi: str
+
+
+class ElectionalTu28Info(SovanaModel):
+    index: int
+    name_vi: str
+    han_zi: str
+    full_name_vi: str
+    element_vi: str
+    quadrant_vi: str
+    rating: ElectionalRating
+    summary_vi: str
+
+
+class ElectionalHourSlot(SovanaModel):
+    branch_index: int
+    branch_vi: str
+    can_chi_vi: str
+    time_range: str
+    god_vi: str
+    is_personal_clash: bool
+
+
+class ElectionalDayResult(SovanaModel):
+    date: str
+    epoch_day: int
+    jdn: int
+    lunar_date: ElectionalLunarDate
+    solar_term_vi: str
+    can_chi_year: str
+    can_chi_month: str
+    can_chi_day: str
+    day_stem_index: int
+    day_branch_index: int
+    bazi_month_branch_index: int
+    truc12: ElectionalTrucInfo
+    tu28: ElectionalTu28Info
+    hoang_dao_day: bool
+    hoang_dao_god_index: int
+    hoang_dao_god_vi: str
+    hoang_dao_hours: list[ElectionalHourSlot]
+    taboos: list[str]
+    score: int
+    tier_vi: ElectionalTierVi
+    clash_reasons: list[str]
+    auspicious_reasons: list[str]
+
+
+class FindAuspiciousDatesResult(SovanaModel):
+    sha256: str
+    basis: Literal["SOLAR_TERM_MONTH"]
+    calendar_mode: CalendarMode
+    location: str
+    start_date: str
+    end_date: str
+    activity: ElectionalActivity
+    personalized: bool
+    total_days_evaluated: int
+    days: list[ElectionalDayResult]
+    top_days: list[ElectionalDayResult]

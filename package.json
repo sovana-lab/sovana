@@ -1,6 +1,6 @@
 {
   "name": "sovana-monorepo",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "SOVANA — Open-Source Deterministic Astronomical Ephemeris, Bi-Temporal Vietnam GIS, Symbolic Calculation Engine, MCP Server & Cross-Harness Agent Plugin (MIT)",
   "license": "MIT",

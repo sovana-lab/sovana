@@ -76,7 +76,7 @@ try {
     throw new Error(`Unexpected version output from packed CLI: "${verOut}" (expected "sovana-mcp ${version}")`);
   }
 
-  // 5. Execute real stdio JSON-RPC 2.0 calls across ALL 6 tools from outside the monorepo
+  // 5. Execute real stdio JSON-RPC 2.0 calls across ALL 7 tools from outside the monorepo
   const cliPath = join(workDir, 'node_modules', 'sovana-mcp', 'dist', 'cli.js');
   const requests = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } },
@@ -137,6 +137,21 @@ try {
         },
       },
     },
+    {
+      jsonrpc: '2.0',
+      id: 9,
+      method: 'tools/call',
+      params: {
+        name: 'find_auspicious_dates',
+        arguments: {
+          startDate: '2026-06-01',
+          endDate: '2026-06-14',
+          activity: 'khai-truong',
+          location: 'Hà Nội',
+          birth: { year: 1990, month: 6, day: 15, hour: 14, minute: 30, gender: 'male', location: 'Hà Nội' },
+        },
+      },
+    },
   ];
 
   const replies = await new Promise((resolveDone, rejectDone) => {
@@ -161,22 +176,22 @@ try {
       for (const p of parts) {
         if (p.trim()) out.push(JSON.parse(p.trim()));
       }
-      if (out.length === 8) {
+      if (out.length === 9) {
         child.kill();
       }
     });
     child.on('close', () => {
-      if (out.length === 8) {
+      if (out.length === 9) {
         if (errBuf) finish(rejectDone, new Error(`Unexpected stderr: ${errBuf}`));
         else finish(resolveDone, out);
       } else {
-        finish(rejectDone, new Error(`Child exited early with ${out.length}/8 replies; stderr=${errBuf}`));
+        finish(rejectDone, new Error(`Child exited early with ${out.length}/9 replies; stderr=${errBuf}`));
       }
     });
     child.on('error', (err) => finish(rejectDone, err));
     const timer = setTimeout(() => {
       child.kill();
-      finish(rejectDone, new Error(`Timed out waiting for 8 replies (got ${out.length}); stderr=${errBuf}`));
+      finish(rejectDone, new Error(`Timed out waiting for 9 replies (got ${out.length}); stderr=${errBuf}`));
     }, 10000);
     for (const r of requests) child.stdin.write(`${JSON.stringify(r)}\n`);
     child.stdin.end();
@@ -185,8 +200,8 @@ try {
   if (replies[0].result.serverInfo.version !== version) {
     throw new Error(`Packed MCP server version mismatch: ${replies[0].result.serverInfo.version}`);
   }
-  if (replies[1].result.tools.length !== 6) {
-    throw new Error(`Expected 6 MCP tools, got ${replies[1].result.tools.length}`);
+  if (replies[1].result.tools.length !== 7) {
+    throw new Error(`Expected 7 MCP tools, got ${replies[1].result.tools.length}`);
   }
   for (let i = 2; i < replies.length; i++) {
     if (replies[i].result.isError) {
@@ -205,9 +220,19 @@ try {
   ) {
     throw new Error('Packed Zi Wei bac-phai-phi-tinh or phiTinhSummary missing!');
   }
+  const tn = replies[8].result.structuredContent;
+  if (
+    !/^[0-9a-f]{64}$/.test(tn.sha256) ||
+    tn.days?.length !== 14 ||
+    !tn.personalized ||
+    tn.days[0]?.hoangDaoHours?.length !== 6 ||
+    !tn.days.some((d) => Array.isArray(d.clashReasons) && d.clashReasons.length > 0)
+  ) {
+    throw new Error('Packed find_auspicious_dates verification failed!');
+  }
 
   console.log(
-    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 6 tools + 3 Ziwei silos + DE440s ephemeris + bundled axioms verified outside monorepo)`,
+    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 7 tools + 3 Ziwei silos + Trạch Nhật + DE440s ephemeris + bundled axioms verified outside monorepo)`,
   );
 } finally {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

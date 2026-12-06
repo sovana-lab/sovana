@@ -1,6 +1,7 @@
 export * from './core.js';
 export {
   initGeoTimeBrowser,
+  loadElectionalAxiom,
   loadEphemeris,
   loadGeoDataset,
   loadTzRegimes,

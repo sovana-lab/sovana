@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -36,10 +37,43 @@ def normalize_search_key(text: str, strip_admin_prefix: bool = True) -> str:
     return s
 
 
+def _has_control_char(text: str) -> bool:
+    return any(ord(ch) < 32 or ord(ch) == 127 for ch in text)
+
+
+def _validate_wgs84_coords(lat: Any, lon: Any) -> tuple[float, float]:
+    if (
+        isinstance(lat, bool)
+        or not isinstance(lat, (int, float))
+        or not math.isfinite(lat)
+        or lat < -90.0
+        or lat > 90.0
+        or isinstance(lon, bool)
+        or not isinstance(lon, (int, float))
+        or not math.isfinite(lon)
+        or lon < -180.0
+        or lon > 180.0
+    ):
+        raise ValueError(
+            "Location coordinates must be finite WGS-84 numbers "
+            "(lat in [-90, 90], lon in [-180, 180])"
+        )
+    return (0.0 if lat == 0 else float(lat)), (0.0 if lon == 0 else float(lon))
+
+
+def _format_coord_value(val: float) -> str:
+    v = 0.0 if val == 0 else float(val)
+    if v.is_integer():
+        return str(int(v))
+    return f"{v:.6f}".rstrip("0").rstrip(".")
+
+
 def _make_coords(lat: float, lon: float) -> tuple[int, int, float, float]:
     lat_micro = js_round(lat * 1_000_000)
     lon_micro = js_round(lon * 1_000_000)
-    return lat_micro, lon_micro, lat_micro / 1_000_000, lon_micro / 1_000_000
+    lat_v = 0.0 if lat_micro == 0 else lat_micro / 1_000_000
+    lon_v = 0.0 if lon_micro == 0 else lon_micro / 1_000_000
+    return lat_micro, lon_micro, lat_v, lon_v
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,15 +197,40 @@ def resolve_location(query: str | dict[str, Any]) -> ResolvedLocation:
     idx = _get_geo_index()
 
     if isinstance(query, dict):
-        if query.get("code") or query.get("name"):
-            return resolve_location(str(query.get("code") or query.get("name")))
-        if query.get("lat") is not None and query.get("lon") is not None:
-            lat_m, lon_m, lat_v, lon_v = _make_coords(float(query["lat"]), float(query["lon"]))
+        if "code" in query:
+            if not isinstance(query["code"], str):
+                raise ValueError("Location query field 'code' must be a string")
+            if _has_control_char(query["code"]):
+                raise ValueError(
+                    "Location query field 'code' contains forbidden control characters"
+                )
+        if "name" in query:
+            if not isinstance(query["name"], str):
+                raise ValueError("Location query field 'name' must be a string")
+            if _has_control_char(query["name"]):
+                raise ValueError(
+                    "Location query field 'name' contains forbidden control characters"
+                )
+        has_coords = "lat" in query or "lon" in query
+        valid_coords = (
+            _validate_wgs84_coords(query.get("lat"), query.get("lon")) if has_coords else None
+        )
+        code_val = query.get("code")
+        name_val = query.get("name")
+        if isinstance(code_val, str) and code_val:
+            return resolve_location(code_val)
+        if isinstance(name_val, str) and name_val:
+            return resolve_location(name_val)
+        if valid_coords is not None:
+            lat_in, lon_in = valid_coords
+            lat_m, lon_m, lat_v, lon_v = _make_coords(lat_in, lon_in)
+            lat_str = _format_coord_value(lat_v)
+            lon_str = _format_coord_value(lon_v)
             in_vn = 8.0 <= lat_v <= 23.5 and 102.0 <= lon_v <= 117.5
             return ResolvedLocation(
                 matched_by="coordinates",
-                query=f"{lat_v},{lon_v}",
-                canonical_name=f"{lat_v}, {lon_v}",
+                query=f"{lat_str},{lon_str}",
+                canonical_name=f"{lat_str}, {lon_str}",
                 lat_micro_deg=lat_m,
                 lon_micro_deg=lon_m,
                 lat=lat_v,
@@ -179,6 +238,11 @@ def resolve_location(query: str | dict[str, Any]) -> ResolvedLocation:
                 tz_zone=("VN_NORTH_DRV" if lat_v >= 17.006 else "VN_SOUTH_RVN") if in_vn else None,
             )
         raise ValueError("Location query dict must provide code, name, or lat/lon")
+
+    if not isinstance(query, str):
+        raise ValueError("Location query must be a string or dict")
+    if _has_control_char(query):
+        raise ValueError("Location query contains forbidden control characters")
 
     raw_query = query.strip()
     has_comma = "," in raw_query

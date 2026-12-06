@@ -51,3 +51,9 @@ export {
 export { computeMigrationAzimuth } from './vincenty.js';
 export { canonicalJson, normalizeBirthTemporal, sha256Canonical } from './canonical.js';
 export { sha256BytesToHex, sha256Hex } from './sha256.js';
+export {
+  ELECTIONAL_MAX_RANGE_DAYS,
+  evaluateElectionalDay,
+  findAuspiciousDates,
+  normalizeElectionalActivity,
+} from './electional.js';

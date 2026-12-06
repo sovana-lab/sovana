@@ -173,7 +173,7 @@ if (existsSync(mcpDist)) {
     `MCP_SERVER_VERSION (${mcpMod.MCP_SERVER_VERSION}) !== ${expectedVersion}`,
   );
   validToolNames = new Set(mcpMod.SOVANA_MCP_TOOLS.map((t) => t.name));
-  assert(validToolNames.size === 6, `Expected 6 MCP tools, got ${validToolNames.size}`);
+  assert(validToolNames.size === 7, `Expected 7 MCP tools, got ${validToolNames.size}`);
   for (const tool of mcpMod.SOVANA_MCP_TOOLS) {
     assert(
       tool.annotations?.readOnlyHint === true &&

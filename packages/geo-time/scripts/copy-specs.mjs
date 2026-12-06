@@ -13,6 +13,7 @@ const filesToCopy = [
   ['specs/ephemeris/ephemeris_1900_2100.bin', 'ephemeris_1900_2100.bin'],
   ['specs/geo/vn_bi_temporal_geo.json', 'vn_bi_temporal_geo.json'],
   ['specs/geo/vn_tz_regimes.json', 'vn_tz_regimes.json'],
+  ['specs/axioms/electional.json', 'electional.json'],
 ];
 
 for (const [srcRel, dstName] of filesToCopy) {

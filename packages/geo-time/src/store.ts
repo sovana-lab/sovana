@@ -1,9 +1,10 @@
-import type { EphemerisTable, GeoDataset, TzRegimesSpec } from './types.js';
+import type { ElectionalAxiomSpec, EphemerisTable, GeoDataset, TzRegimesSpec } from './types.js';
 
 export interface GeoTimeDataLoaders {
   loadEphemeris: () => EphemerisTable;
   loadGeoDataset: () => GeoDataset;
   loadTzRegimes: () => TzRegimesSpec;
+  loadElectionalAxiom: () => ElectionalAxiomSpec;
 }
 
 let activeLoaders: GeoTimeDataLoaders | null = null;
@@ -29,4 +30,8 @@ export function loadGeoDataset(): GeoDataset {
 
 export function loadTzRegimes(): TzRegimesSpec {
   return requireLoaders().loadTzRegimes();
+}
+
+export function loadElectionalAxiom(): ElectionalAxiomSpec {
+  return requireLoaders().loadElectionalAxiom();
 }

@@ -13,7 +13,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI_PATH = resolve(__dirname, '../dist/cli.js');
 
 describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
-  it('exposes all 6 deterministic tools with valid JSON schemas via MCP JSON-RPC', () => {
+  it('exposes all 7 deterministic tools with valid JSON schemas via MCP JSON-RPC', () => {
     const init = handleJsonRpcRequest({
       jsonrpc: '2.0',
       id: 1,
@@ -32,7 +32,7 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
 
     const list = handleJsonRpcRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const tools = (list?.result as { tools: typeof SOVANA_MCP_TOOLS }).tools;
-    expect(tools).toHaveLength(6);
+    expect(tools).toHaveLength(7);
     expect(tools.map((t) => t.name)).toEqual([
       'resolve_vietnam_location',
       'convert_vietnam_calendar',
@@ -40,6 +40,7 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       'compile_bazi_chart',
       'cast_iching_hexagram',
       'compare_charts_hopban',
+      'find_auspicious_dates',
     ]);
     for (const tool of tools) {
       expect(tool.annotations).toEqual({
@@ -284,6 +285,58 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     };
     expect(ichingFocused.divination.liuyao.dungThanAnalysis.effectiveTargetVi).toBe('Thê Tài');
     expect(ichingFocused.divination.liuyao.hexagramDiagnostics.primaryStructuralMode.length).toBeGreaterThan(0);
+
+    // V2-M3: find_auspicious_dates (general single-day golden date + personalized 14-day range)
+    const generalDay = callSovanaTool('find_auspicious_dates', {
+      startDate: '2026-02-17',
+      activity: 'khai-truong',
+    }) as {
+      sha256: string;
+      basis: string;
+      personalized: boolean;
+      totalDaysEvaluated: number;
+      days: Array<{
+        truc12: { index: number; nameVi: string };
+        tu28: { index: number; nameVi: string };
+        hoangDaoDay: boolean;
+        hoangDaoGodVi: string;
+        hoangDaoHours: Array<{ branchIndex: number }>;
+      }>;
+    };
+    expect(generalDay.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(generalDay.basis).toBe('SOLAR_TERM_MONTH');
+    expect(generalDay.personalized).toBe(false);
+    expect(generalDay.totalDaysEvaluated).toBe(1);
+    expect(generalDay.days[0]?.truc12).toMatchObject({ index: 8, nameVi: 'Thành' });
+    expect(generalDay.days[0]?.tu28).toMatchObject({ index: 12, nameVi: 'Thất' });
+    expect(generalDay.days[0]?.hoangDaoDay).toBe(true);
+    expect(generalDay.days[0]?.hoangDaoGodVi).toBe('Tư Mệnh');
+    expect(generalDay.days[0]?.hoangDaoHours.map((h) => h.branchIndex)).toEqual([2, 4, 5, 8, 9, 11]);
+
+    const personalizedRange = callSovanaTool('find_auspicious_dates', {
+      startDate: '2026-06-01',
+      endDate: '2026-06-14',
+      activity: 'khai-truong',
+      location: 'Hà Nội',
+      topN: 3,
+      birth: { year: 1990, month: 6, day: 15, hour: 14, minute: 30, gender: 'male', location: 'Hà Nội' },
+    }) as {
+      sha256: string;
+      personalized: boolean;
+      totalDaysEvaluated: number;
+      days: Array<{ score: number; clashReasons: string[]; auspiciousReasons: string[]; hoangDaoHours: unknown[] }>;
+      topDays: unknown[];
+      personalProfile: { natalYearCanChi: string; dungThanElementVi: string };
+    };
+    expect(personalizedRange.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(personalizedRange.personalized).toBe(true);
+    expect(personalizedRange.totalDaysEvaluated).toBe(14);
+    expect(personalizedRange.topDays).toHaveLength(3);
+    expect(personalizedRange.personalProfile.natalYearCanChi).toBe('Canh Ngọ');
+    expect(personalizedRange.personalProfile.dungThanElementVi.length).toBeGreaterThan(0);
+    expect(personalizedRange.days.every((d) => d.hoangDaoHours.length === 6)).toBe(true);
+    expect(personalizedRange.days.some((d) => d.clashReasons.length > 0)).toBe(true);
+    expect(personalizedRange.days.some((d) => d.auspiciousReasons.length > 0)).toBe(true);
   });
 
   it('returns MCP isError=true on invalid tool inputs instead of crashing', () => {
@@ -402,6 +455,38 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       { name: 'cast_iching_hexagram', arguments: { nowMs: '1700000000000' } },
       { name: 'cast_iching_hexagram', arguments: { nowMs: 1700000000000, focusRelative: null } },
       { name: 'cast_iching_hexagram', arguments: { nowMs: 1700000000000, focusRelative: 'bogus' } },
+      // V2-M3 find_auspicious_dates negative validation cases
+      { name: 'find_auspicious_dates', arguments: {} },
+      { name: 'find_auspicious_dates', arguments: { startDate: null } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-02-30' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-14', endDate: '2026-06-01' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-01-01', endDate: '2026-04-04' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', endDate: null } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', activity: 'khai\u0000truong' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', activity: 'unknown-activity' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', activity: null } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', calendarMode: null } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', location: null } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', topN: null } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', topN: 0 } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', topN: 32 } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', birth: null } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', birth: [] } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', birth: { year: 1800, month: 1, day: 1, hour: 12, gender: 'male' } } },
+      // V2-M3a control-character rejection across location, query, endDate, and birth.location
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', location: 'Hà Nội\n' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', location: 'Hà\rNội' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', location: 'Hà\tNội' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', location: 'Hà\u0000Nội' } },
+      { name: 'find_auspicious_dates', arguments: { startDate: '2026-06-01', endDate: '2026-06-02\n' } },
+      {
+        name: 'find_auspicious_dates',
+        arguments: {
+          startDate: '2026-06-01',
+          birth: { year: 1990, month: 6, day: 15, hour: 14, gender: 'male', location: 'Hà Nội\n' },
+        },
+      },
+      { name: 'resolve_vietnam_location', arguments: { query: 'Hà Nội\n' } },
     ];
     badCases.forEach((tc, idx) => {
       const r = handleJsonRpcRequest({

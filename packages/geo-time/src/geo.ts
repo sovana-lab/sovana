@@ -34,9 +34,35 @@ export function normalizeSearchKey(text: string, stripAdminPrefix = true): strin
   return s;
 }
 
+function hasControlChar(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 32 || c === 127) return true;
+  }
+  return false;
+}
+
+function validateWgs84Coords(lat: unknown, lon: unknown): { lat: number; lon: number } {
+  if (
+    typeof lat !== 'number' ||
+    !Number.isFinite(lat) ||
+    lat < -90 ||
+    lat > 90 ||
+    typeof lon !== 'number' ||
+    !Number.isFinite(lon) ||
+    lon < -180 ||
+    lon > 180
+  ) {
+    throw new RangeError(
+      'Location coordinates must be finite WGS-84 numbers (lat in [-90, 90], lon in [-180, 180])',
+    );
+  }
+  return { lat: lat === 0 ? 0 : lat, lon: lon === 0 ? 0 : lon };
+}
+
 function makeCoords(lat: number, lon: number): { latMicroDeg: number; lonMicroDeg: number; lat: number; lon: number } {
-  const latMicroDeg = Math.round(lat * 1_000_000);
-  const lonMicroDeg = Math.round(lon * 1_000_000);
+  const latMicroDeg = Math.round(lat * 1_000_000) || 0;
+  const lonMicroDeg = Math.round(lon * 1_000_000) || 0;
   return {
     latMicroDeg,
     lonMicroDeg,
@@ -192,11 +218,32 @@ export function resolveLocation(query: LocationQuery): ResolvedLocation {
   const idx = getGeoIndex();
 
   if (typeof query !== 'string') {
-    if (query.code || query.name) {
-      return resolveLocation(query.code ?? query.name ?? '');
+    if (query === null || typeof query !== 'object' || Array.isArray(query)) {
+      throw new RangeError('LocationQuery must be a string or LocationQuery object');
     }
-    if (query.lat !== undefined && query.lon !== undefined) {
-      const c = makeCoords(query.lat, query.lon);
+    if (query.code !== undefined) {
+      if (typeof query.code !== 'string') {
+        throw new RangeError("LocationQuery field 'code' must be a string");
+      }
+      if (hasControlChar(query.code)) {
+        throw new RangeError("LocationQuery field 'code' contains forbidden control characters");
+      }
+    }
+    if (query.name !== undefined) {
+      if (typeof query.name !== 'string') {
+        throw new RangeError("LocationQuery field 'name' must be a string");
+      }
+      if (hasControlChar(query.name)) {
+        throw new RangeError("LocationQuery field 'name' contains forbidden control characters");
+      }
+    }
+    const hasCoords = query.lat !== undefined || query.lon !== undefined;
+    const validCoords = hasCoords ? validateWgs84Coords(query.lat, query.lon) : null;
+    if (query.code || query.name) {
+      return resolveLocation(query.code || query.name || '');
+    }
+    if (validCoords !== null) {
+      const c = makeCoords(validCoords.lat, validCoords.lon);
       const inVn = c.lat >= 8.0 && c.lat <= 23.5 && c.lon >= 102.0 && c.lon <= 117.5;
       return {
         matchedBy: 'coordinates',
@@ -215,9 +262,12 @@ export function resolveLocation(query: LocationQuery): ResolvedLocation {
         lonSpanDeg: 0,
       };
     }
-    throw new Error('LocationQuery object must provide code, name, or lat/lon');
+    throw new RangeError('LocationQuery object must provide code, name, or lat/lon');
   }
 
+  if (hasControlChar(query)) {
+    throw new RangeError('Location query contains forbidden control characters');
+  }
   const rawQuery = query.trim();
   const commaIdx = rawQuery.indexOf(',');
   const hasComma = commaIdx !== -1;

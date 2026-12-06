@@ -11,6 +11,7 @@ import {
   canonicalJson,
   civilFromEpochDay,
   epochDayFromCivil,
+  findAuspiciousDates,
   loadEphemeris,
   loadGeoDataset,
   normalizeBirthTemporal,
@@ -800,10 +801,73 @@ function main() {
   const tsRoot = tsAgg.digest('hex');
   const tsPalaceScoreRoot = tsPalaceScoreAgg.digest('hex');
 
+  // V2-M3 Trạch Nhật lockstep suite (golden dates, solar-term boundaries, historical VN/CN, 93-day full span, all 8 activities & personalized profiles)
+  const electionalCases = [
+    { startDate: '1900-01-01', endDate: '1900-01-07', activity: 'tong-quat', location: 'Hà Nội', calendarMode: 'VN_UTC7', topN: 5 },
+    { startDate: '1901-02-19', endDate: '1901-02-21', activity: 'tong-quat', location: 'Hà Nội', calendarMode: 'VN_UTC7', topN: 3 },
+    { startDate: '1968-01-27', endDate: '1968-02-02', activity: 'xuat-hanh', location: 'Sài Gòn', calendarMode: 'VN_HISTORICAL', topN: 5 },
+    { startDate: '1985-04-12', endDate: '1985-04-20', activity: 'cuoi-hoi', location: 'Huế', calendarMode: 'VN_UTC7', topN: 5 },
+    { startDate: '1985-04-12', endDate: '1985-04-20', activity: 'cuoi-hoi', location: 'Huế', calendarMode: 'CN_UTC8', topN: 5 },
+    { startDate: '2025-01-28', endDate: '2025-02-05', activity: 'khai-truong', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL', topN: 5 },
+    { startDate: '2026-01-01', endDate: '2026-04-03', activity: 'tong-quat', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL', topN: 10 },
+    { startDate: '2026-03-04', endDate: '2026-03-07', activity: 'dong-tho', location: 'Đà Nẵng', calendarMode: 'VN_HISTORICAL', topN: 4 },
+    { startDate: '2026-05-04', endDate: '2026-05-07', activity: 'nhap-trach', location: 'Sài Gòn', calendarMode: 'VN_HISTORICAL', topN: 4 },
+    { startDate: '2100-12-25', endDate: '2100-12-31', activity: 'giao-dich', location: 'Hà Nội', calendarMode: 'VN_UTC7', topN: 5 },
+    {
+      startDate: '2026-06-01', endDate: '2026-06-14', activity: 'khai-truong', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL', topN: 5,
+      personal: { natalYearStemIndex: 6, natalYearBranchIndex: 6, natalDayStemIndex: 0, natalDayBranchIndex: 2, dungThanElementVi: 'Thủy', hyThanElementVi: 'Kim', kyThanElementsVi: ['Hỏa'], menhBranchIndex: 4 },
+    },
+    {
+      startDate: '2026-06-15', endDate: '2026-06-28', activity: 'ky-hop-dong', location: 'Sài Gòn', calendarMode: 'VN_HISTORICAL', topN: 5,
+      personal: { natalYearStemIndex: 8, natalYearBranchIndex: 8, natalDayStemIndex: 4, natalDayBranchIndex: 10, dungThanElementVi: 'Mộc', hyThanElementVi: 'Thủy', kyThanElementsVi: ['Kim', 'Thổ'], menhBranchIndex: 1 },
+    },
+    {
+      startDate: '2026-07-01', endDate: '2026-07-14', activity: 'cuoi-hoi', location: 'Huế', calendarMode: 'VN_HISTORICAL', topN: 5,
+      personal: { natalYearStemIndex: 1, natalYearBranchIndex: 11, natalDayStemIndex: 7, natalDayBranchIndex: 5, dungThanElementVi: 'Thổ', hyThanElementVi: 'Hỏa', kyThanElementsVi: ['Mộc'], menhBranchIndex: 9 },
+    },
+    {
+      startDate: '2026-08-01', endDate: '2026-08-14', activity: 'dong-tho', location: 'Đà Nẵng', calendarMode: 'VN_HISTORICAL', topN: 5,
+      personal: { natalYearStemIndex: 3, natalYearBranchIndex: 3, natalDayStemIndex: 9, natalDayBranchIndex: 7, dungThanElementVi: 'Kim', hyThanElementVi: 'Thổ', kyThanElementsVi: ['Hỏa'], menhBranchIndex: 0 },
+    },
+    {
+      startDate: '2026-09-01', endDate: '2026-09-14', activity: 'nhap-trach', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL', topN: 5,
+      personal: { natalYearStemIndex: 5, natalYearBranchIndex: 5, natalDayStemIndex: 2, natalDayBranchIndex: 6, dungThanElementVi: 'Hỏa', hyThanElementVi: 'Mộc', kyThanElementsVi: ['Thủy'], menhBranchIndex: 11 },
+    },
+    {
+      startDate: '2026-10-01', endDate: '2026-10-14', activity: 'xuat-hanh', location: 'Cần Thơ', calendarMode: 'VN_HISTORICAL', topN: 5,
+      personal: { natalYearStemIndex: 0, natalYearBranchIndex: 0, natalDayStemIndex: 6, natalDayBranchIndex: 8, dungThanElementVi: 'Mộc', hyThanElementVi: 'Hỏa', kyThanElementsVi: ['Kim'] },
+    },
+    {
+      startDate: '2026-11-01', endDate: '2026-11-14', activity: 'giao-dich', location: 'Hải Phòng', calendarMode: 'VN_HISTORICAL', topN: 5,
+      personal: { natalYearStemIndex: 2, natalYearBranchIndex: 2, natalDayStemIndex: 5, natalDayBranchIndex: 1, dungThanElementVi: 'Thủy', hyThanElementVi: 'Mộc', kyThanElementsVi: ['Thổ'] },
+    },
+    {
+      startDate: '2026-12-01', endDate: '2026-12-14', activity: 'tong-quat', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL', topN: 5,
+      personal: { natalYearStemIndex: 7, natalYearBranchIndex: 9, dungThanElementVi: 'Hỏa', kyThanElementsVi: ['Thủy'] },
+    },
+    {
+      startDate: '2026-06-01', endDate: '2026-06-03', activity: 'khai-truong', location: { lat: 21, lon: 105 }, calendarMode: 'VN_HISTORICAL', topN: 3,
+    },
+    {
+      startDate: '2026-06-01', endDate: '2026-06-02', activity: 'tong-quat', location: { lat: 0.00001, lon: 105.000001 }, calendarMode: 'VN_UTC7', topN: 2,
+    },
+  ];
+  const tsTrachNhatHashes = [];
+  const tsTrachNhatAgg = createHash('sha256');
+  let trachNhatDaysTotal = 0;
+  for (const ec of electionalCases) {
+    const out = findAuspiciousDates(ec);
+    trachNhatDaysTotal += out.totalDaysEvaluated;
+    const h = sha256Canonical(out);
+    tsTrachNhatHashes.push(h);
+    tsTrachNhatAgg.update(h, 'ascii');
+  }
+  const tsTrachNhatRoot = tsTrachNhatAgg.digest('hex');
+
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sovana-fullstack-lockstep-'));
   const inFile = path.join(tmpDir, 'vectors.json');
   const outFile = path.join(tmpDir, 'py_out.json');
-  fs.writeFileSync(inFile, JSON.stringify({ vectors }), 'utf-8');
+  fs.writeFileSync(inFile, JSON.stringify({ vectors, electionalCases }), 'utf-8');
 
   execFileSync('uv', ['run', 'python', 'python/tools/verify_full_stack_lockstep.py', inFile, outFile], {
     cwd: repoRoot,
@@ -864,6 +928,29 @@ function main() {
     process.exit(1);
   }
 
+  let trachNhatMismatches = 0;
+  let firstTrachNhatMismatch = null;
+  for (let i = 0; i < electionalCases.length; i++) {
+    if (tsTrachNhatHashes[i] !== pyOut.trachNhatHashes[i]) {
+      trachNhatMismatches++;
+      if (!firstTrachNhatMismatch) {
+        firstTrachNhatMismatch = {
+          index: i,
+          spec: electionalCases[i],
+          tsSha256: tsTrachNhatHashes[i],
+          pySha256: pyOut.trachNhatHashes[i],
+        };
+      }
+    }
+  }
+  if (trachNhatMismatches > 0 || tsTrachNhatRoot !== pyOut.trachNhatAggregateSha256) {
+    console.error(
+      'TRACH NHAT LOCKSTEP MISMATCH:',
+      JSON.stringify({ trachNhatMismatches, firstTrachNhatMismatch }, null, 2),
+    );
+    process.exit(1);
+  }
+
   const gates = run10kAlgebraicAndConfluenceGates();
   if (gates.kernelMsPerOp >= 0.5) {
     console.error('KERNEL LATENCY GATE FAILED (>= 0.5 ms/op):', gates.kernelMsPerOp);
@@ -895,6 +982,12 @@ function main() {
       totalChartsScored: vectors.length * 2 + gates.v2M1PalaceScoreLockstepVectors,
       mismatches: palaceScoreMismatches,
       aggregateSha256: tsPalaceScoreRoot,
+    },
+    trachNhatLockstep: {
+      totalCases: electionalCases.length,
+      totalDaysEvaluated: trachNhatDaysTotal,
+      mismatches: trachNhatMismatches,
+      aggregateSha256: tsTrachNhatRoot,
     },
     gates,
   };

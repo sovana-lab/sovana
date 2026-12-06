@@ -839,7 +839,7 @@ wheels = [
 
 [[package]]
 name = "sovana"
-version = "0.2.2"
+version = "0.2.3"
 source = { editable = "python/sovana" }
 dependencies = [
     { name = "pydantic" },

@@ -1,7 +1,7 @@
 {
   "name": "sovana",
   "displayName": "SOVANA — Vietnamese Astronomy, GIS & Divination Engine",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Zero-hallucination NASA JPL DE440s ephemeris (1900-2100), bi-temporal 63<->34 Vietnam GIS, Nam Phái, Toàn Thư & Bắc Phái Phi Tinh Tử Vi, Bát Tự Điều Hậu, 64-hexagram Chu Dịch, and 2-chart Hợp Bàn via sovana-mcp.",
   "logo": "./brand/sovana-mark.svg",
   "category": "Developer Tools",

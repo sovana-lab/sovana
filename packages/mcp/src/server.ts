@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import { SOVANA_MCP_TOOLS, callSovanaTool } from './tools.js';
 
 export const MCP_SERVER_NAME = 'sovana-mcp';
-export const MCP_SERVER_VERSION = '0.2.2';
+export const MCP_SERVER_VERSION = '0.2.3';
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-03-26', '2024-11-05'] as const;
 
 export interface JsonRpcRequest {
@@ -82,7 +82,7 @@ export function handleJsonRpcRequest(raw: unknown): JsonRpcResponse | null {
             version: MCP_SERVER_VERSION,
           },
           instructions:
-            'SOVANA deterministic astronomical ephemeris (NASA JPL DE440s), bi-temporal Vietnam GIS (63<->34 provinces), lunar calendar (VN 121-CP vs CN UTC+8), Zi Wei Dou Shu, Bazi, I-Ching, and Hop Ban calculation engine. Always invoke these tools instead of estimating lunar dates, solar terms, Can-Chi pillars, or star placements.',
+            'SOVANA deterministic astronomical ephemeris (NASA JPL DE440s), bi-temporal Vietnam GIS (63<->34 provinces), lunar calendar (VN 121-CP vs CN UTC+8), Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, and Trạch Nhật auspicious date selection (find_auspicious_dates) engine. Always invoke these tools instead of estimating lunar dates, solar terms, Can-Chi pillars, 12 Trực, 28 Tú, or star placements.',
         },
       };
     }

@@ -1,5 +1,6 @@
 import {
   convertLunarToSolar,
+  findAuspiciousDates,
   isValidCivilDate,
   map34To63,
   map63To34,
@@ -7,6 +8,7 @@ import {
   resolveLocation,
   sha256Canonical,
   type CalendarMode,
+  type ElectionalPersonalProfile,
   type LateZiPolicy,
   type LeapMonthPolicy,
   type LocationQuery,
@@ -216,6 +218,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             minute: { type: 'integer', minimum: 0, maximum: 59 },
             gender: { type: 'string', enum: ['male', 'female'] },
             location: { type: 'string' },
+            calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
         },
@@ -230,6 +233,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             minute: { type: 'integer', minimum: 0, maximum: 59 },
             gender: { type: 'string', enum: ['male', 'female'] },
             location: { type: 'string' },
+            calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
         },
@@ -237,6 +241,69 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         targetYear: { type: 'integer', minimum: 1900, maximum: 2100 },
       },
       required: ['personA', 'personB'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'find_auspicious_dates',
+    description:
+      'Deterministic personalized electional astrology (Trạch Nhật) over NASA JPL DE440s (1900-2100): scores each date in a bounded range (<= 93 days) across 12 Trực (Kiến-Trừ), 28 Lunar Mansions (Nhị Thập Bát Tú), 12 Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, classical taboos (Nguyệt Kỵ, Tam Nương, Nguyệt Phá, Sát Chủ, Thọ Tử, Dương Công Kỵ Nhật), and optional personal birth-chart Thái Tuế / Nhật Trụ / Bát Tự Dụng Thần resonance with RFC 8785 SHA-256 digest.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        startDate: {
+          type: 'string',
+          description: 'Start civil date in YYYY-MM-DD format (1900-01-01..2100-12-31).',
+        },
+        endDate: {
+          type: 'string',
+          description: 'Optional end civil date in YYYY-MM-DD format (defaults to startDate; max 93 days inclusive).',
+        },
+        activity: {
+          type: 'string',
+          enum: [
+            'tong-quat',
+            'khai-truong',
+            'ky-hop-dong',
+            'cuoi-hoi',
+            'dong-tho',
+            'nhap-trach',
+            'xuat-hanh',
+            'giao-dich',
+          ],
+          description: 'Electional activity profile (default "tong-quat").',
+        },
+        location: { type: 'string', description: 'Vietnam location name/alias (default "Hà Nội").' },
+        calendarMode: {
+          type: 'string',
+          enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'],
+          description: 'Calendar regime (default "VN_HISTORICAL").',
+        },
+        topN: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 31,
+          description: 'Number of top-ranked dates to return in topDays (default 5).',
+        },
+        birth: {
+          type: 'object',
+          description: 'Optional birth data for personalized Thái Tuế / Nhật Trụ / Bát Tự Dụng Thần filtering.',
+          properties: {
+            year: { type: 'integer', minimum: 1900, maximum: 2100 },
+            month: { type: 'integer', minimum: 1, maximum: 12 },
+            day: { type: 'integer', minimum: 1, maximum: 31 },
+            hour: { type: 'integer', minimum: 0, maximum: 23 },
+            minute: { type: 'integer', minimum: 0, maximum: 59 },
+            gender: { type: 'string', enum: ['male', 'female'] },
+            location: { type: 'string' },
+            calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+          },
+          required: ['year', 'month', 'day', 'hour', 'gender'],
+          additionalProperties: false,
+        },
+      },
+      required: ['startDate'],
       additionalProperties: false,
     },
   },
@@ -329,10 +396,27 @@ function asFocusRelative(val: unknown): LiuyaoFocusRelative | undefined {
   throw new Error(`Invalid focusRelative: ${String(val)}`);
 }
 
+function hasControlChar(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 32 || c === 127) return true;
+  }
+  return false;
+}
+
 function asOptionalString(val: unknown, name: string, fallback: string): string {
   if (val === undefined) return fallback;
-  if (typeof val === 'string' && val.trim()) return val.trim();
-  throw new Error(`Field '${name}' must be a non-empty string`);
+  if (typeof val !== 'string') {
+    throw new Error(`Field '${name}' must be a non-empty string`);
+  }
+  if (hasControlChar(val)) {
+    throw new Error(`Field '${name}' contains forbidden control characters`);
+  }
+  const trimmed = val.trim();
+  if (!trimmed) {
+    throw new Error(`Field '${name}' must be a non-empty string`);
+  }
+  return trimmed;
 }
 
 function compilePerson(
@@ -376,8 +460,16 @@ function compilePerson(
 export function callSovanaTool(name: string, args: Record<string, unknown>): Record<string, unknown> {
   switch (name) {
     case 'resolve_vietnam_location': {
-      if (args.query !== undefined && (typeof args.query !== 'string' || !args.query.trim())) {
-        throw new Error('Field "query" must be a non-empty string');
+      if (args.query !== undefined) {
+        if (typeof args.query !== 'string') {
+          throw new Error('Field "query" must be a non-empty string');
+        }
+        if (hasControlChar(args.query)) {
+          throw new Error('Field "query" contains forbidden control characters');
+        }
+        if (!args.query.trim()) {
+          throw new Error('Field "query" must be a non-empty string');
+        }
       }
       let query: LocationQuery;
       if (args.lat !== undefined || args.lon !== undefined) {
@@ -695,6 +787,78 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       return {
         sha256: sha256Canonical(report),
         report,
+      };
+    }
+
+    case 'find_auspicious_dates': {
+      if (typeof args.startDate !== 'string' || !args.startDate.trim()) {
+        throw new Error('Missing required YYYY-MM-DD string field "startDate"');
+      }
+      if (hasControlChar(args.startDate)) {
+        throw new Error('Field "startDate" contains forbidden control characters');
+      }
+      if (args.endDate !== undefined) {
+        if (typeof args.endDate !== 'string') {
+          throw new Error('Field "endDate" must be a YYYY-MM-DD string');
+        }
+        if (hasControlChar(args.endDate)) {
+          throw new Error('Field "endDate" contains forbidden control characters');
+        }
+      }
+      if (args.activity !== undefined) {
+        if (typeof args.activity !== 'string') {
+          throw new Error('Field "activity" must be a string');
+        }
+        if (hasControlChar(args.activity)) {
+          throw new Error('Field "activity" contains forbidden control characters');
+        }
+      }
+      const location = asOptionalString(args.location, 'location', 'Hà Nội');
+      const calendarMode = asCalendarMode(args.calendarMode);
+      const topN = args.topN !== undefined ? asInt(args.topN, 'topN', 1, 31) : 5;
+
+      let personal: ElectionalPersonalProfile | undefined;
+      let personalProfile: Record<string, unknown> | undefined;
+      if (args.birth !== undefined) {
+        if (!args.birth || typeof args.birth !== 'object' || Array.isArray(args.birth)) {
+          throw new Error('Field "birth" must be an object with year, month, day, hour, gender');
+        }
+        const { temporal, chart } = compilePerson(args.birth as Record<string, unknown>);
+        const syn = chart.bazi.dungThanSynthesis;
+        personal = {
+          natalYearStemIndex: temporal.pillars.baziYearPillar.stemIndex,
+          natalYearBranchIndex: temporal.pillars.baziYearPillar.branchIndex,
+          natalDayStemIndex: temporal.pillars.dayPillar.stemIndex,
+          natalDayBranchIndex: temporal.pillars.dayPillar.branchIndex,
+          dungThanElementVi: syn.dungThanElementVi,
+          hyThanElementVi: syn.hyThanElementVi,
+          kyThanElementsVi: syn.kyThanElementsVi,
+          menhBranchIndex: chart.ziweiNamPhai.menhBranch,
+        };
+        personalProfile = {
+          natalYearCanChi: temporal.pillars.baziYearPillar.labelVi,
+          natalDayCanChi: temporal.pillars.dayPillar.labelVi,
+          dayMasterVi: `${chart.bazi.dayMasterStemVi} (${chart.bazi.dayMasterElementVi})`,
+          dungThanElementVi: syn.dungThanElementVi,
+          hyThanElementVi: syn.hyThanElementVi,
+          kyThanElementsVi: syn.kyThanElementsVi,
+          menhBranchVi: chart.ziweiNamPhai.palaces[chart.ziweiNamPhai.menhBranch]?.branchVi ?? '',
+        };
+      }
+
+      const result = findAuspiciousDates({
+        startDate: args.startDate,
+        ...(args.endDate !== undefined ? { endDate: args.endDate } : {}),
+        ...(args.activity !== undefined ? { activity: args.activity } : {}),
+        location,
+        calendarMode,
+        topN,
+        ...(personal !== undefined ? { personal } : {}),
+      });
+
+      return {
+        ...result,
+        ...(personalProfile !== undefined ? { personalProfile } : {}),
       };
     }
 

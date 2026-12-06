@@ -350,3 +350,192 @@ export interface NormalizedBirthTemporal {
   uncertainty: BoundaryUncertainty;
   migration: MigrationAzimuthResult | null;
 }
+
+export type ElectionalRating = 'CAT' | 'TRUNG' | 'HUNG';
+export type ElectionalTierVi = 'Đại Cát' | 'Thuận Lợi' | 'Trung Hòa' | 'Cần Lưu Tâm' | 'Đại Kỵ';
+export type ElectionalActivity =
+  | 'tong-quat'
+  | 'khai-truong'
+  | 'ky-hop-dong'
+  | 'cuoi-hoi'
+  | 'dong-tho'
+  | 'nhap-trach'
+  | 'xuat-hanh'
+  | 'giao-dich';
+
+export interface ElectionalTrucSpec {
+  index: number;
+  id: string;
+  nameVi: string;
+  hanZi: string;
+  rating: ElectionalRating;
+  baseScoreDelta: number;
+  suitableActivities: ElectionalActivity[];
+  avoidActivities: ElectionalActivity[];
+  summaryVi: string;
+}
+
+export interface ElectionalTu28Spec {
+  index: number;
+  nameVi: string;
+  hanZi: string;
+  fullNameVi: string;
+  elementVi: string;
+  quadrantVi: string;
+  rating: ElectionalRating;
+  baseScoreDelta: number;
+  suitableActivities: ElectionalActivity[];
+  avoidActivities: ElectionalActivity[];
+  summaryVi: string;
+}
+
+export interface ElectionalSpiritSpec {
+  index: number;
+  nameVi: string;
+  hanZi: string;
+  isHoangDao: boolean;
+  baseScoreDelta: number;
+}
+
+export interface ElectionalActivitySpec {
+  slug: ElectionalActivity;
+  labelVi: string;
+  tabooPenaltyScale: number;
+}
+
+export interface ElectionalTabooRulesSpec {
+  nguyetKyDays: number[];
+  tamNuongDays: number[];
+  satChuByLunarMonth: number[];
+  thoTuByLunarMonth: number[];
+  duongCongKyPairs: [number, number][];
+}
+
+export interface ElectionalAxiomSpec {
+  schemaVersion: string;
+  classicalSources: string[];
+  basis: 'SOLAR_TERM_MONTH';
+  maxRangeDays: number;
+  baseScore: number;
+  stemElementsVi: string[];
+  branchElementsVi: string[];
+  elementControls: Record<string, string>;
+  lucHopPartner: number[];
+  tamHopGroup: number[];
+  thienAtQuyNhanByStem: number[][];
+  locThanByStem: number[];
+  shichenTimeRanges: string[];
+  truc12: ElectionalTrucSpec[];
+  tu28: ElectionalTu28Spec[];
+  hoangDaoSpirits12: ElectionalSpiritSpec[];
+  activities: Record<ElectionalActivity, ElectionalActivitySpec>;
+  activityAliases: Record<string, ElectionalActivity>;
+  tabooRules: ElectionalTabooRulesSpec;
+}
+
+export interface ElectionalPersonalProfile {
+  natalYearStemIndex: number;
+  natalYearBranchIndex: number;
+  natalDayStemIndex?: number | undefined;
+  natalDayBranchIndex?: number | undefined;
+  dungThanElementVi?: string | undefined;
+  hyThanElementVi?: string | undefined;
+  kyThanElementsVi?: string[] | undefined;
+  menhBranchIndex?: number | undefined;
+}
+
+export interface ElectionalLunarDate {
+  year: number;
+  month: number;
+  day: number;
+  isLeapMonth: boolean;
+  labelVi: string;
+}
+
+export interface ElectionalTrucInfo {
+  index: number;
+  id: string;
+  nameVi: string;
+  hanZi: string;
+  rating: ElectionalRating;
+  isNguyetPha: boolean;
+  summaryVi: string;
+}
+
+export interface ElectionalTu28Info {
+  index: number;
+  nameVi: string;
+  hanZi: string;
+  fullNameVi: string;
+  elementVi: string;
+  quadrantVi: string;
+  rating: ElectionalRating;
+  summaryVi: string;
+}
+
+export interface ElectionalHourSlot {
+  branchIndex: number;
+  branchVi: string;
+  canChiVi: string;
+  timeRange: string;
+  godVi: string;
+  isPersonalClash: boolean;
+}
+
+export interface ElectionalDayResult {
+  date: string;
+  epochDay: number;
+  jdn: number;
+  lunarDate: ElectionalLunarDate;
+  solarTermVi: string;
+  canChiYear: string;
+  canChiMonth: string;
+  canChiDay: string;
+  dayStemIndex: number;
+  dayBranchIndex: number;
+  baziMonthBranchIndex: number;
+  truc12: ElectionalTrucInfo;
+  tu28: ElectionalTu28Info;
+  hoangDaoDay: boolean;
+  hoangDaoGodIndex: number;
+  hoangDaoGodVi: string;
+  hoangDaoHours: ElectionalHourSlot[];
+  taboos: string[];
+  score: number;
+  tierVi: ElectionalTierVi;
+  clashReasons: string[];
+  auspiciousReasons: string[];
+}
+
+export interface EvaluateElectionalDayInput {
+  date: string;
+  activity?: string | undefined;
+  location?: LocationQuery | undefined;
+  calendarMode?: CalendarMode | undefined;
+  personal?: ElectionalPersonalProfile | undefined;
+}
+
+export interface FindAuspiciousDatesInput {
+  startDate: string;
+  endDate?: string | undefined;
+  activity?: string | undefined;
+  location?: LocationQuery | undefined;
+  calendarMode?: CalendarMode | undefined;
+  topN?: number | undefined;
+  personal?: ElectionalPersonalProfile | undefined;
+}
+
+export interface FindAuspiciousDatesResult {
+  sha256: string;
+  basis: 'SOLAR_TERM_MONTH';
+  calendarMode: CalendarMode;
+  location: string;
+  startDate: string;
+  endDate: string;
+  activity: ElectionalActivity;
+  personalized: boolean;
+  totalDaysEvaluated: number;
+  days: ElectionalDayResult[];
+  topDays: ElectionalDayResult[];
+}
+

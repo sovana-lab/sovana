@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import sovana.solver as solver_pkg
-from sovana.geo_time import normalize_birth_temporal, sha256_canonical
+from sovana.geo_time import find_auspicious_dates, normalize_birth_temporal, sha256_canonical
 from sovana.kernel import compile_chart_ir
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -181,6 +181,23 @@ def main() -> None:
         ps_agg.update(ps_h.encode("ascii"))
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
+    electional_cases: list[dict[str, Any]] = payload.get("electionalCases", [])
+    trach_nhat_hashes: list[str] = []
+    tn_agg = hashlib.sha256()
+    for ec in electional_cases:
+        tn_out = find_auspicious_dates(
+            start_date=ec["startDate"],
+            end_date=ec.get("endDate"),
+            activity=ec.get("activity"),
+            location=ec.get("location", "Hà Nội"),
+            calendar_mode=ec.get("calendarMode", "VN_HISTORICAL"),
+            top_n=ec.get("topN", 5),
+            personal=ec.get("personal"),
+        )
+        tn_h = sha256_canonical(tn_out)
+        trach_nhat_hashes.append(tn_h)
+        tn_agg.update(tn_h.encode("ascii"))
+
     res = {
         "vectorCount": len(vectors),
         "aggregateSha256": agg.hexdigest(),
@@ -190,6 +207,8 @@ def main() -> None:
         "rectHashes": rect_hashes,
         "palaceScoreAggregateSha256": ps_agg.hexdigest(),
         "palaceScoreHashes": palace_score_hashes,
+        "trachNhatAggregateSha256": tn_agg.hexdigest(),
+        "trachNhatHashes": trach_nhat_hashes,
         "elapsedMs": round(elapsed_ms, 2),
         "msPerVector": round(elapsed_ms / max(1, len(vectors)), 4),
         "pyChurchRosserVerified": cr_ok,

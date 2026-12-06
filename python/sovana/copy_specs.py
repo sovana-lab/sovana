@@ -31,6 +31,10 @@ def main() -> None:
             geo_data / "vn_tz_regimes.json",
         ),
         (
+            repo_root / "specs" / "axioms" / "electional.json",
+            geo_data / "electional.json",
+        ),
+        (
             repo_root / "specs" / "axioms" / "nam-phai.json",
             kernel_data / "nam-phai.json",
         ),
