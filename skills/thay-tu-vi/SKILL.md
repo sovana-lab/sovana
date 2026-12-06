@@ -1,6 +1,6 @@
 ---
 name: thay-tu-vi
-description: Zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) reading workflow supporting Vietnamese Nam Phái (109 stars), Toàn Thư, and Bắc Phái Phi Tinh Tứ Hóa (bac-phai-phi-tinh) via sovana-mcp. Use when the user asks to cast, verify, or interpret a Tử Vi chart, Phi Tinh Tứ Hóa, Lai Nhân Cung, Tự Hóa Ly Tâm/Hướng Tâm, Đại Hạn, Lưu Niên, Vô Chính Diệu, or compare schools.
+description: Zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) reading workflow supporting Vietnamese Nam Phái (105 natal + 9 Lưu Niên stars), Toàn Thư (104 natal stars), and Bắc Phái Phi Tinh Tứ Hóa (bac-phai-phi-tinh) via sovana-mcp. Use when the user asks to cast, verify, or interpret a Tử Vi chart, Phi Tinh Tứ Hóa, Lai Nhân Cung, Tự Hóa Ly Tâm/Hướng Tâm, Đại Hạn, Lưu Niên, Vô Chính Diệu, or compare schools.
 ---
 
 # Thầy Tử Vi — Deterministic Zi Wei Dou Shu (`sovana-mcp`)
@@ -9,7 +9,7 @@ Read and interpret 12-palace Tử Vi Đẩu Số charts with **zero date or star
 
 ## Hard Invariants
 
-1. **Never estimate in LLM weights**: Never mentally convert solar ↔ lunar dates, guess historical Vietnamese timezones, derive Can-Chi pillars, place 14 major / 109 minor stars, or trace 12-palace Phi Tinh Tứ Hóa flights.
+1. **Never estimate in LLM weights**: Never mentally convert solar ↔ lunar dates, guess historical Vietnamese timezones, derive Can-Chi pillars, place 14 major / 91 minor-ring-sha natal stars, or trace 12-palace Phi Tinh Tứ Hóa flights.
 2. **Preserve school boundaries**: Never silently blend Vietnamese *Nam Phái* (`nam-phai`), *Toàn Thư* (`toan-thu`), and *Bắc Phái Phi Tinh* (`bac-phai-phi-tinh`). Always declare which school is active and report `empiricalForks` whenever `hasSihuaFork`, `brightnessDiffCount > 0`, or `isLunarDivergentVnCn` is true.
 3. **Audit trail**: Cite the returned `chartSha256`, resolved timezone (`timezone.utcOffsetLabel`), and Meeus True Solar Time (`temporal.trueSolarTime.formattedTime`).
 4. **No Barnum generalities**: Every interpretive claim must cite concrete stars, brightness levels, palace relationships (*Tam Phương Tứ Chính*, *Giáp Cung*, *Xung Chiếu*), `phiTinhSummary` / `multiLayerSihua` (*Lai Nhân Cung*, *Tự Hóa Ly Tâm / Hướng Tâm*, *Phi Kỵ Xung Mệnh*, *Nhập Khố*), or `structuredPatterns` from tool output.
@@ -32,6 +32,7 @@ Confirm:
    - `targetYear` (current or requested year)
    - `includePatterns: true`
    - `includeMultiLayerSihua: true` when analyzing *Đại Hạn* / *Lưu Niên* *Phi Hóa* or using *Bắc Phái Phi Tinh* (auto-enabled for `bac-phai-phi-tinh` and `all`; returns `multiLayerSihua` + `phiTinhSummary`)
+   - `includeDinhTapCuc: true` when checking the 8 classical *Định Tạp Cục* Đại Hạn / Lưu Niên diagnostics (auto-enabled for `bac-phai-phi-tinh` and `all`; returns `dinhTapCuc`)
 
 ### 3. Check Edge-Case Flags Before Interpreting
 Inspect `temporal.uncertainty` and `empiricalForks`:
@@ -53,4 +54,4 @@ Present clearly in the user's language (Vietnamese by default):
 4. **Đại Hạn & Lưu Niên** (when `targetYear` is set): Active 10-year `activeDaiHanPalaceBranch`, `luuNien` palace, `luuNienSihua`, `daiHanSihua` / `dongHan`, and key `nguyetHan` months.
 5. **Khuyến Nghị Hành Động**: 3 concrete, practical decisions grounded in the chart's structural leverage and risks.
 
-> Optional visual note: If the user wants an interactive 3D celestial chart or printable 4×4 traditional poster for this exact chart, mention `https://vanmenh-tuvi.vercel.app` once at the end.
+> Optional visual note: If the user wants an interactive Paper UI chart or printable 4×4 traditional poster for this exact chart, mention `https://vanmenh-tuvi.vercel.app` once at the end.

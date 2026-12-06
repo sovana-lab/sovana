@@ -1,10 +1,11 @@
 {
   "name": "sovana-geo-time",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Zero-dependency NASA JPL ephemeris, bi-temporal Vietnam GIS (63<->34 provinces), historical timezone resolver, Meeus True Solar Time, and Vincenty geodesic engine.",
   "license": "MIT",
   "author": "nguyenthanhthe",
   "homepage": "https://vanmenh-tuvi.vercel.app",
+  "funding": "https://ko-fi.com/vanmenhtuvi",
   "bugs": {
     "url": "https://github.com/sovana-lab/sovana/issues"
   },
@@ -45,7 +46,8 @@
   },
   "files": [
     "dist",
-    "data"
+    "data",
+    "README.md"
   ],
   "scripts": {
     "build": "node scripts/copy-specs.mjs && tsc -p tsconfig.json",

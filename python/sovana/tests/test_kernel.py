@@ -317,12 +317,13 @@ def test_bazi_lap_xuan_exact_minute_transition_and_scoring() -> None:
     assert bz_after_female.direction == -1
     assert 0 <= bz_after_female.seconds_to_target_jie <= 180
     assert bz_after_female.dai_van_start_age_months == 0
-    assert bz_after_female.dai_van_start_age_years == 0
+    assert bz_after_female.dai_van_start_detail.years == 0
+    assert bz_after_female.dai_van_start_age_years == 1
 
     # Quantitative scoring & Climate audit note checks
     assert bz_after.day_pillar.stem_ten_god == "Nhật Chủ"
     assert 0 <= bz_after.day_master_score_bps <= 10_000
-    assert len(bz_after.dai_van) == 8
+    assert len(bz_after.dai_van) == 10
     assert len(bz_after.dieu_hau.primary_god_stem_indices) >= 1
     assert bz_after.dieu_hau.summary_vi != ""
     assert "Köppen Cwa" in bz_after.climate_audit_note

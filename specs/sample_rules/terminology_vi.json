@@ -241,5 +241,97 @@
     "SongTuHoa": "Song Tự Hóa: bản cung vừa có Ly Tâm vừa nhận Hướng Tâm trên cùng trục, hoặc có từ hai Tự Hóa đồng cung.",
     "XungMenhXungDoiCung": "Phi Kỵ nhập cung nào thì tụ ở cung đó và trực xung đối cung; Kỵ nhập Thiên Di tức trực xung Mệnh.",
     "NhapKho": "Nhập Mộ Khố: hóa khí nhập bốn cung Tứ Mộ (Thìn, Tuất, Sửu, Mùi) hoặc cung Điền Trạch mà không bị Tự Hóa Ly Tâm tiết xuất."
+  },
+  "dagMessages": {
+    "crossNamPhaiToanThu": "Bất đồng tiên đề Nam Phái ↔ Toàn Thư tại lĩnh vực '{0}': bảo toàn cả hai nhánh suy diễn (lưỡng thuyết) và dùng câu hỏi Định Bàn thực chứng quá khứ để xác lập hệ tiên đề ứng hợp.",
+    "crossGeneric": "Đối lập Cát/Hung liên hệ thống tại lĩnh vực '{0}': bảo toàn cả hai mệnh đề và đối chiếu Dụng Thần Bát Tự cùng Đại Hạn Tử Vi trước khi kết luận.",
+    "intraSilo": "Lưỡng thuyết nội phái ({0}) tại lĩnh vực '{1}': Cát tinh và Hung tinh đồng hiện, bảo toàn cả hai chiều thuận–nghịch theo từng giai đoạn vận hạn thay vì triệt tiêu."
+  },
+  "hopBanCatalog": {
+    "ratings": [
+      [82, 5, "Thiên Tác Tương Thành"],
+      [70, 4, "Tương Đắc Bền Vững"],
+      [56, 3, "Hòa Hợp Có Điều Kiện"],
+      [42, 2, "Khác Biệt Cần Thấu Hiểu"],
+      [0, 1, "Thử Thách Cần Thận Trọng"]
+    ],
+    "archetypes": {
+      "SAT_PHA_THAM": "Sát Phá Tham (Khai phá)",
+      "TU_PHU_VU_TUONG": "Tử Phủ Vũ Tướng (Quản trị)",
+      "CO_NGUYET_DONG_LUONG": "Cơ Nguyệt Đồng Lương (Mưu lược)",
+      "CU_NHAT": "Cự Nhật (Minh triết)",
+      "HON_HOP": "Đa Hệ Linh Hoạt"
+    },
+    "bondTypes": {
+      "BINH_HOA_DONG_HANH": "Bình Hòa Đồng Hành",
+      "NGHICH_DUYEN_CAN_TU": "Duyên Nợ Thử Thách",
+      "SONG_LOC_GIAO_DUYEN": "Song Lộc Khoa Tương Sinh",
+      "KHOA_LOC_TUONG_TRO": "Khoa Lộc Tương Trợ",
+      "QUYEN_LOC_BO_KHUYET": "Quyền Lộc Phối Hợp"
+    },
+    "modeLabels": {
+      "HON_NHAN": "Hợp Hôn & Tình Duyên Gia Đạo",
+      "HOP_TAC": "Hợp Tác Kinh Doanh & Đồng Sự"
+    },
+    "pillarMeta": {
+      "cot_cach_menh_phuc": ["Cốt Cách Mệnh – Phúc Đức", "Đồng điệu cao", "Hài hòa", "Cần nhường nhịn"],
+      "doi_chieu_cung_chuyen_trach_hon_nhan": ["Phu Thê ↔ Mệnh & Nhật Nguyệt", "Ứng hợp sâu", "Thuận lợi", "Cần quy ước rõ"],
+      "doi_chieu_cung_chuyen_trach_hop_tac": ["Trục Quan – Tài – Cộng Sự", "Ứng hợp sâu", "Thuận lợi", "Cần quy ước rõ"],
+      "phi_hoa_tuong_tac_cheo": ["Phi Hóa Tương Tác Chéo"],
+      "bo_khuyet_bat_tu_ngu_hanh": ["Bổ Khuyết Bát Tự & Dụng Thần", "Tương trợ mạnh", "Cân bằng", "Cần dung hòa"],
+      "dong_pha_dai_han_luu_nien": ["Đồng Pha Đại Hạn ({0})", "Thuận thời điểm", "Ổn định", "Củng cố nội lực"]
+    },
+    "templates": [
+      "Người thứ nhất (A)",
+      "Người thứ hai (B)",
+      "Đồng hạn ({0}t)",
+      "{0} ({1}) phi {2} ({3}) → {4} của {5}.",
+      "{0} phi {1} ({2}) nhập {3} của {4}: tăng phúc duyên, trợ lực rõ.",
+      "{0} phi Hóa Kỵ ({1}) vào {2} (xung {3}) của {4}: dễ kỳ vọng cao hoặc hiểu lầm.",
+      "Cùng hệ Sát Phá Tham cá tính mạnh, cần nhường nhịn khi bất đồng.",
+      "Cùng hệ Sát Phá Tham quyết đoán, cần phân rõ người chốt cuối.",
+      "Đồng điệu cốt cách {0}, chung hệ giá trị.",
+      "Quân Thần – Mưu Lược bổ trợ lý tưởng: tổ chức vững và kế hoạch chu toàn.",
+      "Thế Động – Tĩnh bù trừ: người tiên phong khai phá, người giữ hậu phương.",
+      "Cốt cách {0} và {1} hài hòa, dễ bổ sung góc nhìn.",
+      "Phúc Đức đôi bên bình ổn, giàu bao dung.",
+      "Phúc Đức đôi bên có áp lực nội tâm, cần khoảng nghỉ tinh thần.",
+      "Thiên Tác Chi Hợp hai chiều: Phu Thê ứng thẳng Mệnh đối phương.",
+      "Phu Thê ứng trực tiếp Chính tinh Mệnh đối phương.",
+      "Phu Thê hai bên giao hội Tam Phương Mệnh của nhau.",
+      "Phu Thê có mạch liên thông Tam Hợp Mệnh đối phương.",
+      "{0} ({1}) {2}, trợ hòa khí.",
+      "{0} ({1}) hãm gặp Kỵ: cần khéo dung hòa gia đạo.",
+      "Phu Thê {0} hội sát/Kỵ: nên thống nhất nguyên tắc rõ ràng.",
+      "Trục Quan – Tài ăn khớp hai chiều Tam Hợp Mệnh, thuận phân vai.",
+      "Quan – Tài giao thoa chuyên môn rõ với bản mệnh cộng sự.",
+      "Huynh – Nô {0} hội cát tinh, chủ chữ tín.",
+      "Cung cộng tác {0} dễ khẩu thiệt; cần hợp đồng minh bạch.",
+      "Nhật Chủ {0} – {1} Ngũ Hợp, tâm đầu ý hợp.",
+      "Nhật Chủ {0} – {1} tương sinh, dễ tiếp sức.",
+      "Trụ Ngày {0} – {1} tương hợp.",
+      "Trụ Ngày {0} – {1} lục xung: khác nhịp sinh hoạt.",
+      "Bổ khuyết hai chiều Dụng/Hỷ Thần ({0} & {1}).",
+      "Khí vượng {0} trợ Dụng Thần {1}.",
+      "Năm {0} cả hai hành Đại Hạn thuận lợi, đẹp cho cam kết lớn.",
+      "Năm {0} Đại Hạn đôi bên có thử thách, ưu tiên củng cố nền tảng.",
+      "{0} ở Đại Hạn vượng, hợp làm điểm tựa.",
+      "Đại Hạn đôi bên bình ổn, thuận vun đắp từng bước.",
+      "Lưu Niên {0} kích hoạt tín hiệu nhân duyên / hỷ tín.",
+      "Lưu Niên {0} vào trục Quan – Tài, thuận mở dự án.",
+      "{0} giữa {1} & {2} đạt {3}/100 ({4}), nổi bật thế \"{5}\".",
+      "Mối duyên",
+      "Sự hợp tác",
+      "Lấy Phúc Đức và sự tôn trọng nhịp riêng làm gốc khi trao đổi việc lớn.",
+      "Có mạch Hóa Kỵ bay chéo: tránh suy diễn, nói thẳng nhu cầu cụ thể.",
+      "Phát huy mạch cát hóa để lập kế hoạch tích sản Điền – Tài 3–5 năm.",
+      "Phân vai theo cốt cách: {0} ({1}) & {2} ({3}).",
+      "Phân vai theo tinh bàn: hệ Khai phá mở thị trường, hệ Quản trị nắm dòng tiền.",
+      "Lập thỏa thuận cổ đông bằng văn bản để khóa rủi ro Nô Bộc / Hóa Kỵ.",
+      "Thiết lập báo cáo tài chính minh bạch định kỳ theo trục Quan – Tài.",
+      "Căn cứ nhịp Đại Hạn {0} để giải ngân vừa sức, ưu tiên dòng tiền thực.",
+      "Giai đoạn {0}–{1}, năm Lưu Niên ghé Phu Thê/Phúc Đức hoặc hội Đào Hồng – Hóa Lộc rất thuận việc lớn.",
+      "Giai đoạn {0}–{1}, ưu tiên ký kết vào tháng Nguyệt Hạn ghé Quan/Tài hội Lưu Lộc – Lưu Khoa."
+    ]
   }
 }

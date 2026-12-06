@@ -66,12 +66,71 @@ export interface DieuHauEntrySpec {
   summaryVi: string;
 }
 
+export type BaziPillarPosition = 'year' | 'month' | 'day' | 'hour';
+export type BaziSpecialPattern = 'NONE' | 'TONG_TAI' | 'TONG_SAT' | 'TONG_NHI' | 'TONG_VUONG' | 'CHUYEN_VUONG';
+export type LiuyaoFocusRelative = 'Phụ Mẫu' | 'Huynh Đệ' | 'Tử Tôn' | 'Thê Tài' | 'Quan Quỷ' | 'Thế' | 'Ứng';
+
+export interface BaziThanSatCatalogSpec {
+  khoiCuongLabels: string[];
+  khoiCuongMeaningVi: string;
+  thienYMeaningVi: string;
+  byStem: Array<[string, 'cat' | 'hung' | 'trung', number[][], string]>;
+  byTamHop: Array<[string, 'cat' | 'hung' | 'trung', number[], string]>;
+}
+
+export interface BaziInteractionsCatalogSpec {
+  nguHop: Array<[number, number, string, string, number[]]>;
+  lucHop: Array<[number, number, string, string | null]>;
+  tamHop: Array<[number, number, number, string]>;
+  tamHoi: Array<[number, number, number, string, string]>;
+  lucHai: Array<[number, number]>;
+  tuongPha: Array<[number, number, boolean]>;
+  tamHinhRules?: Array<[number, number, string]> | undefined;
+  lucXungSubs?: string[] | undefined;
+  banTamHopSubs?: string[] | undefined;
+  tongSpec?: Record<string, [number, number, number, number]> | undefined;
+  luuNguyetSolarTermsVi: string[];
+}
+
 export interface BaziAxiomSpec {
   hiddenStemsByBranch: Record<string, HiddenStemSpec[]>;
   tenGodsNamesVi: string[];
   napAm60: NapAmEntrySpec[];
   seasonalMultiplierBps: Record<string, number[]>;
   cungThongBaoGiamDieuHau: Record<string, Record<string, DieuHauEntrySpec>>;
+  branchElementsVi?: string[] | undefined;
+  climateAuditNotes?: Record<string, string> | undefined;
+  defaultClimateAuditNote?: string | undefined;
+  trangSinhStartByStem?: number[] | undefined;
+  trangSinhStagesVi?: string[] | undefined;
+  monthPhaseByDiff?: string[] | undefined;
+  thanSatCatalog?: BaziThanSatCatalogSpec | undefined;
+  phuUcTemplatesVi?: Record<string, string> | undefined;
+  interactionsCatalog?: BaziInteractionsCatalogSpec | undefined;
+  specialPatternLabelsVi?: Record<string, string> | undefined;
+  synthesisTemplatesVi?: Record<string, string> | undefined;
+  ziweiMeta?: {
+    cucNames: Record<string, string>;
+    sihua: SihuaTransform[];
+    tuVi: [string, number][];
+    thienPhu: [string, number][];
+    quans: number[];
+    phucs: number[];
+    toais: number[];
+    has: number[];
+    trus: number[];
+    tuLinh: string[];
+    minors: string[];
+    minCats?: string | undefined;
+    luuStars: string[];
+    sihuaMeta?: {
+      geng: Record<string, [string, string]>;
+      nham: Record<string, string>;
+      role: Record<string, string>;
+      dhOff: Record<string, number>;
+      palNames: string[];
+    } | undefined;
+  } | undefined;
 }
 
 export interface LiuyaoHexagramSpec {
@@ -95,6 +154,15 @@ export interface LiuyaoHexagramSpec {
 export interface LiuyaoAxiomSpec {
   hexagramsByBits: LiuyaoHexagramSpec[];
   sixBeastsByDayStem: Record<string, string[]>;
+  branchElementsVi?: string[] | undefined;
+  seasonStrengthLabels?: string[] | undefined;
+  trangSinhByElement?: Record<string, number[]> | undefined;
+  stage4LabelsVi?: string[] | undefined;
+  tienThanPairs?: string[] | undefined;
+  thoaiThanPairs?: string[] | undefined;
+  transformationLabels?: string[] | undefined;
+  phucThanReasonsVi?: Record<string, string> | undefined;
+  summaryTagLabels?: string[] | undefined;
 }
 
 export interface ZiweiStarIR {
@@ -215,7 +283,7 @@ export interface BaziHiddenStemIR {
 }
 
 export interface BaziPillarDetailIR {
-  position: 'year' | 'month' | 'day' | 'hour';
+  position: BaziPillarPosition;
   pillar: PillarPair;
   stemElementVi: string;
   branchElementVi: string;
@@ -223,8 +291,19 @@ export interface BaziPillarDetailIR {
   hiddenStems: BaziHiddenStemIR[];
   napAmVi: string;
   napAmElementVi: string;
+  trangSinhVi: string;
   tuanKhongBranches: [number, number];
   tuanKhongVi: [string, string];
+}
+
+export interface BaziDaiVanStartDetailIR {
+  years: number;
+  months: number;
+  days: number;
+  hours: number;
+  startSolarIso: string;
+  startSolarYear: number;
+  nominalStartAge: number;
 }
 
 export interface BaziDaiVanIR {
@@ -232,14 +311,125 @@ export interface BaziDaiVanIR {
   pillar: PillarPair;
   startAge: number;
   endAge: number;
+  startYear: number;
+  endYear: number;
   stemTenGod: string;
   napAmVi: string;
+  elementVi: string;
+  truongSinhVi: string;
+  tuanKhongBranches: [number, number];
+  tuanKhongVi: [string, string];
 }
 
 export interface BaziDieuHauIR {
   primaryGodStemIndices: number[];
   primaryGodStemsVi: string[];
   summaryVi: string;
+}
+
+export interface BaziPhuUcDungThanIR {
+  method: 'THONG_QUAN' | 'PHU_UC' | 'CAN_BANG_DIEU_TIET';
+  dungThanElementVi: string;
+  hyThanElementVi: string;
+  kyThanElementsVi: string[];
+  thieuHanhElementsVi: string[];
+  summaryVi: string;
+}
+
+export interface BaziThanSatEntryIR {
+  nameVi: string;
+  pillarPositions: BaziPillarPosition[];
+  branchesVi: string[];
+  category: 'cat' | 'hung' | 'trung';
+  meaningVi: string;
+}
+
+export interface BaziStemInteractionIR {
+  kind: 'NGU_HOP' | 'THIEN_CAN_XUNG';
+  positions: string[];
+  stemsVi: [string, string];
+  classicalNameVi: string;
+  resultElementVi: string | null;
+  hoaStatus: 'HOP_HOA' | 'HOP_BAN' | 'TRANH_HOP' | null;
+  isAdjacent: boolean;
+}
+
+export interface BaziBranchInteractionIR {
+  kind:
+    | 'LUC_HOP'
+    | 'LUC_XUNG'
+    | 'TAM_HOP'
+    | 'BAN_TAM_HOP'
+    | 'TAM_HOI'
+    | 'TAM_HINH'
+    | 'LUC_HAI'
+    | 'TUONG_PHA';
+  positions: string[];
+  branchesVi: string[];
+  resultElementVi: string | null;
+  altElementVi: string | null;
+  hoaStatus: 'HOP_HOA' | 'HOP_BAN' | null;
+  subtype: string | null;
+  overriddenByLucHop: boolean;
+}
+
+export interface BaziInteractionsIR {
+  stemInteractions: BaziStemInteractionIR[];
+  branchInteractions: BaziBranchInteractionIR[];
+  summaryTags: string[];
+}
+
+export interface BaziStrengthBreakdownIR {
+  dacLenh: boolean;
+  monthPhaseVi: string;
+  dacDia: boolean;
+  rootedPositions: string[];
+  dacTro: boolean;
+  supportScoreBps: number;
+  tietHaoKhacScoreBps: number;
+  interactionAdjustmentBps: number;
+  effectiveDayMasterScoreBps: number;
+  effectiveStrengthClass: BaziStrengthClass;
+  specialPattern: BaziSpecialPattern;
+  specialPatternLabelVi: string;
+}
+
+export interface BaziDungThanSynthesisIR {
+  priorityMode: 'CONVERGENT' | 'DIEU_HAU_PRIMARY' | 'PHU_UC_PRIMARY' | 'TONG_CACH';
+  dungThanElementVi: string;
+  hyThanElementVi: string;
+  nhanThanElementVi: string;
+  kyThanElementsVi: string[];
+  dieuHauPrimaryStemsVi: string[];
+  thongQuanElementVi: string | null;
+  specialPattern: BaziSpecialPattern;
+  benhDuocSummaryVi: string;
+}
+
+export interface BaziLuuNguyetIR {
+  index: number;
+  solarTermStartVi: string;
+  pillar: PillarPair;
+  stemElementVi: string;
+  branchElementVi: string;
+  stemTenGod: string;
+  truongSinhVi: string;
+  interactions: BaziInteractionsIR;
+}
+
+export interface BaziLuuNienIR {
+  targetYear: number;
+  pillar: PillarPair;
+  stemElementVi: string;
+  branchElementVi: string;
+  stemTenGod: string;
+  hiddenStems: BaziHiddenStemIR[];
+  napAmVi: string;
+  truongSinhVi: string;
+  nominalAge: number;
+  activeDaiVanIndex: number | null;
+  activeDaiVanPillar: PillarPair | null;
+  interactions: BaziInteractionsIR;
 }
 
 export interface BaziChartIR {
@@ -258,8 +448,18 @@ export interface BaziChartIR {
   secondsToTargetJie: number;
   daiVanStartAgeMonths: number;
   daiVanStartAgeYears: number;
+  daiVanStartDetail: BaziDaiVanStartDetailIR;
   daiVan: BaziDaiVanIR[];
   dieuHau: BaziDieuHauIR;
+  phuUcDungThan: BaziPhuUcDungThanIR;
+  taiYuan: PillarPair;
+  mingGong: PillarPair;
+  thanSat: BaziThanSatEntryIR[];
+  interactions: BaziInteractionsIR;
+  strengthBreakdown: BaziStrengthBreakdownIR;
+  dungThanSynthesis: BaziDungThanSynthesisIR;
+  luuNien: BaziLuuNienIR | null;
+  luuNguyet: BaziLuuNguyetIR[];
   climateAuditNote: string;
 }
 
@@ -276,6 +476,12 @@ export interface LiuyaoHexagramSummaryIR {
   theLine: number;
   ungLine: number;
 }
+
+export type LiuyaoSeasonStrength = 'Vượng' | 'Tướng' | 'Hưu' | 'Tù' | 'Tử';
+export type LiuyaoTuanKhongKind = 'NONE' | 'CHAN_KHONG' | 'GIA_KHONG';
+export type LiuyaoNguyetPhaStatus = 'NONE' | 'NGUYET_PHA_BROKEN' | 'NGUYET_PHA_RESCUED';
+export type LiuyaoDungThanSource = 'HEXAGRAM_LINE' | 'PHUC_THAN' | 'NHAT_NGUYET';
+export type LiuyaoStructuralMode = 'LUC_HOP' | 'LUC_XUNG' | 'THUONG';
 
 export interface LiuyaoLineIR {
   lineNumber: number;
@@ -297,6 +503,16 @@ export interface LiuyaoLineIR {
   transformedBranchVi: string | null;
   transformedElementVi: string | null;
   transformedRelativeVi: string | null;
+  seasonStrength: LiuyaoSeasonStrength;
+  monthStage4Vi: string | null;
+  dayStage4Vi: string | null;
+  tuanKhongKind: LiuyaoTuanKhongKind;
+  nguyetPhaStatus: LiuyaoNguyetPhaStatus;
+  isNhatXung: boolean;
+  isAmDong: boolean;
+  isNhatPha: boolean;
+  isDongTan: boolean;
+  transformationTags: string[];
 }
 
 export interface LiuyaoPhucThanIR {
@@ -309,6 +525,38 @@ export interface LiuyaoPhucThanIR {
   phiThanBranchVi: string;
   phiThanElementVi: string;
   phiThanRelativeVi: string;
+  phiSinhPhuc: boolean;
+  phiKhacPhuc: boolean;
+  phucKhacPhi: boolean;
+  status: 'HUU_DUNG' | 'VO_DUNG';
+  reasonsVi: string[];
+}
+
+export interface LiuyaoDungThanAnalysisIR {
+  focusRelative: LiuyaoFocusRelative | null;
+  effectiveTargetVi: LiuyaoFocusRelative;
+  dungThanSource: LiuyaoDungThanSource;
+  primaryDungThanLine: number | null;
+  dungThanLineNumbers: number[];
+  isLuongHien: boolean;
+  dungThanElementVi: string;
+  nguyenThanElementVi: string;
+  kyThanElementVi: string;
+  cuuThanElementVi: string;
+  dungThanRelativeVi: string;
+  nguyenThanRelativeVi: string;
+  kyThanRelativeVi: string;
+  cuuThanRelativeVi: string;
+}
+
+export interface LiuyaoHexagramDiagnosticsIR {
+  primaryStructuralMode: LiuyaoStructuralMode;
+  transformedStructuralMode: LiuyaoStructuralMode | null;
+  isPhanNgam: boolean;
+  isPhucNgam: boolean;
+  isDuHon: boolean;
+  isQuyHon: boolean;
+  summaryTags: string[];
 }
 
 export interface LiuyaoChartIR {
@@ -324,6 +572,8 @@ export interface LiuyaoChartIR {
   tuanKhongBranches: [number, number];
   lines: LiuyaoLineIR[];
   phucThan: LiuyaoPhucThanIR[];
+  dungThanAnalysis: LiuyaoDungThanAnalysisIR;
+  hexagramDiagnostics: LiuyaoHexagramDiagnosticsIR;
 }
 
 export interface CompileChartInput {
@@ -331,6 +581,7 @@ export interface CompileChartInput {
   gender: Gender;
   targetYear?: number | undefined;
   liuyaoLines?: readonly LiuyaoLineValue[] | undefined;
+  liuyaoFocusRelative?: LiuyaoFocusRelative | undefined;
   castMaiHoa?: boolean | undefined;
   includeBacPhaiPhiTinh?: boolean | undefined;
 }
@@ -352,6 +603,7 @@ export interface CastDivinationInput {
   location?: LocationQuery | undefined;
   calendarMode?: CalendarMode | undefined;
   lines?: readonly LiuyaoLineValue[] | undefined;
+  focusRelative?: LiuyaoFocusRelative | undefined;
 }
 
 export interface InquiryDivinationIR {
@@ -643,5 +895,9 @@ export interface ZiweiPatternCatalogSpec {
   schemaVersion: string;
   patterns: Record<string, ZiweiPatternCatalogTuple>;
   dinhTap: Record<string, ZiweiDinhTapCatalogTuple>;
+  clauses?: string[] | undefined;
+  starRefs?: string[] | undefined;
+  palRefs?: string[] | undefined;
+  ruleBlocks?: unknown[][] | undefined;
 }
 

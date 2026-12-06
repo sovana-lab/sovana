@@ -2973,5 +2973,42 @@
       "Đằng Xà",
       "Bạch Hổ"
     ]
-  }
+  },
+  "branchElementsVi": ["Thủy", "Thổ", "Mộc", "Mộc", "Thổ", "Hỏa", "Hỏa", "Thổ", "Kim", "Kim", "Thổ", "Thủy"],
+  "seasonStrengthLabels": ["Vượng", "Tướng", "Hưu", "Tù", "Tử"],
+  "trangSinhByElement": {
+    "Mộc": [11, 3, 7, 8],
+    "Hỏa": [2, 6, 10, 11],
+    "Thổ": [8, 0, 4, 5],
+    "Kim": [5, 9, 1, 2],
+    "Thủy": [8, 0, 4, 5]
+  },
+  "stage4LabelsVi": ["Trường Sinh", "Đế Vượng", "Mộ", "Tuyệt"],
+  "tienThanPairs": ["11->0", "2->3", "5->6", "8->9", "1->4", "4->7", "7->10"],
+  "thoaiThanPairs": ["0->11", "3->2", "6->5", "9->8", "4->1", "7->4", "10->7"],
+  "transformationLabels": [
+    "Hóa Tiến",
+    "Hóa Thoái",
+    "Hồi Đầu Sinh",
+    "Hồi Đầu Khắc",
+    "Hóa Mộ",
+    "Hóa Hợp",
+    "Hóa Xung",
+    "Hóa Tuyệt",
+    "Hóa Không",
+    "Hóa Phá"
+  ],
+  "phucThanReasonsVi": {
+    "phiSinhPhuc": "Phi Thần sinh Phục Thần",
+    "phiKhacPhuc": "Phi Thần khắc chế Phục Thần",
+    "phucKhacPhi": "Phục Thần khắc Phi Thần (Xuất Bạo)",
+    "monthHelp": "Phục đắc Nguyệt kiến sinh phù / vượng tướng",
+    "dayHelp": "Phục đắc Nhật thần lâm / sinh / hợp",
+    "movingHelp": "Được hào động trong quẻ sinh trợ",
+    "phiWeak": "Phi Thần suy / Tuần Không / Nguyệt Phá dễ nhường chỗ",
+    "phiClashed": "Phi Thần bị Nhật/Nguyệt xung khắc mở đường",
+    "phucEmptyWeak": "Phục lâm Tuần Không / Nguyệt Phá mà vô trợ",
+    "phucAttacked": "Phục bị Nhật/Nguyệt xung khắc suy tổn"
+  },
+  "summaryTagLabels": ["QUE_LUC_HOP", "QUE_LUC_XUNG", "HOA_LUC_HOP", "HOA_LUC_XUNG", "XUNG_HOA_HOP", "HOP_HOA_XUNG", "PHAN_NGAM", "PHUC_NGAM", "DU_HON", "QUY_HON", "TINH_QUAI"]
 }

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sovana-lab/sovana",
+  "title": "SOVANA MCP",
+  "description": "Deterministic JPL DE440s lunar calendar, Vietnam 63<->34 GIS, Zi Wei, BaZi & I-Ching MCP.",
+  "repository": {
+    "url": "https://github.com/sovana-lab/sovana",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "version": "0.2.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "sovana-mcp",
+      "version": "0.2.2",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

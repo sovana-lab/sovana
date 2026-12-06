@@ -1,8 +1,9 @@
-import type { RuleIR } from './types.js';
+import type { RectificationQuestion, RuleIR } from './types.js';
 
 export interface SolverDataLoaders {
   loadSampleRules: () => RuleIR[];
   loadTerminologyVi: () => Record<string, unknown>;
+  loadRectificationQuestions: () => RectificationQuestion[];
 }
 
 let activeLoaders: SolverDataLoaders | null = null;
@@ -24,4 +25,8 @@ export function loadSampleRules(): RuleIR[] {
 
 export function loadTerminologyVi(): Record<string, unknown> {
   return requireLoaders().loadTerminologyVi();
+}
+
+export function loadRectificationQuestions(): RectificationQuestion[] {
+  return requireLoaders().loadRectificationQuestions();
 }

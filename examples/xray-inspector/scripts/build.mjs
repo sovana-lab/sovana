@@ -64,7 +64,9 @@ const showcaseSpecs = {
   bacPhaiPhiTinh: readJsonSpec('axioms/bac-phai-phi-tinh.json'),
   bazi: readJsonSpec('axioms/bazi.json'),
   liuyao: readJsonSpec('axioms/liuyao.json'),
+  ziweiPatterns: readJsonSpec('axioms/ziwei-patterns.json'),
   terminologyVi: readJsonSpec('sample_rules/terminology_vi.json'),
+  rectificationQuestions: readJsonSpec('sample_rules/rectification_questions.json'),
 };
 
 const logoSvgPath = path.join(repoRoot, 'brand/sovana-logo.svg');

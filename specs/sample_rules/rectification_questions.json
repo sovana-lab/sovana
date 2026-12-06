@@ -1,0 +1,1351 @@
+[
+  {
+    "id": "Q-01",
+    "category": "SOMATIC_MEDICAL",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Vào thời thơ ấu (khi chưa bị ép giờ đi học), nhịp tỉnh táo tự nhiên nhất trong ngày của bạn nghiêng về buổi nào?",
+    "options": [
+      {
+        "id": "OPT_DAWN_MORN",
+        "labelVi": "Dậy sớm từ rạng sáng và tỉnh táo nhất suốt buổi sáng"
+      },
+      {
+        "id": "OPT_NOON_DUSK",
+        "labelVi": "Tỉnh táo mạnh mẽ nhất từ trưa cho tới chiều muộn"
+      },
+      {
+        "id": "OPT_NIGHT_LATE",
+        "labelVi": "Tỉnh táo rõ nhất vào buổi tối khuya đến nửa đêm"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ / Đồng đều mọi buổi trong ngày"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_DAWN_MORN": [
+        60000,
+        60000,
+        780000,
+        780000,
+        780000,
+        780000,
+        60000,
+        60000,
+        60000,
+        60000,
+        60000,
+        60000
+      ],
+      "OPT_NOON_DUSK": [
+        60000,
+        60000,
+        60000,
+        60000,
+        60000,
+        60000,
+        780000,
+        780000,
+        780000,
+        780000,
+        60000,
+        60000
+      ],
+      "OPT_NIGHT_LATE": [
+        780000,
+        780000,
+        60000,
+        60000,
+        60000,
+        60000,
+        60000,
+        60000,
+        60000,
+        60000,
+        780000,
+        780000
+      ],
+      "OPT_NA": [
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_DAWN_MORN": {
+        "op": "shichen_in",
+        "branches": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "OPT_NOON_DUSK": {
+        "op": "shichen_in",
+        "branches": [
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "OPT_NIGHT_LATE": {
+        "op": "shichen_in",
+        "branches": [
+          10,
+          11,
+          0,
+          1
+        ]
+      }
+    }
+  },
+  {
+    "id": "Q-02",
+    "category": "KINSHIP_TOPOLOGY",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Cấu trúc thực tế giữa bạn và anh chị em ruột trong gia đình khớp với tình huống nào nhất?",
+    "options": [
+      {
+        "id": "OPT_THUY_CUC",
+        "labelVi": "Là con một, hoặc con trưởng sống tách tự lập sớm xa anh em"
+      },
+      {
+        "id": "OPT_KIM_CUC",
+        "labelVi": "Anh chị em cách tuổi nhau rõ (từ 4 năm trở lên) và ít ở chung dài ngày"
+      },
+      {
+        "id": "OPT_HOA_CUC",
+        "labelVi": "Có anh chị em gần tuổi (cách 1–3 năm) và bạn thường gánh vác việc chung"
+      },
+      {
+        "id": "OPT_MOC_CUC",
+        "labelVi": "Gia đình đông anh chị em (từ 3 người trở lên) gắn bó hỗ trợ nhau"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ / Không thuộc các mẫu trên"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_THUY_CUC": [
+        790000,
+        40000,
+        40000,
+        40000,
+        790000,
+        40000,
+        40000,
+        40000,
+        790000,
+        40000,
+        40000,
+        40000
+      ],
+      "OPT_KIM_CUC": [
+        40000,
+        790000,
+        40000,
+        40000,
+        40000,
+        790000,
+        40000,
+        40000,
+        40000,
+        790000,
+        40000,
+        40000
+      ],
+      "OPT_HOA_CUC": [
+        40000,
+        40000,
+        790000,
+        40000,
+        40000,
+        40000,
+        790000,
+        40000,
+        40000,
+        40000,
+        790000,
+        40000
+      ],
+      "OPT_MOC_CUC": [
+        40000,
+        40000,
+        40000,
+        790000,
+        40000,
+        40000,
+        40000,
+        790000,
+        40000,
+        40000,
+        40000,
+        790000
+      ],
+      "OPT_NA": [
+        90000,
+        90000,
+        90000,
+        90000,
+        90000,
+        90000,
+        90000,
+        90000,
+        90000,
+        90000,
+        90000,
+        90000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_THUY_CUC": {
+        "op": "or",
+        "args": [
+          {
+            "op": "cuc_in",
+            "cucNumbers": [
+              2
+            ]
+          },
+          {
+            "op": "palace_has_any_star",
+            "palace": "Huynh Đệ",
+            "stars": [
+              "Cô Thần",
+              "Quả Tú",
+              "Đà La"
+            ]
+          }
+        ]
+      },
+      "OPT_KIM_CUC": {
+        "op": "or",
+        "args": [
+          {
+            "op": "cuc_in",
+            "cucNumbers": [
+              4
+            ]
+          },
+          {
+            "op": "palace_has_any_star",
+            "palace": "Huynh Đệ",
+            "stars": [
+              "Thất Sát",
+              "Kình Dương",
+              "Vũ Khúc"
+            ]
+          }
+        ]
+      },
+      "OPT_HOA_CUC": {
+        "op": "or",
+        "args": [
+          {
+            "op": "cuc_in",
+            "cucNumbers": [
+              6
+            ]
+          },
+          {
+            "op": "palace_has_any_star",
+            "palace": "Huynh Đệ",
+            "stars": [
+              "Thái Dương",
+              "Thiên Tướng"
+            ]
+          },
+          {
+            "op": "palace_has_sihua",
+            "palace": "Huynh Đệ",
+            "transforms": [
+              "Hóa Quyền"
+            ]
+          }
+        ]
+      },
+      "OPT_MOC_CUC": {
+        "op": "or",
+        "args": [
+          {
+            "op": "cuc_in",
+            "cucNumbers": [
+              3,
+              5
+            ]
+          },
+          {
+            "op": "palace_has_any_star",
+            "palace": "Huynh Đệ",
+            "stars": [
+              "Thiên Phủ",
+              "Thái Âm",
+              "Thiên Đồng",
+              "Tả Phụ",
+              "Hữu Bật"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "Q-03",
+    "category": "RETRODICTIVE_TIMELINE",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Trong 18 năm đầu đời, nơi ở và môi trường học tập của gia đình bạn diễn ra theo xu hướng nào?",
+    "options": [
+      {
+        "id": "OPT_TU_CHINH",
+        "labelVi": "Ở ổn định một địa phương, nhưng có một bước ngoặt đổi hướng rất dứt khoát"
+      },
+      {
+        "id": "OPT_TU_MO",
+        "labelVi": "Gắn bó lâu dài tại nhà cũ hoặc đất tổ tiên, hầu như không dời đổi chỗ ở"
+      },
+      {
+        "id": "OPT_TU_SINH",
+        "labelVi": "Gia đình từng chuyển nhà nhiều lần hoặc bạn sớm rời quê đi học xa"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ / Thông tin trung tính"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_TU_CHINH": [
+        780000,
+        60000,
+        60000,
+        780000,
+        60000,
+        60000,
+        780000,
+        60000,
+        60000,
+        780000,
+        60000,
+        60000
+      ],
+      "OPT_TU_MO": [
+        60000,
+        780000,
+        60000,
+        60000,
+        780000,
+        60000,
+        60000,
+        780000,
+        60000,
+        60000,
+        780000,
+        60000
+      ],
+      "OPT_TU_SINH": [
+        60000,
+        60000,
+        780000,
+        60000,
+        60000,
+        780000,
+        60000,
+        60000,
+        780000,
+        60000,
+        60000,
+        780000
+      ],
+      "OPT_NA": [
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_TU_CHINH": {
+        "op": "menh_branch_group",
+        "group": "TU_CHINH"
+      },
+      "OPT_TU_MO": {
+        "op": "menh_branch_group",
+        "group": "TU_MO"
+      },
+      "OPT_TU_SINH": {
+        "op": "menh_branch_group",
+        "group": "TU_SINH"
+      }
+    }
+  },
+  {
+    "id": "Q-04",
+    "category": "SOMATIC_MEDICAL",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Nếu từng có vết sẹo nhỏ, chấn thương nhẹ hoặc bên cơ thể dễ mỏi hơn, chúng tập trung ở phía nào?",
+    "options": [
+      {
+        "id": "OPT_YANG_BRANCH",
+        "labelVi": "Tập trung rõ hơn ở nửa bên trái cơ thể hoặc vùng đầu mặt"
+      },
+      {
+        "id": "OPT_YIN_BRANCH",
+        "labelVi": "Tập trung rõ hơn ở nửa bên phải cơ thể"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ / Cân bằng cả hai bên hoặc chưa từng có"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_YANG_BRANCH": [
+        800000,
+        100000,
+        800000,
+        100000,
+        800000,
+        100000,
+        800000,
+        100000,
+        800000,
+        100000,
+        800000,
+        100000
+      ],
+      "OPT_YIN_BRANCH": [
+        100000,
+        800000,
+        100000,
+        800000,
+        100000,
+        800000,
+        100000,
+        800000,
+        100000,
+        800000,
+        100000,
+        800000
+      ],
+      "OPT_NA": [
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_YANG_BRANCH": {
+        "op": "menh_branch_parity",
+        "parity": 0
+      },
+      "OPT_YIN_BRANCH": {
+        "op": "menh_branch_parity",
+        "parity": 1
+      }
+    }
+  },
+  {
+    "id": "Q-05",
+    "category": "SOMATIC_MEDICAL",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Khi mệt mỏi kéo dài hoặc thời tiết đổi mùa, biểu hiện cơ địa nào xuất hiện rõ hơn ở bạn?",
+    "options": [
+      {
+        "id": "OPT_TY",
+        "labelVi": "Dễ lạnh bàn tay bàn chân hoặc đau mỏi vùng thắt lưng"
+      },
+      {
+        "id": "OPT_NGO",
+        "labelVi": "Dễ bốc nóng mặt, nhiệt miệng hoặc mỏi rát mắt khi thiếu ngủ"
+      },
+      {
+        "id": "OPT_OTHER_05",
+        "labelVi": "Không có biểu hiện nào trong hai nhóm trên"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_TY": [
+        760000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        80000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000
+      ],
+      "OPT_NGO": [
+        80000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        760000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000
+      ],
+      "OPT_OTHER_05": [
+        80000,
+        720000,
+        720000,
+        720000,
+        720000,
+        720000,
+        80000,
+        720000,
+        720000,
+        720000,
+        720000,
+        720000
+      ],
+      "OPT_NA": [
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_TY": {
+        "op": "shichen_in",
+        "branches": [
+          0
+        ]
+      },
+      "OPT_NGO": {
+        "op": "shichen_in",
+        "branches": [
+          6
+        ]
+      },
+      "OPT_OTHER_05": {
+        "op": "otherwise"
+      }
+    }
+  },
+  {
+    "id": "Q-06",
+    "category": "SOMATIC_MEDICAL",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Khi ăn uống thất thường hoặc căng thẳng công việc, phản ứng tiêu hóa nào hay gặp nhất ở bạn?",
+    "options": [
+      {
+        "id": "OPT_SUU",
+        "labelVi": "Hay căng tức vùng hạ sườn hoặc khó ngủ lại lúc nửa đêm về sáng"
+      },
+      {
+        "id": "OPT_MUI",
+        "labelVi": "Dễ trào ngược dạ dày hoặc đầy hơi chướng bụng vào đầu giờ chiều"
+      },
+      {
+        "id": "OPT_OTHER_06",
+        "labelVi": "Hệ tiêu hóa ổn định, không gặp hai dấu hiệu trên"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_SUU": [
+        100000,
+        760000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        80000,
+        100000,
+        100000,
+        100000,
+        100000
+      ],
+      "OPT_MUI": [
+        100000,
+        80000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        760000,
+        100000,
+        100000,
+        100000,
+        100000
+      ],
+      "OPT_OTHER_06": [
+        720000,
+        80000,
+        720000,
+        720000,
+        720000,
+        720000,
+        720000,
+        80000,
+        720000,
+        720000,
+        720000,
+        720000
+      ],
+      "OPT_NA": [
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_SUU": {
+        "op": "shichen_in",
+        "branches": [
+          1
+        ]
+      },
+      "OPT_MUI": {
+        "op": "shichen_in",
+        "branches": [
+          7
+        ]
+      },
+      "OPT_OTHER_06": {
+        "op": "otherwise"
+      }
+    }
+  },
+  {
+    "id": "Q-07",
+    "category": "SOMATIC_MEDICAL",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Khi trời trở lạnh hoặc hanh khô kéo dài, dấu hiệu cơ địa nào xuất hiện rõ hơn?",
+    "options": [
+      {
+        "id": "OPT_DAN",
+        "labelVi": "Nhạy cảm đường hô hấp trên, dễ ho khan hoặc nghẹt mũi lúc sáng sớm"
+      },
+      {
+        "id": "OPT_THAN",
+        "labelVi": "Hay khát nước về chiều, dễ tiểu đêm hoặc mỏi bắp chân khi trời lạnh"
+      },
+      {
+        "id": "OPT_OTHER_07",
+        "labelVi": "Không có biểu hiện nào trong hai nhóm trên"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_DAN": [
+        100000,
+        100000,
+        760000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        80000,
+        100000,
+        100000,
+        100000
+      ],
+      "OPT_THAN": [
+        100000,
+        100000,
+        80000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        760000,
+        100000,
+        100000,
+        100000
+      ],
+      "OPT_OTHER_07": [
+        720000,
+        720000,
+        80000,
+        720000,
+        720000,
+        720000,
+        720000,
+        720000,
+        80000,
+        720000,
+        720000,
+        720000
+      ],
+      "OPT_NA": [
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_DAN": {
+        "op": "shichen_in",
+        "branches": [
+          2
+        ]
+      },
+      "OPT_THAN": {
+        "op": "shichen_in",
+        "branches": [
+          8
+        ]
+      },
+      "OPT_OTHER_07": {
+        "op": "otherwise"
+      }
+    }
+  },
+  {
+    "id": "Q-08",
+    "category": "SOMATIC_MEDICAL",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Về cơ địa dị ứng hoặc nhạy cảm niêm mạc hàng ngày, bạn hay gặp tình huống nào hơn?",
+    "options": [
+      {
+        "id": "OPT_MAO",
+        "labelVi": "Đường ruột nhạy cảm với đồ lạnh hoặc sữa vào buổi sáng sớm"
+      },
+      {
+        "id": "OPT_DAU",
+        "labelVi": "Viêm mũi dị ứng hoặc khô rát họng mỗi khi gió lạnh buổi chiều tối"
+      },
+      {
+        "id": "OPT_OTHER_08",
+        "labelVi": "Không có cơ địa nhạy cảm ở cả hai nhóm trên"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_MAO": [
+        100000,
+        100000,
+        100000,
+        760000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        80000,
+        100000,
+        100000
+      ],
+      "OPT_DAU": [
+        100000,
+        100000,
+        100000,
+        80000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        760000,
+        100000,
+        100000
+      ],
+      "OPT_OTHER_08": [
+        720000,
+        720000,
+        720000,
+        80000,
+        720000,
+        720000,
+        720000,
+        720000,
+        720000,
+        80000,
+        720000,
+        720000
+      ],
+      "OPT_NA": [
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_MAO": {
+        "op": "shichen_in",
+        "branches": [
+          3
+        ]
+      },
+      "OPT_DAU": {
+        "op": "shichen_in",
+        "branches": [
+          9
+        ]
+      },
+      "OPT_OTHER_08": {
+        "op": "otherwise"
+      }
+    }
+  },
+  {
+    "id": "Q-09",
+    "category": "SOMATIC_MEDICAL",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Trong nhịp sinh hoạt hàng ngày, vấn đề thể chất nào ảnh hưởng tới bạn rõ rệt hơn?",
+    "options": [
+      {
+        "id": "OPT_THIN",
+        "labelVi": "Hễ trễ bữa sáng là đau rát thượng vị hoặc cồn cào dạ dày ngay"
+      },
+      {
+        "id": "OPT_TUAT",
+        "labelVi": "Khó thư giãn vùng cổ vai gáy vào buổi tối khiến khó vào giấc ngủ sớm"
+      },
+      {
+        "id": "OPT_OTHER_09",
+        "labelVi": "Không gặp cả hai vấn đề trên"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_THIN": [
+        100000,
+        100000,
+        100000,
+        100000,
+        760000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        80000,
+        100000
+      ],
+      "OPT_TUAT": [
+        100000,
+        100000,
+        100000,
+        100000,
+        80000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        760000,
+        100000
+      ],
+      "OPT_OTHER_09": [
+        720000,
+        720000,
+        720000,
+        720000,
+        80000,
+        720000,
+        720000,
+        720000,
+        720000,
+        720000,
+        80000,
+        720000
+      ],
+      "OPT_NA": [
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_THIN": {
+        "op": "shichen_in",
+        "branches": [
+          4
+        ]
+      },
+      "OPT_TUAT": {
+        "op": "shichen_in",
+        "branches": [
+          10
+        ]
+      },
+      "OPT_OTHER_09": {
+        "op": "otherwise"
+      }
+    }
+  },
+  {
+    "id": "Q-10",
+    "category": "KINSHIP_TOPOLOGY",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Theo lời kể của mẹ hoặc giấy chứng sinh, ca sinh của bạn diễn ra trong tình huống nào?",
+    "options": [
+      {
+        "id": "OPT_TY_SNAKE",
+        "labelVi": "Sinh thường nhanh thuận lợi vào ban ngày trời sáng"
+      },
+      {
+        "id": "OPT_HOI",
+        "labelVi": "Ca sinh vào đêm muộn hoặc có can thiệp sản khoa (sinh khó, sinh mổ, dây rốn quấn cổ)"
+      },
+      {
+        "id": "OPT_OTHER_10",
+        "labelVi": "Ca sinh bình thường nhưng không thuộc hai tình huống trên"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không còn thông tin lúc sinh"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_TY_SNAKE": [
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        760000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        80000
+      ],
+      "OPT_HOI": [
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        80000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        760000
+      ],
+      "OPT_OTHER_10": [
+        720000,
+        720000,
+        720000,
+        720000,
+        720000,
+        80000,
+        720000,
+        720000,
+        720000,
+        720000,
+        720000,
+        80000
+      ],
+      "OPT_NA": [
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000,
+        80000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_TY_SNAKE": {
+        "op": "shichen_in",
+        "branches": [
+          5
+        ]
+      },
+      "OPT_HOI": {
+        "op": "shichen_in",
+        "branches": [
+          11
+        ]
+      },
+      "OPT_OTHER_10": {
+        "op": "otherwise"
+      }
+    }
+  },
+  {
+    "id": "Q-11",
+    "category": "KINSHIP_TOPOLOGY",
+    "minAge": 0,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Nghề nghiệp chủ đạo của cha mẹ trong giai đoạn nuôi dưỡng bạn thuộc nhóm nào?",
+    "options": [
+      {
+        "id": "OPT_GAP_A",
+        "labelVi": "Nghề có tính biến động cao (tự doanh nhỏ, đổi việc hoặc chuyển công tác nhiều)"
+      },
+      {
+        "id": "OPT_GAP_B",
+        "labelVi": "Ngành hành chính, giáo dục, y tế hoặc chuyên môn ổn định lâu năm"
+      },
+      {
+        "id": "OPT_GAP_C",
+        "labelVi": "Kinh doanh thương mại, kỹ thuật hoặc làm việc ở nơi xa gia đình"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Không rõ / Đa dạng khác"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_GAP_A": [
+        70000,
+        760000,
+        760000,
+        70000,
+        70000,
+        70000,
+        70000,
+        760000,
+        760000,
+        70000,
+        70000,
+        70000
+      ],
+      "OPT_GAP_B": [
+        70000,
+        70000,
+        70000,
+        760000,
+        760000,
+        70000,
+        70000,
+        70000,
+        70000,
+        760000,
+        760000,
+        70000
+      ],
+      "OPT_GAP_C": [
+        760000,
+        70000,
+        70000,
+        70000,
+        70000,
+        760000,
+        760000,
+        70000,
+        70000,
+        70000,
+        70000,
+        760000
+      ],
+      "OPT_NA": [
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_GAP_A": {
+        "op": "palace_has_any_star",
+        "palace": "Phụ Mẫu",
+        "stars": [
+          "Thất Sát",
+          "Phá Quân",
+          "Tham Lang",
+          "Thiên Mã"
+        ]
+      },
+      "OPT_GAP_B": {
+        "op": "palace_has_any_star",
+        "palace": "Phụ Mẫu",
+        "stars": [
+          "Thiên Phủ",
+          "Thiên Lương",
+          "Thiên Tướng",
+          "Văn Xương",
+          "Văn Khúc"
+        ]
+      },
+      "OPT_GAP_C": {
+        "op": "palace_has_any_star",
+        "palace": "Phụ Mẫu",
+        "stars": [
+          "Vũ Khúc",
+          "Thái Dương",
+          "Cự Môn",
+          "Lộc Tồn"
+        ]
+      }
+    }
+  },
+  {
+    "id": "Q-12",
+    "category": "RETRODICTIVE_TIMELINE",
+    "minAge": 12,
+    "maxAge": 120,
+    "ageCohort": null,
+    "promptVi": "Trong giai đoạn 12–18 tuổi, dấu mốc thực tế nổi bật nhất của bạn là gì?",
+    "options": [
+      {
+        "id": "OPT_REV_A",
+        "labelVi": "Chuyển trường chuyên, lớp chọn hoặc chuyển môi trường học xa nhà"
+      },
+      {
+        "id": "OPT_REV_B",
+        "labelVi": "Gia đình trải qua biến động rõ rệt về nhà cửa hoặc tài chính"
+      },
+      {
+        "id": "OPT_REV_C",
+        "labelVi": "Đảm nhận vai trò lớp trưởng, đội trưởng hoặc đạt giải thưởng thành tích nổi bật"
+      },
+      {
+        "id": "OPT_NA",
+        "labelVi": "Giai đoạn học tập bình lặng, không có biến cố nổi bật"
+      }
+    ],
+    "likelihoodMatrixMicro": {
+      "OPT_REV_A": [
+        70000,
+        70000,
+        760000,
+        760000,
+        70000,
+        70000,
+        70000,
+        70000,
+        760000,
+        760000,
+        70000,
+        70000
+      ],
+      "OPT_REV_B": [
+        760000,
+        760000,
+        70000,
+        70000,
+        760000,
+        760000,
+        70000,
+        70000,
+        70000,
+        70000,
+        70000,
+        70000
+      ],
+      "OPT_REV_C": [
+        70000,
+        70000,
+        70000,
+        70000,
+        70000,
+        70000,
+        760000,
+        760000,
+        70000,
+        70000,
+        760000,
+        760000
+      ],
+      "OPT_NA": [
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000
+      ]
+    },
+    "chartPredicates": {
+      "OPT_REV_A": {
+        "op": "or",
+        "args": [
+          {
+            "op": "palace_has_any_star",
+            "palace": "Thiên Di",
+            "stars": [
+              "Thiên Mã",
+              "Thái Dương",
+              "Thiên Cơ"
+            ]
+          },
+          {
+            "op": "palace_has_sihua",
+            "palace": "Quan Lộc",
+            "transforms": [
+              "Hóa Khoa"
+            ]
+          }
+        ]
+      },
+      "OPT_REV_B": {
+        "op": "or",
+        "args": [
+          {
+            "op": "palace_has_sihua",
+            "palace": "Điền Trạch",
+            "transforms": [
+              "Hóa Kỵ"
+            ]
+          },
+          {
+            "op": "palace_has_tuan_triet",
+            "palace": "Phụ Mẫu"
+          }
+        ]
+      },
+      "OPT_REV_C": {
+        "op": "or",
+        "args": [
+          {
+            "op": "palace_has_sihua",
+            "palace": "Mệnh",
+            "transforms": [
+              "Hóa Quyền",
+              "Hóa Khoa"
+            ]
+          },
+          {
+            "op": "palace_has_any_star",
+            "palace": "Mệnh",
+            "stars": [
+              "Tử Vi",
+              "Thái Dương",
+              "Thiên Khôi",
+              "Thiên Việt"
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

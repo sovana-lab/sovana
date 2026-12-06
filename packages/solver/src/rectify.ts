@@ -5,6 +5,7 @@ import {
   type BaziChartIR,
   type ChartIR,
 } from 'sovana-kernel';
+import { loadRectificationQuestions } from './store.js';
 import type {
   BirthTimeCertaintyMode,
   BirthTimeWindow,
@@ -107,328 +108,26 @@ export function computeEntropyMillibits(probsMicro: readonly number[]): number {
   return jsRound(entropyBitsFloat(probsMicro) * 1000.0);
 }
 
-const r12 = (base: number, o?: Record<number, number>): number[] => {
-  const a = new Array<number>(12).fill(base);
-  if (o) for (const [k, v] of Object.entries(o)) a[+k] = v;
-  return a;
-};
-
-const pairQ = (
-  id: string,
-  category: RectificationCategory,
-  promptVi: string,
-  b: number,
-  o1: [string, string],
-  o2: [string, string],
-  o3: [string, string],
-  o4: string,
-): RectificationQuestion => ({
-  id,
-  category,
-  minAge: 0,
-  maxAge: 120,
-  ageCohort: null,
-  promptVi,
-  options: [
-    { id: o1[0], labelVi: o1[1] },
-    { id: o2[0], labelVi: o2[1] },
-    { id: o3[0], labelVi: o3[1] },
-    { id: 'OPT_NA', labelVi: o4 },
-  ],
-  likelihoodMatrixMicro: {
-    [o1[0]]: r12(100000, { [b]: 760000, [b + 6]: 80000 }),
-    [o2[0]]: r12(100000, { [b]: 80000, [b + 6]: 760000 }),
-    [o3[0]]: r12(720000, { [b]: 80000, [b + 6]: 80000 }),
-    OPT_NA: r12(80000),
-  },
-  chartPredicates: {
-    [o1[0]]: { op: 'shichen_in', branches: [b] },
-    [o2[0]]: { op: 'shichen_in', branches: [b + 6] },
-    [o3[0]]: { op: 'otherwise' },
-  },
-});
-
-export const PUBLIC_RECTIFICATION_QUESTIONS: readonly RectificationQuestion[] = [
-  {
-    id: 'Q-01',
-    category: 'SOMATIC_MEDICAL',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Vào thời thơ ấu (khi chưa bị ép giờ đi học), nhịp tỉnh táo tự nhiên nhất trong ngày của bạn nghiêng về buổi nào?',
-    options: [
-      { id: 'OPT_DAWN_MORN', labelVi: 'Dậy sớm từ rạng sáng và tỉnh táo nhất suốt buổi sáng' },
-      { id: 'OPT_NOON_DUSK', labelVi: 'Tỉnh táo mạnh mẽ nhất từ trưa cho tới chiều muộn' },
-      { id: 'OPT_NIGHT_LATE', labelVi: 'Tỉnh táo rõ nhất vào buổi tối khuya đến nửa đêm' },
-      { id: 'OPT_NA', labelVi: 'Không rõ / Đồng đều mọi buổi trong ngày' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_DAWN_MORN: [60000, 60000, 780000, 780000, 780000, 780000, 60000, 60000, 60000, 60000, 60000, 60000],
-      OPT_NOON_DUSK: [60000, 60000, 60000, 60000, 60000, 60000, 780000, 780000, 780000, 780000, 60000, 60000],
-      OPT_NIGHT_LATE: [780000, 780000, 60000, 60000, 60000, 60000, 60000, 60000, 60000, 60000, 780000, 780000],
-      OPT_NA: [100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000],
-    },
-    chartPredicates: {
-      OPT_DAWN_MORN: { op: 'shichen_in', branches: [2, 3, 4, 5] },
-      OPT_NOON_DUSK: { op: 'shichen_in', branches: [6, 7, 8, 9] },
-      OPT_NIGHT_LATE: { op: 'shichen_in', branches: [10, 11, 0, 1] },
-    },
-  },
-  {
-    id: 'Q-02',
-    category: 'KINSHIP_TOPOLOGY',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Cấu trúc thực tế giữa bạn và anh chị em ruột trong gia đình khớp với tình huống nào nhất?',
-    options: [
-      { id: 'OPT_THUY_CUC', labelVi: 'Là con một, hoặc con trưởng sống tách tự lập sớm xa anh em' },
-      { id: 'OPT_KIM_CUC', labelVi: 'Anh chị em cách tuổi nhau rõ (từ 4 năm trở lên) và ít ở chung dài ngày' },
-      { id: 'OPT_HOA_CUC', labelVi: 'Có anh chị em gần tuổi (cách 1–3 năm) và bạn thường gánh vác việc chung' },
-      { id: 'OPT_MOC_CUC', labelVi: 'Gia đình đông anh chị em (từ 3 người trở lên) gắn bó hỗ trợ nhau' },
-      { id: 'OPT_NA', labelVi: 'Không rõ / Không thuộc các mẫu trên' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_THUY_CUC: [790000, 40000, 40000, 40000, 790000, 40000, 40000, 40000, 790000, 40000, 40000, 40000],
-      OPT_KIM_CUC: [40000, 790000, 40000, 40000, 40000, 790000, 40000, 40000, 40000, 790000, 40000, 40000],
-      OPT_HOA_CUC: [40000, 40000, 790000, 40000, 40000, 40000, 790000, 40000, 40000, 40000, 790000, 40000],
-      OPT_MOC_CUC: [40000, 40000, 40000, 790000, 40000, 40000, 40000, 790000, 40000, 40000, 40000, 790000],
-      OPT_NA: [90000, 90000, 90000, 90000, 90000, 90000, 90000, 90000, 90000, 90000, 90000, 90000],
-    },
-    chartPredicates: {
-      OPT_THUY_CUC: {
-        op: 'or',
-        args: [
-          { op: 'cuc_in', cucNumbers: [2] },
-          { op: 'palace_has_any_star', palace: 'Huynh Đệ', stars: ['Cô Thần', 'Quả Tú', 'Đà La'] },
-        ],
-      },
-      OPT_KIM_CUC: {
-        op: 'or',
-        args: [
-          { op: 'cuc_in', cucNumbers: [4] },
-          { op: 'palace_has_any_star', palace: 'Huynh Đệ', stars: ['Thất Sát', 'Kình Dương', 'Vũ Khúc'] },
-        ],
-      },
-      OPT_HOA_CUC: {
-        op: 'or',
-        args: [
-          { op: 'cuc_in', cucNumbers: [6] },
-          { op: 'palace_has_any_star', palace: 'Huynh Đệ', stars: ['Thái Dương', 'Thiên Tướng'] },
-          { op: 'palace_has_sihua', palace: 'Huynh Đệ', transforms: ['Hóa Quyền'] },
-        ],
-      },
-      OPT_MOC_CUC: {
-        op: 'or',
-        args: [
-          { op: 'cuc_in', cucNumbers: [3, 5] },
-          {
-            op: 'palace_has_any_star',
-            palace: 'Huynh Đệ',
-            stars: ['Thiên Phủ', 'Thái Âm', 'Thiên Đồng', 'Tả Phụ', 'Hữu Bật'],
-          },
-        ],
-      },
-    },
-  },
-  {
-    id: 'Q-03',
-    category: 'RETRODICTIVE_TIMELINE',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Trong 18 năm đầu đời, nơi ở và môi trường học tập của gia đình bạn diễn ra theo xu hướng nào?',
-    options: [
-      { id: 'OPT_TU_CHINH', labelVi: 'Ở ổn định một địa phương, nhưng có một bước ngoặt đổi hướng rất dứt khoát' },
-      { id: 'OPT_TU_MO', labelVi: 'Gắn bó lâu dài tại nhà cũ hoặc đất tổ tiên, hầu như không dời đổi chỗ ở' },
-      { id: 'OPT_TU_SINH', labelVi: 'Gia đình từng chuyển nhà nhiều lần hoặc bạn sớm rời quê đi học xa' },
-      { id: 'OPT_NA', labelVi: 'Không rõ / Thông tin trung tính' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_TU_CHINH: [780000, 60000, 60000, 780000, 60000, 60000, 780000, 60000, 60000, 780000, 60000, 60000],
-      OPT_TU_MO: [60000, 780000, 60000, 60000, 780000, 60000, 60000, 780000, 60000, 60000, 780000, 60000],
-      OPT_TU_SINH: [60000, 60000, 780000, 60000, 60000, 780000, 60000, 60000, 780000, 60000, 60000, 780000],
-      OPT_NA: [100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000],
-    },
-    chartPredicates: {
-      OPT_TU_CHINH: { op: 'menh_branch_group', group: 'TU_CHINH' },
-      OPT_TU_MO: { op: 'menh_branch_group', group: 'TU_MO' },
-      OPT_TU_SINH: { op: 'menh_branch_group', group: 'TU_SINH' },
-    },
-  },
-  {
-    id: 'Q-04',
-    category: 'SOMATIC_MEDICAL',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Nếu từng có vết sẹo nhỏ, chấn thương nhẹ hoặc bên cơ thể dễ mỏi hơn, chúng tập trung ở phía nào?',
-    options: [
-      { id: 'OPT_YANG_BRANCH', labelVi: 'Tập trung rõ hơn ở nửa bên trái cơ thể hoặc vùng đầu mặt' },
-      { id: 'OPT_YIN_BRANCH', labelVi: 'Tập trung rõ hơn ở nửa bên phải cơ thể' },
-      { id: 'OPT_NA', labelVi: 'Không rõ / Cân bằng cả hai bên hoặc chưa từng có' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_YANG_BRANCH: [800000, 100000, 800000, 100000, 800000, 100000, 800000, 100000, 800000, 100000, 800000, 100000],
-      OPT_YIN_BRANCH: [100000, 800000, 100000, 800000, 100000, 800000, 100000, 800000, 100000, 800000, 100000, 800000],
-      OPT_NA: [100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000],
-    },
-    chartPredicates: {
-      OPT_YANG_BRANCH: { op: 'menh_branch_parity', parity: 0 },
-      OPT_YIN_BRANCH: { op: 'menh_branch_parity', parity: 1 },
-    },
-  },
-  pairQ(
-    'Q-05',
-    'SOMATIC_MEDICAL',
-    'Khi mệt mỏi kéo dài hoặc thời tiết đổi mùa, biểu hiện cơ địa nào xuất hiện rõ hơn ở bạn?',
-    0,
-    ['OPT_TY', 'Dễ lạnh bàn tay bàn chân hoặc đau mỏi vùng thắt lưng'],
-    ['OPT_NGO', 'Dễ bốc nóng mặt, nhiệt miệng hoặc mỏi rát mắt khi thiếu ngủ'],
-    ['OPT_OTHER_05', 'Không có biểu hiện nào trong hai nhóm trên'],
-    'Không rõ',
-  ),
-  pairQ(
-    'Q-06',
-    'SOMATIC_MEDICAL',
-    'Khi ăn uống thất thường hoặc căng thẳng công việc, phản ứng tiêu hóa nào hay gặp nhất ở bạn?',
-    1,
-    ['OPT_SUU', 'Hay căng tức vùng hạ sườn hoặc khó ngủ lại lúc nửa đêm về sáng'],
-    ['OPT_MUI', 'Dễ trào ngược dạ dày hoặc đầy hơi chướng bụng vào đầu giờ chiều'],
-    ['OPT_OTHER_06', 'Hệ tiêu hóa ổn định, không gặp hai dấu hiệu trên'],
-    'Không rõ',
-  ),
-  pairQ(
-    'Q-07',
-    'SOMATIC_MEDICAL',
-    'Khi trời trở lạnh hoặc hanh khô kéo dài, dấu hiệu cơ địa nào xuất hiện rõ hơn?',
-    2,
-    ['OPT_DAN', 'Nhạy cảm đường hô hấp trên, dễ ho khan hoặc nghẹt mũi lúc sáng sớm'],
-    ['OPT_THAN', 'Hay khát nước về chiều, dễ tiểu đêm hoặc mỏi bắp chân khi trời lạnh'],
-    ['OPT_OTHER_07', 'Không có biểu hiện nào trong hai nhóm trên'],
-    'Không rõ',
-  ),
-  pairQ(
-    'Q-08',
-    'SOMATIC_MEDICAL',
-    'Về cơ địa dị ứng hoặc nhạy cảm niêm mạc hàng ngày, bạn hay gặp tình huống nào hơn?',
-    3,
-    ['OPT_MAO', 'Đường ruột nhạy cảm với đồ lạnh hoặc sữa vào buổi sáng sớm'],
-    ['OPT_DAU', 'Viêm mũi dị ứng hoặc khô rát họng mỗi khi gió lạnh buổi chiều tối'],
-    ['OPT_OTHER_08', 'Không có cơ địa nhạy cảm ở cả hai nhóm trên'],
-    'Không rõ',
-  ),
-  pairQ(
-    'Q-09',
-    'SOMATIC_MEDICAL',
-    'Trong nhịp sinh hoạt hàng ngày, vấn đề thể chất nào ảnh hưởng tới bạn rõ rệt hơn?',
-    4,
-    ['OPT_THIN', 'Hễ trễ bữa sáng là đau rát thượng vị hoặc cồn cào dạ dày ngay'],
-    ['OPT_TUAT', 'Khó thư giãn vùng cổ vai gáy vào buổi tối khiến khó vào giấc ngủ sớm'],
-    ['OPT_OTHER_09', 'Không gặp cả hai vấn đề trên'],
-    'Không rõ',
-  ),
-  pairQ(
-    'Q-10',
-    'KINSHIP_TOPOLOGY',
-    'Theo lời kể của mẹ hoặc giấy chứng sinh, ca sinh của bạn diễn ra trong tình huống nào?',
-    5,
-    ['OPT_TY_SNAKE', 'Sinh thường nhanh thuận lợi vào ban ngày trời sáng'],
-    ['OPT_HOI', 'Ca sinh vào đêm muộn hoặc có can thiệp sản khoa (sinh khó, sinh mổ, dây rốn quấn cổ)'],
-    ['OPT_OTHER_10', 'Ca sinh bình thường nhưng không thuộc hai tình huống trên'],
-    'Không còn thông tin lúc sinh',
-  ),
-  {
-    id: 'Q-11',
-    category: 'KINSHIP_TOPOLOGY',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Nghề nghiệp chủ đạo của cha mẹ trong giai đoạn nuôi dưỡng bạn thuộc nhóm nào?',
-    options: [
-      { id: 'OPT_GAP_A', labelVi: 'Nghề có tính biến động cao (tự doanh nhỏ, đổi việc hoặc chuyển công tác nhiều)' },
-      { id: 'OPT_GAP_B', labelVi: 'Ngành hành chính, giáo dục, y tế hoặc chuyên môn ổn định lâu năm' },
-      { id: 'OPT_GAP_C', labelVi: 'Kinh doanh thương mại, kỹ thuật hoặc làm việc ở nơi xa gia đình' },
-      { id: 'OPT_NA', labelVi: 'Không rõ / Đa dạng khác' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_GAP_A: [70000, 760000, 760000, 70000, 70000, 70000, 70000, 760000, 760000, 70000, 70000, 70000],
-      OPT_GAP_B: [70000, 70000, 70000, 760000, 760000, 70000, 70000, 70000, 70000, 760000, 760000, 70000],
-      OPT_GAP_C: [760000, 70000, 70000, 70000, 70000, 760000, 760000, 70000, 70000, 70000, 70000, 760000],
-      OPT_NA: [100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000],
-    },
-    chartPredicates: {
-      OPT_GAP_A: {
-        op: 'palace_has_any_star',
-        palace: 'Phụ Mẫu',
-        stars: ['Thất Sát', 'Phá Quân', 'Tham Lang', 'Thiên Mã'],
-      },
-      OPT_GAP_B: {
-        op: 'palace_has_any_star',
-        palace: 'Phụ Mẫu',
-        stars: ['Thiên Phủ', 'Thiên Lương', 'Thiên Tướng', 'Văn Xương', 'Văn Khúc'],
-      },
-      OPT_GAP_C: {
-        op: 'palace_has_any_star',
-        palace: 'Phụ Mẫu',
-        stars: ['Vũ Khúc', 'Thái Dương', 'Cự Môn', 'Lộc Tồn'],
-      },
-    },
-  },
-  {
-    id: 'Q-12',
-    category: 'RETRODICTIVE_TIMELINE',
-    minAge: 12,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Trong giai đoạn 12–18 tuổi, dấu mốc thực tế nổi bật nhất của bạn là gì?',
-    options: [
-      { id: 'OPT_REV_A', labelVi: 'Chuyển trường chuyên, lớp chọn hoặc chuyển môi trường học xa nhà' },
-      { id: 'OPT_REV_B', labelVi: 'Gia đình trải qua biến động rõ rệt về nhà cửa hoặc tài chính' },
-      { id: 'OPT_REV_C', labelVi: 'Đảm nhận vai trò lớp trưởng, đội trưởng hoặc đạt giải thưởng thành tích nổi bật' },
-      { id: 'OPT_NA', labelVi: 'Giai đoạn học tập bình lặng, không có biến cố nổi bật' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_REV_A: [70000, 70000, 760000, 760000, 70000, 70000, 70000, 70000, 760000, 760000, 70000, 70000],
-      OPT_REV_B: [760000, 760000, 70000, 70000, 760000, 760000, 70000, 70000, 70000, 70000, 70000, 70000],
-      OPT_REV_C: [70000, 70000, 70000, 70000, 70000, 70000, 760000, 760000, 70000, 70000, 760000, 760000],
-      OPT_NA: [100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000],
-    },
-    chartPredicates: {
-      OPT_REV_A: {
-        op: 'or',
-        args: [
-          { op: 'palace_has_any_star', palace: 'Thiên Di', stars: ['Thiên Mã', 'Thái Dương', 'Thiên Cơ'] },
-          { op: 'palace_has_sihua', palace: 'Quan Lộc', transforms: ['Hóa Khoa'] },
-        ],
-      },
-      OPT_REV_B: {
-        op: 'or',
-        args: [
-          { op: 'palace_has_sihua', palace: 'Điền Trạch', transforms: ['Hóa Kỵ'] },
-          { op: 'palace_has_tuan_triet', palace: 'Phụ Mẫu' },
-        ],
-      },
-      OPT_REV_C: {
-        op: 'or',
-        args: [
-          { op: 'palace_has_sihua', palace: 'Mệnh', transforms: ['Hóa Quyền', 'Hóa Khoa'] },
-          { op: 'palace_has_any_star', palace: 'Mệnh', stars: ['Tử Vi', 'Thái Dương', 'Thiên Khôi', 'Thiên Việt'] },
-        ],
-      },
-    },
-  },
-];
-
 export function loadPublicRectificationQuestions(): RectificationQuestion[] {
-  return [...PUBLIC_RECTIFICATION_QUESTIONS];
+  return [...loadRectificationQuestions()];
 }
+
+export const PUBLIC_RECTIFICATION_QUESTIONS: readonly RectificationQuestion[] = new Proxy(
+  [] as RectificationQuestion[],
+  {
+    get(_t, prop) {
+      const q = loadRectificationQuestions();
+      const v = Reflect.get(q, prop, q);
+      return typeof v === 'function' ? v.bind(q) : v;
+    },
+    ownKeys() {
+      return Reflect.ownKeys(loadRectificationQuestions());
+    },
+    getOwnPropertyDescriptor(_t, prop) {
+      return Reflect.getOwnPropertyDescriptor(loadRectificationQuestions(), prop);
+    },
+  },
+);
 
 function getRawLikelihood(
   question: RectificationQuestion,
@@ -596,7 +295,7 @@ export function createInitialRectificationState(options?: InitRectificationOptio
 
 export function selectNextQuestion(
   state: RectificationState,
-  questionBank: readonly RectificationQuestion[] = PUBLIC_RECTIFICATION_QUESTIONS,
+  questionBank: readonly RectificationQuestion[] = loadPublicRectificationQuestions(),
 ): QuestionSelectionResult | null {
   validateQuestionBank(questionBank);
 
@@ -692,7 +391,7 @@ export function answerQuestion(
   state: RectificationState,
   questionId: string,
   answerValue: string,
-  questionBank: readonly RectificationQuestion[] = PUBLIC_RECTIFICATION_QUESTIONS,
+  questionBank: readonly RectificationQuestion[] = loadPublicRectificationQuestions(),
 ): RectificationState {
   validateQuestionBank(questionBank);
 
@@ -1026,7 +725,7 @@ function distributeIntTotal(total: number, indices: readonly number[], out: numb
 
 export function compileChartConditionedBank(
   candidateCharts: readonly ChartIR[],
-  bank: readonly RectificationQuestion[] = PUBLIC_RECTIFICATION_QUESTIONS,
+  bank: readonly RectificationQuestion[] = loadPublicRectificationQuestions(),
 ): RectificationQuestion[] {
   const chartByBranch = new Map<number, ChartIR>();
   for (const chart of candidateCharts) {
@@ -1167,7 +866,7 @@ export function createRectificationSessionFromCharts(
   });
   const compiledBank = compileChartConditionedBank(
     sortedCharts,
-    options?.questionBank ?? PUBLIC_RECTIFICATION_QUESTIONS,
+    options?.questionBank ?? loadPublicRectificationQuestions(),
   );
   const chartFeatures = sortedCharts.map(extractChartRectificationFeatures);
 

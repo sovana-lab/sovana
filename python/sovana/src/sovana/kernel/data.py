@@ -6,10 +6,12 @@ import json
 import pathlib
 import re
 from functools import lru_cache
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from sovana.kernel.models import (
     BaziAxiomSpec,
+    BaziInteractionsCatalogSpec,
+    BaziThanSatCatalogSpec,
     CucNumber,
     DieuHauEntrySpec,
     HiddenStemSpec,
@@ -231,12 +233,83 @@ def _normalize_bazi_axiom(raw: dict[str, Any]) -> BaziAxiomSpec:
         for item in raw["napAm60"]
     )
 
+    raw_ts = raw.get("thanSatCatalog")
+    than_sat_cat = None
+    if isinstance(raw_ts, dict):
+        than_sat_cat = BaziThanSatCatalogSpec(
+            khoi_cuong_labels=tuple(str(x) for x in raw_ts["khoiCuongLabels"]),
+            khoi_cuong_meaning_vi=str(raw_ts["khoiCuongMeaningVi"]),
+            thien_y_meaning_vi=str(raw_ts["thienYMeaningVi"]),
+            by_stem=tuple(
+                (
+                    str(item[0]),
+                    cast(Literal["cat", "hung", "trung"], str(item[1])),
+                    tuple(tuple(int(b) for b in row) for row in item[2]),
+                    str(item[3]),
+                )
+                for item in raw_ts["byStem"]
+            ),
+            by_tam_hop=tuple(
+                (
+                    str(item[0]),
+                    cast(Literal["cat", "hung", "trung"], str(item[1])),
+                    tuple(int(b) for b in item[2]),
+                    str(item[3]),
+                )
+                for item in raw_ts["byTamHop"]
+            ),
+        )
+
+    raw_ic = raw.get("interactionsCatalog")
+    inter_cat = None
+    if isinstance(raw_ic, dict):
+        inter_cat = BaziInteractionsCatalogSpec(
+            ngu_hop=tuple(
+                (int(x[0]), int(x[1]), str(x[2]), str(x[3]), tuple(int(b) for b in x[4]))
+                for x in raw_ic["nguHop"]
+            ),
+            luc_hop=tuple(
+                (int(x[0]), int(x[1]), str(x[2]), str(x[3]) if x[3] is not None else None)
+                for x in raw_ic["lucHop"]
+            ),
+            tam_hop=tuple(
+                (int(x[0]), int(x[1]), int(x[2]), str(x[3]))
+                for x in raw_ic["tamHop"]
+            ),
+            tam_hoi=tuple(
+                (int(x[0]), int(x[1]), int(x[2]), str(x[3]), str(x[4]))
+                for x in raw_ic["tamHoi"]
+            ),
+            luc_hai=tuple((int(x[0]), int(x[1])) for x in raw_ic["lucHai"]),
+            tuong_pha=tuple((int(x[0]), int(x[1]), bool(x[2])) for x in raw_ic["tuongPha"]),
+            luu_nguyet_solar_terms_vi=tuple(str(x) for x in raw_ic["luuNguyetSolarTermsVi"]),
+        )
+
     return BaziAxiomSpec(
         hidden_stems_by_branch=hidden_stems_by_branch,
         ten_gods_names_vi=tuple(str(x) for x in raw["tenGodsNamesVi"]),
         nap_am60=nap_am60,
         seasonal_multiplier_bps=seasonal_multiplier_bps,
         cung_thong_bao_giam_dieu_hau=cung_thong,
+        branch_elements_vi=tuple(str(x) for x in raw.get("branchElementsVi", ())),
+        climate_audit_notes={
+            str(k): str(v) for k, v in raw.get("climateAuditNotes", {}).items()
+        },
+        default_climate_audit_note=str(raw.get("defaultClimateAuditNote", "")),
+        trang_sinh_start_by_stem=tuple(int(x) for x in raw.get("trangSinhStartByStem", ())),
+        trang_sinh_stages_vi=tuple(str(x) for x in raw.get("trangSinhStagesVi", ())),
+        month_phase_by_diff=tuple(str(x) for x in raw.get("monthPhaseByDiff", ())),
+        than_sat_catalog=than_sat_cat,
+        phu_uc_templates_vi={
+            str(k): str(v) for k, v in raw.get("phuUcTemplatesVi", {}).items()
+        },
+        interactions_catalog=inter_cat,
+        special_pattern_labels_vi={
+            str(k): str(v) for k, v in raw.get("specialPatternLabelsVi", {}).items()
+        },
+        synthesis_templates_vi={
+            str(k): str(v) for k, v in raw.get("synthesisTemplatesVi", {}).items()
+        },
     )
 
 
@@ -331,9 +404,23 @@ def _normalize_liuyao_axiom(raw: dict[str, Any]) -> LiuyaoAxiomSpec:
         for k, beasts in raw_beasts.items():
             six_beasts_by_day_stem[str(k)] = tuple(str(x) for x in beasts)
 
+    ts_by_elem: dict[str, tuple[int, int, int, int]] = {}
+    for k, v in raw.get("trangSinhByElement", {}).items():
+        ts_by_elem[str(k)] = (int(v[0]), int(v[1]), int(v[2]), int(v[3]))
+
     return LiuyaoAxiomSpec(
         hexagrams_by_bits=tuple(spec for spec in by_bits if spec is not None),
         six_beasts_by_day_stem=six_beasts_by_day_stem,
+        branch_elements_vi=tuple(str(x) for x in raw.get("branchElementsVi", ())),
+        season_strength_labels=tuple(str(x) for x in raw.get("seasonStrengthLabels", ())),
+        trang_sinh_by_element=ts_by_elem,
+        stage4_labels_vi=tuple(str(x) for x in raw.get("stage4LabelsVi", ())),
+        tien_than_pairs=tuple(str(x) for x in raw.get("tienThanPairs", ())),
+        thoai_than_pairs=tuple(str(x) for x in raw.get("thoaiThanPairs", ())),
+        transformation_labels=tuple(str(x) for x in raw.get("transformationLabels", ())),
+        phuc_than_reasons_vi={
+            str(k): str(v) for k, v in raw.get("phucThanReasonsVi", {}).items()
+        },
     )
 
 
@@ -396,4 +483,5 @@ def load_ziwei_pattern_catalog() -> ZiweiPatternCatalogSpec:
         schema_version=str(raw["schemaVersion"]),
         patterns=patterns,
         dinh_tap=dinh_tap,
+        clauses=tuple(str(x) for x in raw.get("clauses", ())),
     )

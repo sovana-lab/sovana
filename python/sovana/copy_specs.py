@@ -62,6 +62,10 @@ def main() -> None:
             repo_root / "specs" / "sample_rules" / "terminology_vi.json",
             solver_data / "terminology_vi.json",
         ),
+        (
+            repo_root / "specs" / "sample_rules" / "rectification_questions.json",
+            solver_data / "rectification_questions.json",
+        ),
     ]
     for src, dst in mapping:
         shutil.copy2(src, dst)

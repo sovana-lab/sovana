@@ -18,6 +18,15 @@ LiuyaoCastMethod = Literal["manual-lines", "mai-hoa"]
 CucNumber = Literal[2, 3, 4, 5, 6]
 Direction = Literal[1, -1]
 BaziPillarPosition = Literal["year", "month", "day", "hour"]
+BaziSpecialPattern = Literal[
+    "NONE", "TONG_TAI", "TONG_SAT", "TONG_NHI", "TONG_VUONG", "CHUYEN_VUONG"
+]
+LiuyaoFocusRelative = Literal["Phụ Mẫu", "Huynh Đệ", "Tử Tôn", "Thê Tài", "Quan Quỷ", "Thế", "Ứng"]
+LiuyaoSeasonStrength = Literal["Vượng", "Tướng", "Hưu", "Tù", "Tử"]
+LiuyaoTuanKhongKind = Literal["NONE", "CHAN_KHONG", "GIA_KHONG"]
+LiuyaoNguyetPhaStatus = Literal["NONE", "NGUYET_PHA_BROKEN", "NGUYET_PHA_RESCUED"]
+LiuyaoDungThanSource = Literal["HEXAGRAM_LINE", "PHUC_THAN", "NHAT_NGUYET"]
+LiuyaoStructuralMode = Literal["LUC_HOP", "LUC_XUNG", "THUONG"]
 
 GengSihuaVariant = Literal[
     "default",
@@ -31,20 +40,14 @@ NhamSihuaVariant = Literal["default", "luong-tu-ta-vu", "luong-tu-phu-vu"]
 ZiweiPalaceGroup = Literal["LUC_NOI_CUNG", "LUC_NGOAI_CUNG"]
 ZiweiTuHoaDirection = Literal["LY_TAM", "HUONG_TAM"]
 ZiweiPalaceTuHoaClass = Literal["NONE", "LY_TAM", "HUONG_TAM", "SONG_TU_HOA"]
-ZiweiSongTuHoaKind = Literal[
-    "NONE", "SONG_LY_TAM", "SONG_HUONG_TAM", "LY_TAM_VA_HUONG_TAM"
-]
+ZiweiSongTuHoaKind = Literal["NONE", "SONG_LY_TAM", "SONG_HUONG_TAM", "LY_TAM_VA_HUONG_TAM"]
 ZiweiFlowRelation = Literal["SELF_PALACE", "OPPOSITE_PALACE", "TAM_HOP", "OTHER"]
 ZiweiNhapKhoKind = Literal["NONE", "TU_MO_BRANCH", "DIEN_TRACH_KHO", "BOTH"]
-ZiweiTuHoaEntryKind = Literal[
-    "TU_HOA_BAN_CUNG", "HOA_XUAT_DOI_CUNG", "TU_HOA_HUONG_TAM"
-]
+ZiweiTuHoaEntryKind = Literal["TU_HOA_BAN_CUNG", "HOA_XUAT_DOI_CUNG", "TU_HOA_HUONG_TAM"]
 ZiweiPhiTinhRelation = Literal["NHAP_CUNG", "XUNG_CHIEU"]
 ZiweiSihuaSourceKind = Literal["DAI_HAN", "DONG_HAN"]
 
-ZiweiPatternLevel = Literal[
-    "THUONG_CACH", "CAT_CACH", "TRUNG_CACH", "PHA_CACH", "CANH_BAO"
-]
+ZiweiPatternLevel = Literal["THUONG_CACH", "CAT_CACH", "TRUNG_CACH", "PHA_CACH", "CANH_BAO"]
 ZiweiPatternBaseLevel = Literal["THUONG_CACH", "CAT_CACH", "TRUNG_CACH", "CANH_BAO"]
 ZiweiDinhTapStatus = Literal["verified", "disputed"]
 ZiweiDinhTapUnit = Literal["DAI_HAN", "LUU_NIEN"]
@@ -67,9 +70,7 @@ class ZiweiPhiTinhMetaSpec(BaseModel):
     luc_noi_cung: tuple[str, ...]
     luc_ngoai_cung: tuple[str, ...]
     the_role_vi: dict[str, str]
-    palace_display_aliases: dict[str, ZiweiPhiTinhAliasSpec] = Field(
-        default_factory=dict
-    )
+    palace_display_aliases: dict[str, ZiweiPhiTinhAliasSpec] = Field(default_factory=dict)
     tu_mo_branches: tuple[int, ...] = ()
     kho_palace_names: tuple[str, ...] = ()
 
@@ -83,9 +84,7 @@ class ZiweiAxiomSpec(BaseModel):
     sihua_by_stem: dict[str, tuple[str, str, str, str]]
     brightness_levels: tuple[str, ...]
     major_star_brightness_by_branch: dict[str, tuple[str, ...]]
-    minor_star_brightness_by_branch: dict[str, tuple[str | None, ...]] = Field(
-        default_factory=dict
-    )
+    minor_star_brightness_by_branch: dict[str, tuple[str | None, ...]] = Field(default_factory=dict)
     thai_tue_ring: tuple[str, ...]
     trang_sinh_stages: tuple[str, ...]
     trang_sinh_start_by_cuc: dict[str, int]
@@ -116,6 +115,7 @@ class ZiweiPatternCatalogSpec(BaseModel):
             str,
         ],
     ]
+    clauses: tuple[str, ...] = ()
 
 
 class NapAmEntrySpec(BaseModel):
@@ -142,6 +142,30 @@ class DieuHauEntrySpec(BaseModel):
     summary_vi: str
 
 
+class BaziThanSatCatalogSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    khoi_cuong_labels: tuple[str, ...]
+    khoi_cuong_meaning_vi: str
+    thien_y_meaning_vi: str
+    by_stem: tuple[
+        tuple[str, Literal["cat", "hung", "trung"], tuple[tuple[int, ...], ...], str], ...
+    ]
+    by_tam_hop: tuple[tuple[str, Literal["cat", "hung", "trung"], tuple[int, ...], str], ...]
+
+
+class BaziInteractionsCatalogSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    ngu_hop: tuple[tuple[int, int, str, str, tuple[int, ...]], ...]
+    luc_hop: tuple[tuple[int, int, str, str | None], ...]
+    tam_hop: tuple[tuple[int, int, int, str], ...]
+    tam_hoi: tuple[tuple[int, int, int, str, str], ...]
+    luc_hai: tuple[tuple[int, int], ...]
+    tuong_pha: tuple[tuple[int, int, bool], ...]
+    luu_nguyet_solar_terms_vi: tuple[str, ...]
+
+
 class BaziAxiomSpec(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -150,6 +174,17 @@ class BaziAxiomSpec(BaseModel):
     nap_am60: tuple[NapAmEntrySpec, ...]
     seasonal_multiplier_bps: dict[str, tuple[int, ...]]
     cung_thong_bao_giam_dieu_hau: dict[str, dict[str, DieuHauEntrySpec]]
+    branch_elements_vi: tuple[str, ...] = ()
+    climate_audit_notes: dict[str, str] = Field(default_factory=dict)
+    default_climate_audit_note: str = ""
+    trang_sinh_start_by_stem: tuple[int, ...] = ()
+    trang_sinh_stages_vi: tuple[str, ...] = ()
+    month_phase_by_diff: tuple[str, ...] = ()
+    than_sat_catalog: BaziThanSatCatalogSpec | None = None
+    phu_uc_templates_vi: dict[str, str] = Field(default_factory=dict)
+    interactions_catalog: BaziInteractionsCatalogSpec | None = None
+    special_pattern_labels_vi: dict[str, str] = Field(default_factory=dict)
+    synthesis_templates_vi: dict[str, str] = Field(default_factory=dict)
 
 
 class LiuyaoHexagramSpec(BaseModel):
@@ -177,6 +212,14 @@ class LiuyaoAxiomSpec(BaseModel):
 
     hexagrams_by_bits: tuple[LiuyaoHexagramSpec, ...]
     six_beasts_by_day_stem: dict[str, tuple[str, ...]]
+    branch_elements_vi: tuple[str, ...] = ()
+    season_strength_labels: tuple[str, ...] = ()
+    trang_sinh_by_element: dict[str, tuple[int, int, int, int]] = Field(default_factory=dict)
+    stage4_labels_vi: tuple[str, ...] = ()
+    tien_than_pairs: tuple[str, ...] = ()
+    thoai_than_pairs: tuple[str, ...] = ()
+    transformation_labels: tuple[str, ...] = ()
+    phuc_than_reasons_vi: dict[str, str] = Field(default_factory=dict)
 
 
 # --- Public Canonical ChartIR Models (1:1 camelCase via SovanaModel) ---
@@ -308,8 +351,19 @@ class BaziPillarDetailIR(SovanaModel):
     hidden_stems: list[BaziHiddenStemIR]
     nap_am_vi: str
     nap_am_element_vi: str
+    trang_sinh_vi: str
     tuan_khong_branches: tuple[int, int]
     tuan_khong_vi: tuple[str, str]
+
+
+class BaziDaiVanStartDetailIR(SovanaModel):
+    years: int
+    months: int
+    days: int
+    hours: int
+    start_solar_iso: str
+    start_solar_year: int
+    nominal_start_age: int
 
 
 class BaziDaiVanIR(SovanaModel):
@@ -317,14 +371,126 @@ class BaziDaiVanIR(SovanaModel):
     pillar: PillarPair
     start_age: int
     end_age: int
+    start_year: int
+    end_year: int
     stem_ten_god: str
     nap_am_vi: str
+    element_vi: str
+    truong_sinh_vi: str
+    tuan_khong_branches: tuple[int, int]
+    tuan_khong_vi: tuple[str, str]
 
 
 class BaziDieuHauIR(SovanaModel):
     primary_god_stem_indices: list[int]
     primary_god_stems_vi: list[str]
     summary_vi: str
+
+
+class BaziPhuUcDungThanIR(SovanaModel):
+    method: Literal["THONG_QUAN", "PHU_UC", "CAN_BANG_DIEU_TIET"]
+    dung_than_element_vi: str
+    hy_than_element_vi: str
+    ky_than_elements_vi: list[str]
+    thieu_hanh_elements_vi: list[str]
+    summary_vi: str
+
+
+class BaziThanSatEntryIR(SovanaModel):
+    name_vi: str
+    pillar_positions: list[BaziPillarPosition]
+    branches_vi: list[str]
+    category: Literal["cat", "hung", "trung"]
+    meaning_vi: str
+
+
+class BaziStemInteractionIR(SovanaModel):
+    kind: Literal["NGU_HOP", "THIEN_CAN_XUNG"]
+    positions: list[str]
+    stems_vi: tuple[str, str]
+    classical_name_vi: str
+    result_element_vi: str | None = None
+    hoa_status: Literal["HOP_HOA", "HOP_BAN", "TRANH_HOP"] | None = None
+    is_adjacent: bool
+
+
+class BaziBranchInteractionIR(SovanaModel):
+    kind: Literal[
+        "LUC_HOP",
+        "LUC_XUNG",
+        "TAM_HOP",
+        "BAN_TAM_HOP",
+        "TAM_HOI",
+        "TAM_HINH",
+        "LUC_HAI",
+        "TUONG_PHA",
+    ]
+    positions: list[str]
+    branches_vi: list[str]
+    result_element_vi: str | None = None
+    alt_element_vi: str | None = None
+    hoa_status: Literal["HOP_HOA", "HOP_BAN"] | None = None
+    subtype: str | None = None
+    overridden_by_luc_hop: bool
+
+
+class BaziInteractionsIR(SovanaModel):
+    stem_interactions: list[BaziStemInteractionIR]
+    branch_interactions: list[BaziBranchInteractionIR]
+    summary_tags: list[str]
+
+
+class BaziStrengthBreakdownIR(SovanaModel):
+    dac_lenh: bool
+    month_phase_vi: str
+    dac_dia: bool
+    rooted_positions: list[str]
+    dac_tro: bool
+    support_score_bps: int
+    tiet_hao_khac_score_bps: int
+    interaction_adjustment_bps: int
+    effective_day_master_score_bps: int
+    effective_strength_class: BaziStrengthClass
+    special_pattern: BaziSpecialPattern
+    special_pattern_label_vi: str
+
+
+class BaziDungThanSynthesisIR(SovanaModel):
+    priority_mode: Literal["CONVERGENT", "DIEU_HAU_PRIMARY", "PHU_UC_PRIMARY", "TONG_CACH"]
+    dung_than_element_vi: str
+    hy_than_element_vi: str
+    nhan_than_element_vi: str
+    ky_than_elements_vi: list[str]
+    dieu_hau_primary_stems_vi: list[str]
+    thong_quan_element_vi: str | None = None
+    special_pattern: BaziSpecialPattern
+    benh_duoc_summary_vi: str
+
+
+class BaziLuuNguyetIR(SovanaModel):
+    index: int
+    solar_term_start_vi: str
+    pillar: PillarPair
+    stem_element_vi: str
+    branch_element_vi: str
+    stem_ten_god: str
+    truong_sinh_vi: str
+    interactions: BaziInteractionsIR
+
+
+class BaziLuuNienIR(SovanaModel):
+    target_year: int
+    pillar: PillarPair
+    stem_element_vi: str
+    branch_element_vi: str
+    stem_ten_god: str
+    hidden_stems: list[BaziHiddenStemIR]
+    nap_am_vi: str
+    truong_sinh_vi: str
+    nominal_age: int
+    active_dai_van_index: int | None = None
+    active_dai_van_pillar: PillarPair | None = None
+    interactions: BaziInteractionsIR
 
 
 class BaziChartIR(SovanaModel):
@@ -343,8 +509,18 @@ class BaziChartIR(SovanaModel):
     seconds_to_target_jie: int
     dai_van_start_age_months: int
     dai_van_start_age_years: int
+    dai_van_start_detail: BaziDaiVanStartDetailIR
     dai_van: list[BaziDaiVanIR]
     dieu_hau: BaziDieuHauIR
+    phu_uc_dung_than: BaziPhuUcDungThanIR
+    tai_yuan: PillarPair
+    ming_gong: PillarPair
+    than_sat: list[BaziThanSatEntryIR]
+    interactions: BaziInteractionsIR
+    strength_breakdown: BaziStrengthBreakdownIR
+    dung_than_synthesis: BaziDungThanSynthesisIR
+    luu_nien: BaziLuuNienIR | None = None
+    luu_nguyet: list[BaziLuuNguyetIR]
     climate_audit_note: str
 
 
@@ -382,6 +558,16 @@ class LiuyaoLineIR(SovanaModel):
     transformed_branch_vi: str | None = None
     transformed_element_vi: str | None = None
     transformed_relative_vi: str | None = None
+    season_strength: LiuyaoSeasonStrength
+    month_stage4_vi: str | None = None
+    day_stage4_vi: str | None = None
+    tuan_khong_kind: LiuyaoTuanKhongKind
+    nguyet_pha_status: LiuyaoNguyetPhaStatus
+    is_nhat_xung: bool
+    is_am_dong: bool
+    is_nhat_pha: bool
+    is_dong_tan: bool
+    transformation_tags: list[str]
 
 
 class LiuyaoPhucThanIR(SovanaModel):
@@ -394,6 +580,38 @@ class LiuyaoPhucThanIR(SovanaModel):
     phi_than_branch_vi: str
     phi_than_element_vi: str
     phi_than_relative_vi: str
+    phi_sinh_phuc: bool
+    phi_khac_phuc: bool
+    phuc_khac_phi: bool
+    status: Literal["HUU_DUNG", "VO_DUNG"]
+    reasons_vi: list[str]
+
+
+class LiuyaoDungThanAnalysisIR(SovanaModel):
+    focus_relative: LiuyaoFocusRelative | None = None
+    effective_target_vi: LiuyaoFocusRelative
+    dung_than_source: LiuyaoDungThanSource
+    primary_dung_than_line: int | None = None
+    dung_than_line_numbers: list[int]
+    is_luong_hien: bool
+    dung_than_element_vi: str
+    nguyen_than_element_vi: str
+    ky_than_element_vi: str
+    cuu_than_element_vi: str
+    dung_than_relative_vi: str
+    nguyen_than_relative_vi: str
+    ky_than_relative_vi: str
+    cuu_than_relative_vi: str
+
+
+class LiuyaoHexagramDiagnosticsIR(SovanaModel):
+    primary_structural_mode: LiuyaoStructuralMode
+    transformed_structural_mode: LiuyaoStructuralMode | None = None
+    is_phan_ngam: bool
+    is_phuc_ngam: bool
+    is_du_hon: bool
+    is_quy_hon: bool
+    summary_tags: list[str]
 
 
 class LiuyaoChartIR(SovanaModel):
@@ -409,6 +627,8 @@ class LiuyaoChartIR(SovanaModel):
     tuan_khong_branches: tuple[int, int]
     lines: list[LiuyaoLineIR]
     phuc_than: list[LiuyaoPhucThanIR]
+    dung_than_analysis: LiuyaoDungThanAnalysisIR
+    hexagram_diagnostics: LiuyaoHexagramDiagnosticsIR
 
 
 class ChartIR(SovanaModel):

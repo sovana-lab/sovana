@@ -12,7 +12,7 @@ import {
   type ZiweiPalaceIR,
   type ZiweiSilo,
 } from 'sovana-kernel';
-import { loadSampleRules } from './store.js';
+import { loadSampleRules, loadTerminologyVi } from './store.js';
 import type {
   ConditionAST,
   IsomorphicContextFilter,
@@ -251,6 +251,116 @@ function evaluateCondition(
         : UNMATCHED;
     case 'liuyao_state_flag':
       return evalLiuyaoFlag(chart, cond.flag) ? ok(`liuyao:flag:${cond.flag}`) : UNMATCHED;
+    case 'bazi_has_interaction':
+    case 'bazi_luu_nien_interaction': {
+      const inter =
+        cond.op === 'bazi_has_interaction' ? chart.bazi.interactions : chart.bazi.luuNien?.interactions;
+      if (!inter) return UNMATCHED;
+      const sub = 'subtype' in cond ? cond.subtype : undefined;
+      const hit =
+        inter.stemInteractions.some(
+          (x) =>
+            x.kind === cond.kind &&
+            (!cond.hoaStatus || x.hoaStatus === cond.hoaStatus) &&
+            (!cond.resultElementVi || x.resultElementVi === cond.resultElementVi) &&
+            !sub,
+        ) ||
+        inter.branchInteractions.some(
+          (x) =>
+            x.kind === cond.kind &&
+            (!cond.hoaStatus || x.hoaStatus === cond.hoaStatus) &&
+            (!cond.resultElementVi || x.resultElementVi === cond.resultElementVi) &&
+            (!sub || x.subtype === sub),
+        );
+      if (!hit) return UNMATCHED;
+      const pfx = cond.op === 'bazi_has_interaction' ? 'bazi:interaction' : 'bazi:luu_nien';
+      return ok(`${pfx}:${[cond.kind, cond.hoaStatus, cond.resultElementVi, sub].filter(Boolean).join(':')}`);
+    }
+    case 'bazi_dung_than_is': {
+      const syn = chart.bazi.dungThanSynthesis;
+      const role = cond.role || 'dungThan';
+      const matched =
+        role === 'dungThan'
+          ? syn.dungThanElementVi === cond.elementVi
+          : role === 'hyThan'
+            ? syn.hyThanElementVi === cond.elementVi
+            : role === 'kyThan'
+              ? syn.kyThanElementsVi.includes(cond.elementVi)
+              : syn.dungThanElementVi === cond.elementVi || syn.hyThanElementVi === cond.elementVi;
+      return matched ? ok(`bazi:dung_than:${role}:${cond.elementVi}`) : UNMATCHED;
+    }
+    case 'bazi_special_pattern_is': {
+      const target = cond.pattern ?? cond.value;
+      return target && chart.bazi.strengthBreakdown.specialPattern === target
+        ? ok(`bazi:special_pattern:${target}`)
+        : UNMATCHED;
+    }
+    case 'liuyao_line_diagnostic': {
+      const ly = chart.liuyao;
+      if (!ly) return UNMATCHED;
+      const dLine = ly.dungThanAnalysis.primaryDungThanLine;
+      const targets = ly.lines.filter((l) =>
+        cond.target === 'THE'
+          ? l.isThe
+          : cond.target === 'UNG'
+            ? l.isUng
+            : cond.target === 'DUNG_THAN'
+              ? dLine !== null && l.lineNumber === dLine
+              : cond.target === 'MOVING'
+                ? l.isMoving
+                : true,
+      );
+      const TAG_BY_DIAG: Readonly<Record<string, string>> = {
+        HOA_TIEN_THAN: 'Hóa Tiến',
+        HOA_THOAI_THAN: 'Hóa Thoái',
+        HOA_HOI_DAU_SINH: 'Hồi Đầu Sinh',
+        HOA_HOI_DAU_KHAC: 'Hồi Đầu Khắc',
+        HOA_MO: 'Hóa Mộ',
+        HOA_TUYET: 'Hóa Tuyệt',
+      };
+      const hit = targets.some((l) => {
+        switch (cond.diagnostic) {
+          case 'TUAN_KHONG_CHAN':
+            return l.tuanKhongKind === 'CHAN_KHONG';
+          case 'TUAN_KHONG_GIA':
+            return l.tuanKhongKind === 'GIA_KHONG';
+          case 'NGUYET_PHA_BROKEN':
+            return l.nguyetPhaStatus === 'NGUYET_PHA_BROKEN';
+          case 'NGUYET_PHA_RESCUED':
+            return l.nguyetPhaStatus === 'NGUYET_PHA_RESCUED';
+          case 'AM_DONG':
+            return l.isAmDong;
+          case 'NHAT_PHA':
+            return l.isNhatPha;
+          case 'DONG_TAN':
+            return l.isDongTan;
+          default:
+            return l.transformationTags.includes(TAG_BY_DIAG[cond.diagnostic] ?? '');
+        }
+      });
+      return hit ? ok(`liuyao:diag:${cond.target}:${cond.diagnostic}`) : UNMATCHED;
+    }
+    case 'liuyao_dung_than_status': {
+      const ly = chart.liuyao;
+      if (!ly) return UNMATCHED;
+      const dt = ly.dungThanAnalysis;
+      if (cond.source != null && dt.dungThanSource !== cond.source) return UNMATCHED;
+      if (cond.isLuongHien != null && dt.isLuongHien !== cond.isLuongHien) return UNMATCHED;
+      if (cond.phucStatus != null) {
+        const phucs =
+          dt.dungThanSource === 'PHUC_THAN'
+            ? ly.phucThan.filter((p) => p.missingRelativeVi === dt.effectiveTargetVi)
+            : ly.phucThan;
+        if (!phucs.some((p) => p.status === cond.phucStatus)) return UNMATCHED;
+      }
+      return ok(
+        `liuyao:dung_than:${dt.dungThanSource}:${dt.effectiveTargetVi}${cond.phucStatus ? `:${cond.phucStatus}` : ''}`,
+      );
+    }
+    case 'liuyao_hexagram_flag':
+      return chart.liuyao?.hexagramDiagnostics.summaryTags.includes(cond.flag)
+        ? ok(`liuyao:hex_flag:${cond.flag}`)
+        : UNMATCHED;
     case 'derived_node': {
       const parent = derivedMap.get(cond.nodeId);
       return parent ? ok(`derived:${cond.nodeId}`, parent.proofDepth, [cond.nodeId]) : UNMATCHED;
@@ -484,9 +594,22 @@ function passesContextFilter(rule: RuleIR, filter?: IsomorphicContextFilter | un
 const arraysEqual = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((v, i) => v === b[i]);
 
+function getDagMsgs(): Record<string, string> {
+  try {
+    return (loadTerminologyVi().dagMessages as Record<string, string> | undefined) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function fmtMsg(tpl: string, ...args: string[]): string {
+  return tpl.replace(/\{(\d+)\}/g, (_, k) => args[+k] ?? '');
+}
+
 function detectParaconsistentConflicts(nodes: readonly ProvenanceNode[]): ParaconsistentConflict[] {
   const domains = sortedUnique(nodes.map((n) => n.domain));
   const conflicts: ParaconsistentConflict[] = [];
+  const msgs = getDagMsgs();
 
   for (const domain of domains) {
     const domNodes = nodes.filter((n) => n.domain === domain);
@@ -516,9 +639,11 @@ function detectParaconsistentConflicts(nodes: readonly ProvenanceNode[]): Paraco
         kind: 'CROSS_SILO',
         positiveNodeIds: Array.from(crossPosSet).sort(cmpStr),
         negativeNodeIds: Array.from(crossNegSet).sort(cmpStr),
-        resolutionHintVi: hasNamPhaiToanThuPair
-          ? `Bất đồng tiên đề Nam Phái ↔ Toàn Thư tại lĩnh vực '${domain}': bảo toàn cả hai nhánh suy diễn (lưỡng thuyết) và dùng câu hỏi Định Bàn thực chứng quá khứ để xác lập hệ tiên đề ứng hợp.`
-          : `Đối lập Cát/Hung liên hệ thống tại lĩnh vực '${domain}': bảo toàn cả hai mệnh đề và đối chiếu Dụng Thần Bát Tự cùng Đại Hạn Tử Vi trước khi kết luận.`,
+        resolutionHintVi: fmtMsg(
+          (hasNamPhaiToanThuPair ? msgs.crossNamPhaiToanThu : msgs.crossGeneric) ??
+            (hasNamPhaiToanThuPair ? 'Nam Phái ↔ Toàn Thư ({0})' : 'Đối lập liên hệ thống ({0})'),
+          domain,
+        ),
       });
     }
 
@@ -532,7 +657,7 @@ function detectParaconsistentConflicts(nodes: readonly ProvenanceNode[]): Paraco
           kind: 'INTRA_SILO_PARACONSISTENT',
           positiveNodeIds: posIds,
           negativeNodeIds: negIds,
-          resolutionHintVi: `Lưỡng thuyết nội phái (${silo}) tại lĩnh vực '${domain}': Cát tinh và Hung tinh đồng hiện, bảo toàn cả hai chiều thuận–nghịch theo từng giai đoạn vận hạn thay vì triệt tiêu.`,
+          resolutionHintVi: fmtMsg(msgs.intraSilo ?? 'Lưỡng thuyết nội phái ({0} · {1})', silo, domain),
         });
       }
     }

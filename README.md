@@ -13,7 +13,7 @@
 
 <p align="center">
   <strong>Live Free Community App:</strong> <a href="https://vanmenh-tuvi.vercel.app">vanmenh-tuvi.vercel.app</a> ·
-  <strong>MCP:</strong> <code>npx -y sovana-mcp@0.2.1</code> ·
+  <strong>MCP:</strong> <code>npx -y sovana-mcp@0.2.2</code> ·
   <strong>Community:</strong> <a href="https://github.com/sovana-lab/tuvi-master/discussions">Discussions</a> ·
   <strong>License:</strong> Clean-Room MIT
 </p>
@@ -30,14 +30,14 @@ LLMs cannot reliably compute lunisolar dates, solar terms, historical timezones,
 | **VN `UTC+7` (`Quyết định 121-CP`) vs CN `UTC+8` lunar divergences** (`1968`, `1985`, `2007`, `2030`) | Treats Beijing lunar calendar as Vietnam lunar calendar | Dual-calendar NASA JPL **`DE440s`** ephemeris (`58,904 B` / `58.9 KB` binary, `73,414` days `1900–2100`), automatically flags `2,874` divergent days |
 | **Vietnam 2025 Administrative Merger** (`Nghị quyết 202/2025/QH15`: `63 → 34` provinces) | Unmapped or stale province list | Bidirectional GIS: **63 legacy provinces (696 legacy districts) ↔ 34 post-2025 provinces** + `26` historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`) + `24` special zones |
 | **True Solar Time & Geodesics** | Uses civil clock time directly | Meeus Equation of Time + longitude meridian offset + WGS-84 Vincenty geodesic azimuth |
-| **Cross-School Integrity** | Mixes Vietnamese *Nam Phái*, *Toàn Thư*, and *Phi Tinh* rules silently | Compiles isolated `nam-phai` (`105` natal stars: `14` major + `91` auxiliary/ring/sha, plus `9` Lưu Niên transit stars), `toan-thu` (`104` natal + `9` Lưu Niên stars), & **`bac-phai-phi-tinh`** (`V2-M1`, `104` natal + `9` Lưu Niên stars, 12×12 *Phi Cung*, *Tự Hóa Ly Tâm/Hướng Tâm*, *Lai Nhân Cung Thể/Dụng*) with explicit `empiricalForks` |
-| **AI Agents & Hallucination Control** | Prompts ask LLM to calculate dates/stars | First-class zero-dependency **MCP server (`npx -y sovana-mcp@0.2.1`)**, **5 Thầy Số Agent Skills**, **5 Slash Commands**, **2 Specialist Subagents** & RFC 8785 SHA-256 digests |
+| **Cross-School Integrity** | Mixes Vietnamese *Nam Phái*, *Toàn Thư*, and *Phi Tinh* rules silently | Compiles isolated `nam-phai` (`105` natal stars: `14` major + `91` auxiliary/ring/sha, plus `9` Lưu Niên transit stars), `toan-thu` (`104` natal + `9` Lưu Niên stars), & **`bac-phai-phi-tinh`** (`104` natal + `9` Lưu Niên stars, 12×12 *Phi Cung*, *Tự Hóa Ly Tâm/Hướng Tâm*, *Lai Nhân Cung Thể/Dụng*) with explicit `empiricalForks` |
+| **AI Agents & Hallucination Control** | Prompts ask LLM to calculate dates/stars | First-class zero-dependency **MCP server (`npx -y sovana-mcp@0.2.2`)**, **5 Thầy Số Agent Skills**, **5 Slash Commands**, **2 Specialist Subagents** & RFC 8785 SHA-256 digests |
 
 ---
 
-## Quickstart 1: Cross-Harness Agent Plugin + `npx -y sovana-mcp@0.2.1`
+## Quickstart 1: Cross-Harness Agent Plugin + `npx -y sovana-mcp@0.2.2`
 
-SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **Skills**, **Slash Commands**, **Specialist Subagents**, **Operating Rules**, and **MCP Tools** (`npx -y sovana-mcp@0.2.1`) with native manifests for every major AI coding harness:
+SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **Skills**, **Slash Commands**, **Specialist Subagents**, **Operating Rules**, and **MCP Tools** (`npx -y sovana-mcp@0.2.2`) with native manifests for every major AI coding harness:
 
 | Harness | Install / Connect Command | Native Manifest |
 |---|---|---|
@@ -89,7 +89,7 @@ Continue (`~/.continue/mcpServers/sovana.yaml`):
 
 ```yaml
 name: sovana
-version: 0.2.1
+version: 0.2.2
 schema: v1
 mcpServers:
   - name: sovana
@@ -150,10 +150,10 @@ See [`packages/mcp/README.md`](./packages/mcp/README.md) for local package schem
 | Package | Runtime | Gzipped Size | Purpose |
 |---|---|---:|---|
 | [`sovana-geo-time`](./packages/geo-time) | Node.js & Browser | `17.0 KB` (`16,983 B`) | NASA JPL DE440s ephemeris (`1900–2100`), VN/CN lunisolar converter, bi-temporal `63↔34` Vietnam GIS (`696` legacy districts), historical timezones, Meeus True Solar Time, WGS-84 Vincenty |
-| [`sovana-kernel`](./packages/kernel) | Node.js & Browser | `25.3 KB` (`25,264 B`) | Immutable `ChartIR` compiler: 3-silo Tử Vi (`nam-phai` `105` natal + `9` Lưu Niên stars; `toan-thu` `104` natal + `9` Lưu Niên stars; `bac-phai-phi-tinh` `104` natal + `9` Lưu Niên stars), 12×12 Phi Cung matrix, *Tự Hóa* (`LY_TAM` / `HUONG_TAM` / `SONG_TU_HOA`), *Lai Nhân Cung* (*Thể/Dụng*), `42+8` structured patterns, quantitative Bát Tự (*Cùng Thông Bảo Giám*), 64-hexagram Chu Dịch |
-| [`sovana-solver`](./packages/solver) | Node.js & Browser | `25.0 KB` (`25,043 B`) | Stratified forward-chaining DAG rule solver (Church-Rosser confluent, incl. 3 Phi Tinh AST ops), paraconsistent conflict tracking, Shannon-entropy Bayesian birth-hour rectifier, and 2-chart Hợp Bàn synastry |
-| [`sovana-mcp`](./packages/mcp) | Node.js (`>=22`) | Zero deps | Model Context Protocol (`2025-03-26` / `2024-11-05`) stdio JSON-RPC 2.0 server (`npx -y sovana-mcp@0.2.1` live on npm with canonical `sovana-lab/sovana` repository URLs) exposing 6 deterministic tools |
-| [`sovana`](./python/sovana) | Python `>=3.11` | Pure Python + Pydantic | Bit-exact Python mirror (`0.2.1` in repo; PyPI publication pending — use local workspace install today) verified via RFC 8785 Canonical JSON SHA-256 lockstep |
+| [`sovana-kernel`](./packages/kernel) | Node.js & Browser | `25.5 KB` (`25,486 B`) | Immutable `ChartIR` compiler: 3-silo Tử Vi (`nam-phai` `105` natal + `9` Lưu Niên stars; `toan-thu` `104` natal + `9` Lưu Niên stars; `bac-phai-phi-tinh` `104` natal + `9` Lưu Niên stars), 12×12 Phi Cung, *Tự Hóa*, *Lai Nhân Cung*, `42+8` patterns, full M1+V2-M2 Bát Tự (10 Đại Vận, *Thần Sát*, Chi/Can interactions, *Dụng Thần* synthesis, *Lưu Niên/Lưu Nguyệt*, *Điều Hậu*), and *Tăng San Bốc Dịch* Chu Dịch |
+| [`sovana-solver`](./packages/solver) | Node.js & Browser | `21.2 KB` (`21,209 B`) | Stratified forward-chaining DAG rule solver (`72` sample rules, Church-Rosser confluent, incl. Phi Tinh + 7 V2-M2 Bát Tự/Lục Hào AST ops), paraconsistent conflict tracking, Shannon-entropy rectifier, and Hợp Bàn |
+| [`sovana-mcp`](./packages/mcp) | Node.js (`>=22`) | Zero deps | Model Context Protocol (`2025-03-26` / `2024-11-05`) stdio JSON-RPC 2.0 server (`npx -y sovana-mcp@0.2.2`) exposing 6 deterministic tools |
+| [`sovana`](./python/sovana) | Python `>=3.11` | Pure Python + Pydantic | Bit-exact Python mirror (`0.2.2` in repo; PyPI publication pending — use local workspace install today) verified via RFC 8785 Canonical JSON SHA-256 lockstep |
 | [`examples/xray-inspector`](./examples/xray-inspector) | Browser | Self-contained HTML | Standalone visual X-Ray inspector for 12-palace charts, DAG provenance graphs, and astronomical telemetry |
 
 ---
@@ -193,7 +193,7 @@ console.log(chart.ziweiNamPhai.cucNameVi, chart.empiricalForks.consensusMode, pa
 
 ## Quickstart 3: Python (`sovana`)
 
-> **Installation status:** Python `sovana` (`0.2.1` in repo) is pending PyPI publication (`HTTP 404` today — `pip`/`uvx` registry install is not yet live until `V2-M6`). Today, install directly from this repository (`uv sync --all-packages` or `pip install -e ./python/sovana`), or use the zero-install Node/MCP server via `npx -y sovana-mcp@0.2.1` (**`0.2.1` is live on npm** — shipping `V2-M1` `bac-phai-phi-tinh` 3rd Zi Wei school with `104` natal + `9` Lưu Niên stars, canonical `sovana-lab/sovana` npm repository URLs, `46/46` TS + `36 passed, 2 skipped` Python tests, and `+120` V2-M1 Phi Tinh lockstep vectors). See the [`tuvi-master` DevRel Hub](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/README.md) for the Cookbook & Python Guide.
+> **Installation status:** Python `sovana` (`0.2.2` in repo) is pending PyPI publication (`HTTP 404` today — `pip`/`uvx` registry install is not yet live until `V2-M6`). Today, install directly from this repository (`uv sync --all-packages` or `pip install -e ./python/sovana`), or use the zero-install Node/MCP server via `npx -y sovana-mcp@0.2.2`. See the [`tuvi-master` DevRel Hub](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/README.md) for the Cookbook & Python Guide.
 
 ```python
 from sovana.geo_time import normalize_birth_temporal, resolve_location, sha256_canonical
@@ -232,14 +232,14 @@ SOVANA builds respectfully on ideas from open-source pioneers (`iztro`, `lunar-t
 | Quantitative Bazi (*Cùng Thông Bảo Giám*) + 64-hex I-Ching | — | — | Bazi | **Both + Köppen climate audit** |
 | Bayesian Blind Birth-Hour Rectification + DAG Solver | — | — | — | **Yes (Church-Rosser confluent)** |
 | Bit-Exact TypeScript ↔ Python SHA-256 Lockstep | — | — | — | **Yes (RFC 8785 JCS)** |
-| Zero-Dependency MCP Server (`npx -y sovana-mcp@0.2.1`) | — | — | — | **Yes (`6` tools)** |
+| Zero-Dependency MCP Server (`npx -y sovana-mcp@0.2.2`) | — | — | — | **Yes (`6` tools)** |
 | Cross-Harness Agent Plugin (Claude / Antigravity / Codex / OpenCode / Cursor) | — | — | — | **Yes (`5` skills, `5` commands, `2` agents)** |
 
 ---
 
 ## Verified Benchmarks & Lockstep Proofs
 
-Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, e.g., V2-M1 `v0.2.1` CI run `47669992244` & npm publish `47670286224` — `sovana-mcp@0.2.1` live on npm — passing `46/46` TypeScript tests + `36 passed, 2 skipped` Python tests + `+120` V2-M1 Phi Tinh lockstep vectors, alongside historical `v0.2.0` CI run `47635574609`; the 2 skipped Python tests require local-only reference datasets outside CI). Full reconciled evidence and aggregate SHA-256 digests live in [`VERIFIED_BENCHMARKS_AND_PROOFS.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/VERIFIED_BENCHMARKS_AND_PROOFS.md):
+Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, e.g., V2-M1 `v0.2.1` CI run `47669992244` & npm publish `47670286224`, and V2-M2 `v0.2.2`). Full reconciled evidence and aggregate SHA-256 digests live in [`VERIFIED_BENCHMARKS_AND_PROOFS.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/VERIFIED_BENCHMARKS_AND_PROOFS.md):
 
 | Verification Suite | Scope | Mismatches | Measured Speed / Evidence |
 |---|---|---:|---|

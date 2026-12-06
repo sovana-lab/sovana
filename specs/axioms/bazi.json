@@ -1569,5 +1569,122 @@
         "summaryVi": "Quý Thủy tháng Hợi vượng thủy hóa mộc, dụng Canh Tân cố bản kiêm Bính Đinh giải hàn."
       }
     }
+  },
+  "branchElementsVi": ["Thủy", "Thổ", "Mộc", "Mộc", "Thổ", "Hỏa", "Hỏa", "Thổ", "Kim", "Kim", "Thổ", "Thủy"],
+  "climateAuditNotes": {
+    "Cwa": "Köppen Cwa (Cận nhiệt đới ẩm mùa đông khô lạnh): Có mùa đông lạnh rõ rệt tương đồng lưu vực Hoa Nam/Giang Nam; áp dụng trực tiếp Điều Hầu Cùng Thông Bảo Giám (0% chỉnh số Ngũ Hành).",
+    "Cwb": "Köppen Cwb (Cao nguyên cận nhiệt đới ôn hòa): Nền nhiệt mát quanh năm và biên độ ngày đêm lớn; đối chiếu song song Điều Hầu cổ điển với thực địa cao nguyên (0% chỉnh số Ngũ Hành).",
+    "Am": "Köppen Am (Nhiệt đới gió mùa ẩm): Mùa thu–đông mưa ẩm thay vì băng tuyết cực đoan; đối chiếu song song Điều Hầu cổ điển với độ ẩm thực địa (0% chỉnh số Ngũ Hành).",
+    "Aw": "Köppen Aw (Nhiệt đới xavan hai mùa mưa–khô): Nền nhiệt cao quanh năm không có sương tuyết mùa đông; giữ nguyên cấu trúc Tứ Trụ và ghi nhận độ lệch vĩ độ khi đọc Điều Hầu mùa Đông (0% chỉnh số Ngũ Hành)."
+  },
+  "defaultClimateAuditNote": "Đối chiếu song song Điều Hầu Dụng Thần cổ điển với vùng khí hậu thực địa theo tọa độ vĩ độ nơi sinh (0% chỉnh số Ngũ Hành).",
+  "trangSinhStartByStem": [1, 6, 10, 9, 10, 9, 7, 0, 4, 3],
+  "trangSinhStagesVi": ["Tràng Sinh", "Mộc Dục", "Quan Đới", "Lâm Quan", "Đế Vượng", "Suy", "Bệnh", "Tử", "Mộ", "Tuyệt", "Thai", "Dưỡng"],
+  "monthPhaseByDiff": ["Vượng", "Tướng", "Hưu", "Tù", "Tử"],
+  "thanSatCatalog": {
+    "khoiCuongLabels": ["Canh Thìn", "Canh Tuất", "Nhâm Thìn", "Mậu Tuất"],
+    "khoiCuongMeaningVi": "Nhật trụ Khôi Cương: khí chất cương nghị, quyết đoán, hợp xử lý việc lớn nhưng cần giữ ôn hòa để tránh cực đoan.",
+    "thienYMeaningVi": "Có duyên với y dược, dưỡng sinh, tâm lý trị liệu hoặc khả năng hồi phục sức khỏe.",
+    "byStem": [
+      ["Thiên Ất Quý Nhân", "cat", [[1,7],[0,8],[11,9],[11,9],[1,7],[0,8],[1,7],[6,2],[5,3],[5,3]], "Đại cát tinh hóa hung thành cát, gặp khó thường có quý nhân dẫn dắt và trợ lực."],
+      ["Văn Xương", "cat", [[5],[6],[8],[9],[8],[9],[11],[0],[2],[3]], "Chủ về thông tuệ, năng lực học thuật, văn chương, khảo thí và tư duy sáng suốt."],
+      ["Học Đường", "cat", [[11],[6],[2],[9],[2],[9],[5],[0],[8],[3]], "Chủ về nền tảng học vấn bài bản, tiếp thu nhanh, có duyên giảng dạy và nghiên cứu chuyên sâu."],
+      ["Lộc Thần", "cat", [[2],[3],[5],[6],[5],[6],[8],[9],[11],[0]], "Chuyên lộc của Nhật Chủ: tự lực tạo bổng lộc, tài nguyên thực chất và vị thế ổn định."],
+      ["Dương Nhận", "hung", [[3],[2],[6],[5],[6],[5],[9],[8],[0],[11]], "Khí cương liệt cực vượng: tăng bản lĩnh cạnh tranh nhưng cần Quan/Sát hoặc Thực/Thương chế hóa tránh va chạm."],
+      ["Quốc Ấn", "cat", [[10],[11],[1],[2],[1],[2],[4],[5],[7],[8]], "Chủ về ấn tín, chứng chỉ, quyền ký duyệt, công danh và uy tín hành chính."],
+      ["Kim Dư", "cat", [[4],[5],[7],[8],[7],[8],[10],[11],[1],[2]], "Xe vàng lộc phụ trợ, gia đạo êm ấm, vật chất sung túc và đi lại hanh thông."]
+    ],
+    "byTamHop": [
+      ["Dịch Mã", "trung", [8, 2, 11, 5], "Chủ về dịch chuyển, công tác xa, mở rộng thị trường ngoài bản quán hoặc thay đổi môi trường."],
+      ["Đào Hoa", "trung", [3, 9, 6, 0], "Chủ về nhân duyên, sức hút giao tế và năng khiếu thẩm mỹ nghệ thuật."],
+      ["Hoa Cái", "trung", [10, 4, 1, 7], "Chủ về chiều sâu triết lý, nghệ thuật, độc lập tư duy và phong thái thanh cao."],
+      ["Tướng Tinh", "cat", [6, 0, 9, 3], "Chủ về năng lực chỉ huy, tổ chức đội ngũ và uy tín dẫn dắt tập thể."]
+    ]
+  },
+  "phuUcTemplatesVi": {
+    "thongQuan": "Thông Quan Phù Ức: chọn {0} làm Dụng Thần thông quan và tiết khí vượng, {1} làm Hỷ Thần; Kỵ Thần: {2}.",
+    "vuong": "Phù Ức (Thân Vượng): ưu tiên {0} để tiết tú/hòa khí Nhật Chủ, Hỷ Thần {1}; Kỵ Thần: {2}.",
+    "nhuoc": "Phù Ức (Thân Nhược): ưu tiên {0} để sinh trợ/phò Nhật Chủ, Hỷ Thần {1}; Kỵ Thần: {2}.",
+    "canBang": "Trung Hòa Điều Tiết: bổ khuyết {0} (Dụng Thần) và {1} (Hỷ Thần) để giữ thế lưu thông Ngũ Hành; tiết chế {2}."
+  },
+  "interactionsCatalog": {
+    "nguHop": [
+      [0, 5, "Thổ", "Trung Chính chi hợp", [1, 4, 6, 7, 10]],
+      [1, 6, "Kim", "Nhân Nghĩa chi hợp", [1, 5, 8, 9]],
+      [2, 7, "Thủy", "Uy Chế chi hợp", [0, 4, 8, 11]],
+      [3, 8, "Mộc", "Dâm Nặc chi hợp", [2, 3, 7, 11]],
+      [4, 9, "Hỏa", "Vô Tình chi hợp", [2, 5, 6, 10]]
+    ],
+    "lucHop": [
+      [0, 1, "Thổ", null],
+      [2, 11, "Mộc", null],
+      [3, 10, "Hỏa", null],
+      [4, 9, "Kim", null],
+      [5, 8, "Thủy", null],
+      [6, 7, "Thổ", "Hỏa"]
+    ],
+    "tamHop": [
+      [8, 0, 4, "Thủy"],
+      [11, 3, 7, "Mộc"],
+      [2, 6, 10, "Hỏa"],
+      [5, 9, 1, "Kim"]
+    ],
+    "tamHoi": [
+      [2, 3, 4, "Mộc", "Đông Phương Mộc hội"],
+      [5, 6, 7, "Hỏa", "Nam Phương Hỏa hội"],
+      [8, 9, 10, "Kim", "Tây Phương Kim hội"],
+      [11, 0, 1, "Thủy", "Bắc Phương Thủy hội"]
+    ],
+    "lucHai": [[0, 7], [1, 6], [2, 5], [3, 4], [8, 11], [9, 10]],
+    "tuongPha": [[0, 9, false], [3, 6, false], [1, 4, false], [7, 10, false], [2, 11, true], [5, 8, true]],
+    "tamHinhRules": [[4,4,"TU_HINH"],[6,6,"TU_HINH"],[9,9,"TU_HINH"],[11,11,"TU_HINH"],[0,3,"VO_LE"],[3,0,"VO_LE"],[2,5,"VO_AN"],[2,8,"VO_AN"],[5,2,"VO_AN"],[5,8,"VO_AN"],[8,2,"VO_AN"],[8,5,"VO_AN"],[1,10,"THI_THE"],[1,7,"THI_THE"],[10,1,"THI_THE"],[10,7,"THI_THE"],[7,1,"THI_THE"],[7,10,"THI_THE"]],
+    "lucXungSubs": ["TU_CHINH", "TU_KHO", "TU_SINH"],
+    "banTamHopSubs": ["SINH_VUONG", "VUONG_MO", "CUNG_CUC"],
+    "tongSpec": {"TONG_TAI":[2,1,4,0],"TONG_SAT":[3,2,1,0],"TONG_NHI":[1,2,4,3],"TONG_VUONG":[0,1,3,2],"CHUYEN_VUONG":[0,1,3,2]},
+    "luuNguyetSolarTermsVi": ["Lập Xuân", "Kinh Trập", "Thanh Minh", "Lập Hạ", "Mang Chủng", "Tiểu Thử", "Lập Thu", "Bạch Lộ", "Hàn Lộ", "Lập Đông", "Đại Tuyết", "Tiểu Hàn"]
+  },
+  "specialPatternLabelsVi": {
+    "NONE": "Bình thường (Chính Cách)",
+    "TONG_TAI": "Tòng Tài Cách",
+    "TONG_SAT": "Tòng Sát Cách",
+    "TONG_NHI": "Tòng Nhi Cách",
+    "TONG_VUONG": "Tòng Vượng Cách",
+    "CHUYEN_VUONG": "Chuyên Vượng Cách"
+  },
+  "synthesisTemplatesVi": {
+    "convergent": "Điều Hầu và Phù Ức đồng thuận chọn {0} làm Dụng Thần chủ đạo ({1}), Hỷ Thần {2}.",
+    "dieuHauPrimary": "Mùa khí cực đoan: ưu tiên Điều Hầu {0} làm Dụng Thần trước để cân bằng hàn/táo, phối hợp Phù Ức {1}.",
+    "phuUcPrimary": "Mùa khí ôn hòa: lấy Phù Ức {0} làm Dụng Thần chủ chốt, tham chiếu Điều Hầu {1} hỗ trợ.",
+    "tongCach": "Đặc cách {0}: thuận thế khí vượng lấy {1} làm Dụng Thần và {2} làm Hỷ Thần (kỵ nghịch thế {3})."
+  },
+  "ziweiMeta": {
+    "cucNames": {"2":"Thủy nhị cục","3":"Mộc tam cục","4":"Kim tứ cục","5":"Thổ ngũ cục","6":"Hỏa lục cục"},
+    "sihua": ["Hóa Lộc","Hóa Quyền","Hóa Khoa","Hóa Kỵ"],
+    "tuVi": [["Tử Vi",0],["Thiên Cơ",-1],["Thái Dương",-3],["Vũ Khúc",-4],["Thiên Đồng",-5],["Liêm Trinh",4]],
+    "thienPhu": [["Thiên Phủ",0],["Thái Âm",1],["Tham Lang",2],["Cự Môn",3],["Thiên Tướng",4],["Thiên Lương",5],["Thất Sát",6],["Phá Quân",10]],
+    "quans": [7,4,5,2,3,9,11,9,10,6],
+    "phucs": [9,8,0,11,3,2,6,5,6,5],
+    "toais": [5,1,9],
+    "has": [9,10,7,4,5,6,8,3,11,2],
+    "trus": [5,6,0,5,6,8,2,6,9,10],
+    "tuLinh": ["Bạch Hổ","Hoa Cái","Long Trì","Phượng Các"],
+    "minors": [
+      "Tả Phụ","Hữu Bật","Văn Khúc","Văn Xương","Lộc Tồn","Kình Dương","Đà La","Thiên Khôi","Thiên Việt",
+      "Địa Kiếp","Địa Không","Hỏa Tinh","Linh Tinh","Thiên Mã","Hồng Loan","Thiên Hỷ","Thiên Hình","Thiên Riêu",
+      "Thiên Không","Nguyệt Đức","Thiên Đức","Long Trì","Phượng Các","Giải Thần","Tam Thai","Bát Tọa",
+      "Ân Quang","Thiên Quý","Thiên Hư","Thiên Khốc","Thiên Tài","Thiên Thọ","Thiên Quan","Thiên Phúc",
+      "Thiên Y","Cô Thần","Quả Tú","Văn Tinh","Đường Phù","Quốc Ấn","Thai Phụ","Phong Cáo",
+      "Thiên Giải","Địa Giải","Thiên La","Địa Võng","Thiên Thương","Thiên Sứ","Hoa Cái","Kiếp Sát",
+      "Đào Hoa","Phá Toái","Đẩu Quân","Lưu Hà","Thiên Trù"
+    ],
+    "minCats": "aaaaassaassssaaasssaaaaaaaaassaaaaassaaaaaaassssasasssa",
+    "luuStars": ["Lưu Thái Tuế","Lưu Tang Môn","Lưu Bạch Hổ","Lưu Thiên Khốc","Lưu Thiên Hư","Lưu Lộc Tồn","Lưu Kình Dương","Lưu Đà La","Lưu Thiên Mã"],
+    "sihuaMeta": {
+      "geng": {"duong-vu-am-dong":["Thái Âm","Thiên Đồng"],"duong-vu-dong-am":["Thiên Đồng","Thái Âm"],"duong-vu-phu-dong":["Thiên Phủ","Thiên Đồng"],"duong-vu-phu-tuong":["Thiên Phủ","Thiên Tướng"],"duong-vu-dong-tuong":["Thiên Đồng","Thiên Tướng"]},
+      "nham": {"luong-tu-ta-vu":"Tả Phụ","luong-tu-phu-vu":"Thiên Phủ"},
+      "role": {"LUC_NOI_CUNG":"Tự lập nội lực (Lục Nội / Ngã Cung)","LUC_NGOAI_CUNG":"Nhân duyên ngoại cảnh (Lục Ngoại / Tha Cung)"},
+      "dhOff": {"1":0,"2":-4,"3":-5,"4":-2,"5":2},
+      "palNames": ["Mệnh","Phụ Mẫu","Phúc Đức","Điền Trạch","Quan Lộc","Nô Bộc","Thiên Di","Tật Ách","Tài Bạch","Tử Tức","Phu Thê","Huynh Đệ","Thân"]
+    }
   }
 }

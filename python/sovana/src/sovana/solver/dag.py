@@ -846,6 +846,174 @@ def _evaluate_condition(
             facts=[f"liuyao:flag:{flag_str}"],
         )
 
+    if op in ("bazi_has_interaction", "bazi_luu_nien_interaction"):
+        bazi_d = chart["bazi"]
+        if op == "bazi_has_interaction":
+            inter = bazi_d.get("interactions")
+        else:
+            ln = bazi_d.get("luuNien")
+            inter = ln.get("interactions") if ln else None
+        if not inter:
+            return _UNMATCHED
+        kind = str(cond["kind"])
+        hoa = cond.get("hoaStatus")
+        res_el = cond.get("resultElementVi")
+        sub = cond.get("subtype") if op == "bazi_has_interaction" else None
+
+        def _match_inter(items: Sequence[Mapping[str, Any]], is_branch: bool) -> bool:
+            for x in items:
+                if x.get("kind") != kind:
+                    continue
+                if hoa is not None and x.get("hoaStatus") != hoa:
+                    continue
+                if res_el is not None and x.get("resultElementVi") != res_el:
+                    continue
+                if sub is not None and (not is_branch or x.get("subtype") != sub):
+                    continue
+                return True
+            return False
+
+        matched = _match_inter(inter.get("stemInteractions", ()), False) or _match_inter(
+            inter.get("branchInteractions", ()), True
+        )
+        if not matched:
+            return _UNMATCHED
+        pfx = "bazi:interaction" if op == "bazi_has_interaction" else "bazi:luu_nien"
+        parts = [kind] + [str(v) for v in (hoa, res_el, sub) if v]
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"{pfx}:{':'.join(parts)}"],
+        )
+
+    if op == "bazi_dung_than_is":
+        syn = chart["bazi"]["dungThanSynthesis"]
+        el_vi = str(cond["elementVi"])
+        role = str(cond.get("role") or "dungThan")
+        if role == "dungThan":
+            matched = syn["dungThanElementVi"] == el_vi
+        elif role == "hyThan":
+            matched = syn["hyThanElementVi"] == el_vi
+        elif role == "kyThan":
+            matched = el_vi in syn["kyThanElementsVi"]
+        else:
+            matched = syn["dungThanElementVi"] == el_vi or syn["hyThanElementVi"] == el_vi
+        if not matched:
+            return _UNMATCHED
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"bazi:dung_than:{role}:{el_vi}"],
+        )
+
+    if op == "bazi_special_pattern_is":
+        target = cond.get("pattern") or cond.get("value")
+        actual = chart["bazi"]["strengthBreakdown"]["specialPattern"]
+        if not target or actual != str(target):
+            return _UNMATCHED
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"bazi:special_pattern:{target}"],
+        )
+
+    if op == "liuyao_line_diagnostic":
+        ly = chart.get("liuyao")
+        if not ly:
+            return _UNMATCHED
+        tgt = str(cond["target"])
+        diag = str(cond["diagnostic"])
+        d_line = ly["dungThanAnalysis"].get("primaryDungThanLine")
+        lines = ly["lines"]
+        if tgt == "THE":
+            selected = [ln for ln in lines if ln.get("isThe")]
+        elif tgt == "UNG":
+            selected = [ln for ln in lines if ln.get("isUng")]
+        elif tgt == "DUNG_THAN":
+            selected = [ln for ln in lines if d_line is not None and ln.get("lineNumber") == d_line]
+        elif tgt == "MOVING":
+            selected = [ln for ln in lines if ln.get("isMoving")]
+        else:
+            selected = list(lines)
+
+        tag_by_diag = {
+            "HOA_TIEN_THAN": "Hóa Tiến",
+            "HOA_THOAI_THAN": "Hóa Thoái",
+            "HOA_HOI_DAU_SINH": "Hồi Đầu Sinh",
+            "HOA_HOI_DAU_KHAC": "Hồi Đầu Khắc",
+            "HOA_MO": "Hóa Mộ",
+            "HOA_TUYET": "Hóa Tuyệt",
+        }
+
+        def _match_diag(ln: Mapping[str, Any]) -> bool:
+            if diag == "TUAN_KHONG_CHAN":
+                return ln.get("tuanKhongKind") == "CHAN_KHONG"
+            if diag == "TUAN_KHONG_GIA":
+                return ln.get("tuanKhongKind") == "GIA_KHONG"
+            if diag == "NGUYET_PHA_BROKEN":
+                return ln.get("nguyetPhaStatus") == "NGUYET_PHA_BROKEN"
+            if diag == "NGUYET_PHA_RESCUED":
+                return ln.get("nguyetPhaStatus") == "NGUYET_PHA_RESCUED"
+            if diag == "AM_DONG":
+                return bool(ln.get("isAmDong"))
+            if diag == "NHAT_PHA":
+                return bool(ln.get("isNhatPha"))
+            if diag == "DONG_TAN":
+                return bool(ln.get("isDongTan"))
+            return tag_by_diag.get(diag, "") in ln.get("transformationTags", ())
+
+        if not any(_match_diag(ln) for ln in selected):
+            return _UNMATCHED
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"liuyao:diag:{tgt}:{diag}"],
+        )
+
+    if op == "liuyao_dung_than_status":
+        ly = chart.get("liuyao")
+        if not ly:
+            return _UNMATCHED
+        dt = ly["dungThanAnalysis"]
+        if cond.get("source") is not None and dt["dungThanSource"] != str(cond["source"]):
+            return _UNMATCHED
+        if cond.get("isLuongHien") is not None and bool(dt["isLuongHien"]) != bool(
+            cond["isLuongHien"]
+        ):
+            return _UNMATCHED
+        phuc_status = cond.get("phucStatus")
+        if phuc_status is not None:
+            phucs = ly.get("phucThan", ())
+            if dt["dungThanSource"] == "PHUC_THAN":
+                phucs = [p for p in phucs if p.get("missingRelativeVi") == dt["effectiveTargetVi"]]
+            if not any(p.get("status") == str(phuc_status) for p in phucs):
+                return _UNMATCHED
+        suf = f":{phuc_status}" if phuc_status is not None else ""
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"liuyao:dung_than:{dt['dungThanSource']}:{dt['effectiveTargetVi']}{suf}"],
+        )
+
+    if op == "liuyao_hexagram_flag":
+        ly = chart.get("liuyao")
+        if not ly:
+            return _UNMATCHED
+        flag_str = str(cond["flag"])
+        if flag_str not in ly.get("hexagramDiagnostics", {}).get("summaryTags", ()):
+            return _UNMATCHED
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"liuyao:hex_flag:{flag_str}"],
+        )
+
     if op == "derived_node":
         node_id = str(cond["nodeId"])
         parent = derived_map.get(node_id)

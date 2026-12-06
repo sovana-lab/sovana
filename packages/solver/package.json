@@ -1,10 +1,11 @@
 {
   "name": "sovana-solver",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Zero-dependency Stratified Forward-Chaining DAG Solver with Paraconsistent Conflict Tracking and Shannon-Entropy Anti-Barnum Bayesian Rectification.",
   "license": "MIT",
   "author": "nguyenthanhthe",
   "homepage": "https://vanmenh-tuvi.vercel.app",
+  "funding": "https://ko-fi.com/vanmenhtuvi",
   "bugs": {
     "url": "https://github.com/sovana-lab/sovana/issues"
   },
@@ -45,7 +46,8 @@
   },
   "files": [
     "dist",
-    "data"
+    "data",
+    "README.md"
   ],
   "scripts": {
     "build": "node scripts/copy-specs.mjs && tsc -p tsconfig.json",

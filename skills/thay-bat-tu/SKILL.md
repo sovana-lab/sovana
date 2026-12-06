@@ -23,22 +23,21 @@ Confirm:
 - If the birth hour is missing, still call `compile_bazi_chart` (noting clearly that ONLY Year, Month, and Day pillars are fixed while the Hour pillar is provisional) and offer `thay-dinh-gio`.
 
 ### 2. Call `sovana-mcp`
-1. Call `compile_bazi_chart` with `year`, `month`, `day`, `hour`, `minute`, `gender`, `location`, and `calendarMode: "VN_HISTORICAL"`.
+1. Call `compile_bazi_chart` with `year`, `month`, `day`, `hour`, `minute`, `gender`, `location`, `calendarMode: "VN_HISTORICAL"`, and optional `targetYear` when analyzing an active transit year (*Lưu Niên* & 12 *Lưu Nguyệt*).
 2. Check boundary flags in `temporal.uncertainty`:
    - If `isSolarTermBoundaryAmbiguous: true` (`minSecondsToTermBoundary`), explicitly warn that birth occurred very close to a *Tiết Khí* transition (`temporal.solarTerm.termNameVi` → `nextTermNameVi`).
    - If `isShichenBoundaryAmbiguous: true`, note that the Hour Pillar may shift across the adjacent *shichen*.
 
 ### 3. Deliver Structured Four Pillars Analysis
 Present cleanly in 5 sections:
-1. **Tứ Trụ & Tàng Can (4 Pillars & Hidden Stems)**: Table of Year / Month / Day / Hour showing Stem + Branch (`labelVi`), `stemTenGod`, `hiddenStems` (with weights), `napAmVi`, and `tuanKhongVi` — plus `baziSha256`.
-2. **Nhật Chủ & Lượng Hóa Ngũ Hành**:
-   - `dayMasterStemVi` (`dayMasterElementVi`), `dayMasterScoreBps`, `strengthClass`.
+1. **Tứ Trụ, Tàng Can & Tương Tác (4 Pillars & Interactions)**: Table of Year / Month / Day / Hour showing Stem + Branch (`labelVi`), `stemTenGod`, `hiddenStems` (with weights), `napAmVi`, `trangSinhVi`, `tuanKhongVi`, plus `interactions` (*Ngũ Hợp*, *Lục Hợp*, *Tam Hợp/Tam Hội*, *Lục Xung*, *Tam Hình*, *Lục Hại*, *Tương Phá*) and `thanSat` (*Thần Sát*) — alongside `baziSha256`.
+2. **Nhật Chủ, Cách Cục & Lượng Hóa Ngũ Hành**:
+   - `dayMasterStemVi` (`dayMasterElementVi`), `dayMasterScoreBps`, `strengthClass`, and `strengthBreakdown` (`dacLenh`, `dacDia`, `dacTro`, `effectiveStrengthClass`, `specialPatternLabelVi` for *Tòng Cách / Chuyên Vượng*).
    - 5-element distribution from `elementScoresBps` (Wood / Fire / Earth / Metal / Water) highlighting dominant and deficient elements.
-3. **Điều Hậu (Cùng Thông Bảo Giám) & Khí Hậu Bản Địa**:
-   - Report `dieuHau.primaryGodStemsVi` and `dieuHau.summaryVi`.
+3. **Tổng Hợp Dụng Thần (Phù Ức + Điều Hầu Cùng Thông Bảo Giám) & Khí Hậu**:
+   - Report `dungThanSynthesis` (`priorityMode`, `dungThanElementVi`, `hyThanElementVi`, `kyThanElementsVi`, `benhDuocSummaryVi`) alongside `phuUcDungThan` and `dieuHau.primaryGodStemsVi`.
    - Incorporate `climateAuditNote` and `koppenZone` so seasonal temperature/humidity adjustments fit the user's real Vietnamese geography rather than mechanical formulas.
-   - Distinguish **Dụng Thần / Hỷ Thần** (rebalancing elements) vs **Kỵ Thần** (excess/disruptive elements) clearly.
-4. **Thập Thần & Hành Trình Đại Vận**:
+4. **Thập Thần, Đại Vận & Lưu Niên / Lưu Nguyệt**:
    - Interpret key *Thập Thần* dynamics (Resource *Ấn*, Output *Thực/Thương*, Wealth *Tài*, Authority *Quan/Sát*, Peers *Tỷ/Kiếp*).
-   - Walk through `daiVan` (starting at `daiVanStartAgeYears`), identifying past validating cycles, the active 10-year cycle, and the upcoming pivot decade.
-5. **Ứng Dụng Thực Tế**: Career environment, working rhythm, partnership/delegation style, and risk management grounded in the active *Đại Vận* and *Điều Hậu* balance.
+   - Walk through the 10-cycle `daiVan` (starting at `daiVanStartAgeYears` / `daiVanStartDetail`), plus `luuNien` & `luuNguyet` when `targetYear` is provided.
+5. **Ứng Dụng Thực Tế**: Career environment, working rhythm, partnership/delegation style, and risk management grounded in the active *Đại Vận* and *Dụng Thần* balance.

@@ -1,6 +1,7 @@
 export * from './core.js';
 export {
   initSolverBrowser,
+  loadRectificationQuestions,
   loadSampleRules,
   loadTerminologyVi,
   preloadSolverData,

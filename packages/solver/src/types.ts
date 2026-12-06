@@ -171,6 +171,88 @@ export type ConditionAST =
       readonly flag: LiuyaoStateFlag;
     }
   | {
+      readonly op: 'bazi_has_interaction';
+      readonly kind:
+        | 'NGU_HOP'
+        | 'THIEN_CAN_XUNG'
+        | 'LUC_HOP'
+        | 'LUC_XUNG'
+        | 'TAM_HOP'
+        | 'BAN_TAM_HOP'
+        | 'TAM_HOI'
+        | 'TAM_HINH'
+        | 'LUC_HAI'
+        | 'TUONG_PHA';
+      readonly hoaStatus?: 'HOP_HOA' | 'HOP_BAN' | 'TRANH_HOP' | undefined;
+      readonly resultElementVi?: string | undefined;
+      readonly subtype?: string | undefined;
+    }
+  | {
+      readonly op: 'bazi_dung_than_is';
+      readonly elementVi: string;
+      readonly role?: 'dungThan' | 'hyThan' | 'kyThan' | 'any' | undefined;
+    }
+  | {
+      readonly op: 'bazi_special_pattern_is';
+      readonly pattern?: 'NONE' | 'TONG_TAI' | 'TONG_SAT' | 'TONG_NHI' | 'TONG_VUONG' | 'CHUYEN_VUONG' | undefined;
+      readonly value?: 'NONE' | 'TONG_TAI' | 'TONG_SAT' | 'TONG_NHI' | 'TONG_VUONG' | 'CHUYEN_VUONG' | undefined;
+    }
+  | {
+      readonly op: 'bazi_luu_nien_interaction';
+      readonly kind:
+        | 'NGU_HOP'
+        | 'THIEN_CAN_XUNG'
+        | 'LUC_HOP'
+        | 'LUC_XUNG'
+        | 'TAM_HOP'
+        | 'BAN_TAM_HOP'
+        | 'TAM_HOI'
+        | 'TAM_HINH'
+        | 'LUC_HAI'
+        | 'TUONG_PHA';
+      readonly hoaStatus?: 'HOP_HOA' | 'HOP_BAN' | 'TRANH_HOP' | undefined;
+      readonly resultElementVi?: string | undefined;
+    }
+  | {
+      readonly op: 'liuyao_line_diagnostic';
+      readonly target: 'THE' | 'UNG' | 'DUNG_THAN' | 'MOVING' | 'ANY';
+      readonly diagnostic:
+        | 'TUAN_KHONG_CHAN'
+        | 'TUAN_KHONG_GIA'
+        | 'NGUYET_PHA_BROKEN'
+        | 'NGUYET_PHA_RESCUED'
+        | 'AM_DONG'
+        | 'NHAT_PHA'
+        | 'DONG_TAN'
+        | 'HOA_TIEN_THAN'
+        | 'HOA_THOAI_THAN'
+        | 'HOA_HOI_DAU_SINH'
+        | 'HOA_HOI_DAU_KHAC'
+        | 'HOA_MO'
+        | 'HOA_TUYET';
+    }
+  | {
+      readonly op: 'liuyao_dung_than_status';
+      readonly source?: 'HEXAGRAM_LINE' | 'NHAT_NGUYET' | 'PHUC_THAN' | undefined;
+      readonly isLuongHien?: boolean | undefined;
+      readonly phucStatus?: 'HUU_DUNG' | 'VO_DUNG' | undefined;
+    }
+  | {
+      readonly op: 'liuyao_hexagram_flag';
+      readonly flag:
+        | 'QUE_LUC_HOP'
+        | 'QUE_LUC_XUNG'
+        | 'HOA_LUC_HOP'
+        | 'HOA_LUC_XUNG'
+        | 'XUNG_HOA_HOP'
+        | 'HOP_HOA_XUNG'
+        | 'PHAN_NGAM'
+        | 'PHUC_NGAM'
+        | 'DU_HON'
+        | 'QUY_HON'
+        | 'TINH_QUAI';
+    }
+  | {
       readonly op: 'derived_node';
       readonly nodeId: string;
     }

@@ -1,4 +1,4 @@
-// ponytail: compact prose & lookup tables keep sovana-solver < 25 KB gzipped without external JSON plumbing
+// ponytail: prose & label catalogs loaded from terminology_vi.json#hopBanCatalog to keep sovana-solver < 25 KB gzipped
 import { BRANCHES_VI, STEMS_VI, floorMod } from 'sovana-geo-time';
 import {
   castZiweiChart,
@@ -10,6 +10,7 @@ import {
   type ZiweiPalaceIR,
   type ZiweiSilo,
 } from 'sovana-kernel';
+import { loadTerminologyVi } from './store.js';
 import type {
   HopBanBondType,
   HopBanCrossPhiHoaFlightIR,
@@ -21,6 +22,15 @@ import type {
   HopBanReportIR,
 } from './types.js';
 
+interface HopBanCatalog {
+  ratings: readonly [number, 1 | 2 | 3 | 4 | 5, string][];
+  archetypes: Readonly<Record<HopBanPersonSummaryIR['archetypeId'], string>>;
+  bondTypes: Readonly<Record<HopBanBondType, string>>;
+  modeLabels: Readonly<Record<HopBanMode, string>>;
+  pillarMeta: Readonly<Record<string, readonly string[]>>;
+  templates: readonly string[];
+}
+
 const SIHUA: readonly SihuaTransform[] = ['Hóa Lộc', 'Hóa Quyền', 'Hóa Khoa', 'Hóa Kỵ'];
 const SAT = new Set(['Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp']);
 const CAT = new Set(['Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc', 'Thiên Khôi', 'Thiên Việt', 'Lộc Tồn']);
@@ -28,6 +38,40 @@ const DAO = new Set(['Hồng Loan', 'Thiên Hỷ', 'Đào Hoa']);
 const LH = new Set([1, 23, 34, 49, 58, 67]);
 const GEN: Readonly<Record<string, string>> = { Mộc: 'Hỏa', Hỏa: 'Thổ', Thổ: 'Kim', Kim: 'Thủy', Thủy: 'Mộc' };
 const GBY: Readonly<Record<string, string>> = { Hỏa: 'Mộc', Thổ: 'Hỏa', Kim: 'Thổ', Thủy: 'Kim', Mộc: 'Thủy' };
+
+function getCatalog(): HopBanCatalog {
+  try {
+    const raw = loadTerminologyVi().hopBanCatalog as HopBanCatalog | undefined;
+    if (raw && Array.isArray(raw.templates) && Array.isArray(raw.ratings)) return raw;
+  } catch {
+    // Fallback if browser initialized without terminologyVi
+  }
+  return {
+    ratings: [[82, 5, '5/5'], [70, 4, '4/5'], [56, 3, '3/5'], [42, 2, '2/5'], [0, 1, '1/5']],
+    archetypes: {
+      SAT_PHA_THAM: 'Sát Phá Tham',
+      TU_PHU_VU_TUONG: 'Tử Phủ Vũ Tướng',
+      CO_NGUYET_DONG_LUONG: 'Cơ Nguyệt Đồng Lương',
+      CU_NHAT: 'Cự Nhật',
+      HON_HOP: 'Hỗn Hợp',
+    },
+    bondTypes: {
+      BINH_HOA_DONG_HANH: 'BINH_HOA_DONG_HANH',
+      NGHICH_DUYEN_CAN_TU: 'NGHICH_DUYEN_CAN_TU',
+      SONG_LOC_GIAO_DUYEN: 'SONG_LOC_GIAO_DUYEN',
+      KHOA_LOC_TUONG_TRO: 'KHOA_LOC_TUONG_TRO',
+      QUYEN_LOC_BO_KHUYET: 'QUYEN_LOC_BO_KHUYET',
+    },
+    modeLabels: { HON_NHAN: 'HON_NHAN', HOP_TAC: 'HOP_TAC' },
+    pillarMeta: {},
+    templates: [],
+  };
+}
+
+const fmt = (cat: HopBanCatalog, idx: number, ...args: (string | number)[]): string => {
+  const s = cat.templates[idx] ?? `#${idx}`;
+  return args.length ? s.replace(/\{(\d+)\}/g, (_, k) => String(args[+k] ?? '')) : s;
+};
 
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.round(n)));
 const palOf = (z: ZiweiChartIR, name: string): ZiweiPalaceIR =>
@@ -54,16 +98,22 @@ function inferDungHy(b: BaziChartIR): [string, string] {
   return [o, GEN[o] ?? 'Hỏa'];
 }
 
-function archOf(z: ZiweiChartIR): Pick<HopBanPersonSummaryIR, 'archetypeId' | 'archetypeLabelVi'> {
+function archOf(z: ZiweiChartIR, cat: HopBanCatalog): Pick<HopBanPersonSummaryIR, 'archetypeId' | 'archetypeLabelVi'> {
   const s = triad(z, z.menhBranch);
-  if (s.has('Thất Sát') || s.has('Phá Quân') || s.has('Tham Lang')) return { archetypeId: 'SAT_PHA_THAM', archetypeLabelVi: 'Sát Phá Tham (Khai phá)' };
-  if (['Tử Vi', 'Thiên Phủ', 'Vũ Khúc', 'Thiên Tướng'].filter((x) => s.has(x)).length >= 2) return { archetypeId: 'TU_PHU_VU_TUONG', archetypeLabelVi: 'Tử Phủ Vũ Tướng (Quản trị)' };
-  if (['Thiên Cơ', 'Thái Âm', 'Thiên Đồng', 'Thiên Lương'].filter((x) => s.has(x)).length >= 3) return { archetypeId: 'CO_NGUYET_DONG_LUONG', archetypeLabelVi: 'Cơ Nguyệt Đồng Lương (Mưu lược)' };
-  if (s.has('Cự Môn') || s.has('Thái Dương')) return { archetypeId: 'CU_NHAT', archetypeLabelVi: 'Cự Nhật (Minh triết)' };
-  return { archetypeId: 'HON_HOP', archetypeLabelVi: 'Đa Hệ Linh Hoạt' };
+  const id: HopBanPersonSummaryIR['archetypeId'] =
+    s.has('Thất Sát') || s.has('Phá Quân') || s.has('Tham Lang')
+      ? 'SAT_PHA_THAM'
+      : ['Tử Vi', 'Thiên Phủ', 'Vũ Khúc', 'Thiên Tướng'].filter((x) => s.has(x)).length >= 2
+        ? 'TU_PHU_VU_TUONG'
+        : ['Thiên Cơ', 'Thái Âm', 'Thiên Đồng', 'Thiên Lương'].filter((x) => s.has(x)).length >= 3
+          ? 'CO_NGUYET_DONG_LUONG'
+          : s.has('Cự Môn') || s.has('Thái Dương')
+            ? 'CU_NHAT'
+            : 'HON_HOP';
+  return { archetypeId: id, archetypeLabelVi: cat.archetypes[id] ?? id };
 }
 
-function summarize(c: ChartIR, z: ZiweiChartIR, label: string, yr: number): HopBanPersonSummaryIR {
+function summarize(c: ChartIR, z: ZiweiChartIR, label: string, yr: number, cat: HopBanCatalog): HopBanPersonSummaryIR {
   const age = yr - c.temporal.lunarActive.lunarYear + 1;
   const dx = z.palaces.find((p) => age >= p.daiHanStartAge && age <= p.daiHanEndAge) ?? z.palaces[z.menhBranch]!;
   const [dungThanElementVi, hyThanElementVi] = inferDungHy(c.bazi);
@@ -73,7 +123,7 @@ function summarize(c: ChartIR, z: ZiweiChartIR, label: string, yr: number): HopB
     lunarYearCanChiVi: c.temporal.pillars.lunarYearPillar.labelVi,
     cucNameVi: z.cucNameVi,
     napAmVi: z.banMenhNapAmVi,
-    ...archOf(z),
+    ...archOf(z, cat),
     menhBranchVi: z.palaces[z.menhBranch]!.branchVi,
     menhMajorStars: majors(z.palaces[z.menhBranch]!),
     phuTheMajorStars: majors(palOf(z, 'Phu Thê')),
@@ -84,12 +134,20 @@ function summarize(c: ChartIR, z: ZiweiChartIR, label: string, yr: number): HopB
     dayMasterElementVi: c.bazi.dayMasterElementVi,
     dungThanElementVi,
     hyThanElementVi,
-    activeDaiHanRange: age < z.cucNumber ? `Đồng hạn (${Math.max(1, age)}t)` : `${dx.daiHanStartAge}–${dx.daiHanEndAge}t`,
+    activeDaiHanRange: age < z.cucNumber ? fmt(cat, 2, Math.max(1, age)) : `${dx.daiHanStartAge}–${dx.daiHanEndAge}t`,
     activeDaiHanPalaceName: dx.palaceName,
   };
 }
 
-function buildFlights(cA: ChartIR, zA: ZiweiChartIR, lA: string, cB: ChartIR, zB: ZiweiChartIR, lB: string): HopBanCrossPhiHoaFlightIR[] {
+function buildFlights(
+  cA: ChartIR,
+  zA: ZiweiChartIR,
+  lA: string,
+  cB: ChartIR,
+  zB: ZiweiChartIR,
+  lB: string,
+  cat: HopBanCatalog,
+): HopBanCrossPhiHoaFlightIR[] {
   const out: HopBanCrossPhiHoaFlightIR[] = [];
   const keyAll = new Set(['Mệnh', 'Phu Thê', 'Phúc Đức', 'Quan Lộc', 'Tài Bạch', 'Điền Trạch']);
   const emit = (dir: 'A_TO_B' | 'B_TO_A', from: string, to: string, stem: number, dst: ZiweiChartIR) => {
@@ -102,13 +160,13 @@ function buildFlights(cA: ChartIR, zA: ZiweiChartIR, lA: string, cB: ChartIR, zB
       const opp = dst.palaces[(h.branchIndex + 6) % 12]!.palaceName;
       const isKey = keyAll.has(h.palaceName);
       let impact: 'CAT' | 'TRUNG' | 'CANH_BAO' = 'TRUNG';
-      let noteVi = `${from} (${stemVi}) phi ${tr} (${star}) → ${h.palaceName} của ${to}.`;
+      let noteVi = fmt(cat, 3, from, stemVi, tr, star, h.palaceName, to);
       if ((tr === 'Hóa Lộc' || tr === 'Hóa Khoa') && isKey) {
         impact = 'CAT';
-        noteVi = `${from} phi ${tr} (${star}) nhập ${h.palaceName} của ${to}: tăng phúc duyên, trợ lực rõ.`;
+        noteVi = fmt(cat, 4, from, tr, star, h.palaceName, to);
       } else if (tr === 'Hóa Kỵ' && (['Mệnh', 'Phu Thê', 'Quan Lộc', 'Tài Bạch'].includes(h.palaceName) || opp === 'Mệnh' || opp === 'Phu Thê')) {
         impact = 'CANH_BAO';
-        noteVi = `${from} phi Hóa Kỵ (${star}) vào ${h.palaceName} (xung ${opp}) của ${to}: dễ kỳ vọng cao hoặc hiểu lầm.`;
+        noteVi = fmt(cat, 5, from, star, h.palaceName, opp, to);
       }
       out.push({
         direction: dir,
@@ -149,14 +207,6 @@ function strongEls(b: BaziChartIR): Set<string> {
   return s;
 }
 
-const RATINGS: readonly [number, 1 | 2 | 3 | 4 | 5, string][] = [
-  [82, 5, 'Thiên Tác Tương Thành'],
-  [70, 4, 'Tương Đắc Bền Vững'],
-  [56, 3, 'Hòa Hợp Có Điều Kiện'],
-  [42, 2, 'Khác Biệt Cần Thấu Hiểu'],
-  [0, 1, 'Thử Thách Cần Thận Trọng'],
-];
-
 function evalMode(
   mode: HopBanMode,
   cA: ChartIR,
@@ -167,49 +217,56 @@ function evalMode(
   sB: HopBanPersonSummaryIR,
   flights: readonly HopBanCrossPhiHoaFlightIR[],
   yr: number,
+  cat: HopBanCatalog,
 ): HopBanModeEvaluationIR {
   const mar = mode === 'HON_NHAN';
   const tA = triad(zA, zA.menhBranch);
   const tB = triad(zB, zB.menhBranch);
   const [aA, aB] = [sA.archetypeId, sB.archetypeId];
-  const mk = (id: HopBanPillarScoreIR['id'], titleVi: string, score: number, maxScore: number, v: [string, string, string], th: [number, number], h: string[], c: string[]): HopBanPillarScoreIR => ({
-    id,
-    titleVi,
-    score,
-    maxScore,
-    verdictVi: score >= th[0] ? v[0] : score >= th[1] ? v[1] : v[2],
-    highlightsVi: h,
-    cautionsVi: c,
-  });
+  const t = (idx: number, ...args: (string | number)[]) => fmt(cat, idx, ...args);
+  const mk = (
+    id: HopBanPillarScoreIR['id'],
+    metaKey: string,
+    score: number,
+    maxScore: number,
+    th: [number, number],
+    h: string[],
+    c: string[],
+    fixedTitle?: string,
+    fixedVerdict?: string,
+  ): HopBanPillarScoreIR => {
+    const m = cat.pillarMeta[metaKey] ?? [id, id, id, id];
+    const titleVi = fixedTitle ?? m[0] ?? id;
+    const verdictVi = fixedVerdict ?? (score >= th[0] ? (m[1] ?? '') : score >= th[1] ? (m[2] ?? '') : (m[3] ?? ''));
+    return { id, titleVi, score, maxScore, verdictVi, highlightsVi: h, cautionsVi: c };
+  };
 
-  // 1. Cốt cách Mệnh – Phúc
   let p1 = 15;
   const p1H: string[] = [];
   const p1C: string[] = [];
   if (aA === aB) {
     if (aA === 'SAT_PHA_THAM') {
       p1 = mar ? 11 : 15;
-      (mar ? p1C : p1H).push(mar ? 'Cùng hệ Sát Phá Tham cá tính mạnh, cần nhường nhịn khi bất đồng.' : 'Cùng hệ Sát Phá Tham quyết đoán, cần phân rõ người chốt cuối.');
+      (mar ? p1C : p1H).push(t(mar ? 6 : 7));
     } else {
       p1 = 17;
-      p1H.push(`Đồng điệu cốt cách ${sA.archetypeLabelVi.split(' (')[0]}, chung hệ giá trị.`);
+      p1H.push(t(8, sA.archetypeLabelVi.split(' (')[0]!));
     }
   } else if ((aA === 'TU_PHU_VU_TUONG' && aB === 'CO_NGUYET_DONG_LUONG') || (aB === 'TU_PHU_VU_TUONG' && aA === 'CO_NGUYET_DONG_LUONG')) {
     p1 = 18;
-    p1H.push('Quân Thần – Mưu Lược bổ trợ lý tưởng: tổ chức vững và kế hoạch chu toàn.');
+    p1H.push(t(9));
   } else if (aA === 'SAT_PHA_THAM' || aB === 'SAT_PHA_THAM') {
     p1 = 16;
-    p1H.push('Thế Động – Tĩnh bù trừ: người tiên phong khai phá, người giữ hậu phương.');
+    p1H.push(t(10));
   } else {
-    p1H.push(`Cốt cách ${sA.label} và ${sB.label} hài hòa, dễ bổ sung góc nhìn.`);
+    p1H.push(t(11, sA.label, sB.label));
   }
   const ph = (z: ZiweiChartIR) => cnt(palOf(z, 'Phúc Đức'), SAT) + (hasSh(palOf(z, 'Phúc Đức'), 'Hóa Kỵ') ? 1 : 0);
   const [plA, plB] = [ph(zA), ph(zB)];
-  if (plA <= 1 && plB <= 1) { p1 += 2; p1H.push('Phúc Đức đôi bên bình ổn, giàu bao dung.'); }
-  else if (plA >= 2 && plB >= 2) { p1 -= 2; p1C.push('Phúc Đức đôi bên có áp lực nội tâm, cần khoảng nghỉ tinh thần.'); }
+  if (plA <= 1 && plB <= 1) { p1 += 2; p1H.push(t(12)); }
+  else if (plA >= 2 && plB >= 2) { p1 -= 2; p1C.push(t(13)); }
   p1 = clamp(p1, 4, 20);
 
-  // 2. Cung chuyên trách
   let p2 = 14;
   const p2H: string[] = [];
   const p2C: string[] = [];
@@ -220,34 +277,33 @@ function evalMode(
     const baM = sB.phuTheMajorStars.some((s) => mA.has(s));
     const abT = sA.phuTheMajorStars.some((s) => tB.has(s));
     const baT = sB.phuTheMajorStars.some((s) => tA.has(s));
-    if (abM && baM) { p2 += 9; p2H.push('Thiên Tác Chi Hợp hai chiều: Phu Thê ứng thẳng Mệnh đối phương.'); }
-    else if (abM || baM) { p2 += 6; p2H.push('Phu Thê ứng trực tiếp Chính tinh Mệnh đối phương.'); }
-    else if (abT && baT) { p2 += 5; p2H.push('Phu Thê hai bên giao hội Tam Phương Mệnh của nhau.'); }
-    else if (abT || baT) { p2 += 2; p2H.push('Phu Thê có mạch liên thông Tam Hợp Mệnh đối phương.'); }
+    if (abM && baM) { p2 += 9; p2H.push(t(14)); }
+    else if (abM || baM) { p2 += 6; p2H.push(t(15)); }
+    else if (abT && baT) { p2 += 5; p2H.push(t(16)); }
+    else if (abT || baT) { p2 += 2; p2H.push(t(17)); }
     for (const [c, z, lb] of [[cA, zA, sA.label], [cB, zB, sB.label]] as const) {
       const tg = c.gender === 'female' ? 'Thái Dương' : 'Thái Âm';
       const st = allSt(hostOf(z, tg)).find((x) => x.name === tg);
-      if (st && (st.brightness === 'Miếu' || st.brightness === 'Vượng')) { p2 += 1; p2H.push(`${tg} (${lb}) ${st.brightness}, trợ hòa khí.`); }
-      else if (st?.sihuaTransform === 'Hóa Kỵ' && st.brightness === 'Hãm') { p2 -= 2; p2C.push(`${tg} (${lb}) hãm gặp Kỵ: cần khéo dung hòa gia đạo.`); }
+      if (st && (st.brightness === 'Miếu' || st.brightness === 'Vượng')) { p2 += 1; p2H.push(t(18, tg, lb, st.brightness)); }
+      else if (st?.sihuaTransform === 'Hóa Kỵ' && st.brightness === 'Hãm') { p2 -= 2; p2C.push(t(19, tg, lb)); }
       const pt = palOf(z, 'Phu Thê');
-      if (hasSh(pt, 'Hóa Kỵ') || cnt(pt, SAT) >= 2) { p2 -= 2; p2C.push(`Phu Thê ${lb} hội sát/Kỵ: nên thống nhất nguyên tắc rõ ràng.`); }
+      if (hasSh(pt, 'Hóa Kỵ') || cnt(pt, SAT) >= 2) { p2 -= 2; p2C.push(t(20, lb)); }
     }
   } else {
     const ab = [...sA.quanLocMajorStars, ...sA.taiBachMajorStars].some((s) => tB.has(s));
     const ba = [...sB.quanLocMajorStars, ...sB.taiBachMajorStars].some((s) => tA.has(s));
-    if (ab && ba) { p2 += 7; p2H.push('Trục Quan – Tài ăn khớp hai chiều Tam Hợp Mệnh, thuận phân vai.'); }
-    else if (ab || ba) { p2 += 4; p2H.push('Quan – Tài giao thoa chuyên môn rõ với bản mệnh cộng sự.'); }
+    if (ab && ba) { p2 += 7; p2H.push(t(21)); }
+    else if (ab || ba) { p2 += 4; p2H.push(t(22)); }
     for (const [z, lb] of [[zA, sA.label], [zB, sB.label]] as const) {
       const nb = palOf(z, 'Nô Bộc');
       const hd = palOf(z, 'Huynh Đệ');
       const ky = hasSh(nb, 'Hóa Kỵ') || hasSh(hd, 'Hóa Kỵ');
-      if (cnt(nb, CAT) + cnt(hd, CAT) >= 2 && !ky) { p2 += 2; p2H.push(`Huynh – Nô ${lb} hội cát tinh, chủ chữ tín.`); }
-      if (ky || (majors(nb).includes('Cự Môn') && cnt(nb, SAT) >= 1)) { p2 -= 2; p2C.push(`Cung cộng tác ${lb} dễ khẩu thiệt; cần hợp đồng minh bạch.`); }
+      if (cnt(nb, CAT) + cnt(hd, CAT) >= 2 && !ky) { p2 += 2; p2H.push(t(23, lb)); }
+      if (ky || (majors(nb).includes('Cự Môn') && cnt(nb, SAT) >= 1)) { p2 -= 2; p2C.push(t(24, lb)); }
     }
   }
   p2 = clamp(p2, 5, 25);
 
-  // 3. Phi Hóa chéo
   let p3 = 15;
   const p3H: string[] = [];
   const p3C: string[] = [];
@@ -271,96 +327,86 @@ function evalMode(
   p3 = clamp(p3, 4, 25);
 
   let bondType: HopBanBondType = 'BINH_HOA_DONG_HANH';
-  let bondTypeLabelVi = 'Bình Hòa Đồng Hành';
-  if (kyAB && kyBA && lkAB + lkBA === 0) { bondType = 'NGHICH_DUYEN_CAN_TU'; bondTypeLabelVi = 'Duyên Nợ Thử Thách'; }
-  else if (lkAB >= 1 && lkBA >= 1) { bondType = 'SONG_LOC_GIAO_DUYEN'; bondTypeLabelVi = 'Song Lộc Khoa Tương Sinh'; }
-  else if (lkAB + lkBA >= 2) { bondType = 'KHOA_LOC_TUONG_TRO'; bondTypeLabelVi = 'Khoa Lộc Tương Trợ'; }
-  else if (qn >= 1 && lkAB + lkBA >= 1) { bondType = 'QUYEN_LOC_BO_KHUYET'; bondTypeLabelVi = 'Quyền Lộc Phối Hợp'; }
+  if (kyAB && kyBA && lkAB + lkBA === 0) bondType = 'NGHICH_DUYEN_CAN_TU';
+  else if (lkAB >= 1 && lkBA >= 1) bondType = 'SONG_LOC_GIAO_DUYEN';
+  else if (lkAB + lkBA >= 2) bondType = 'KHOA_LOC_TUONG_TRO';
+  else if (qn >= 1 && lkAB + lkBA >= 1) bondType = 'QUYEN_LOC_BO_KHUYET';
+  const bondTypeLabelVi = cat.bondTypes[bondType] ?? bondType;
 
-  // 4. Bát Tự bổ khuyết
   let p4 = 8;
   const p4H: string[] = [];
   const p4C: string[] = [];
   const [elA, elB] = [cA.bazi.dayMasterElementVi, cB.bazi.dayMasterElementVi];
   if (Math.abs(cA.bazi.dayMasterStemIndex - cB.bazi.dayMasterStemIndex) === 5) {
-    p4 += 4; p4H.push(`Nhật Chủ ${sA.dayMasterVi} – ${sB.dayMasterVi} Ngũ Hợp, tâm đầu ý hợp.`);
+    p4 += 4; p4H.push(t(25, sA.dayMasterVi, sB.dayMasterVi));
   } else if (GEN[elA] === elB || GEN[elB] === elA) {
-    p4 += 2; p4H.push(`Nhật Chủ ${elA} – ${elB} tương sinh, dễ tiếp sức.`);
+    p4 += 2; p4H.push(t(26, elA, elB));
   }
   const [dA, dB] = [cA.bazi.dayPillar.pillar.branchIndex, cB.bazi.dayPillar.pillar.branchIndex];
   const diff = floorMod(dA - dB, 12);
   if (LH.has(Math.min(dA, dB) * 10 + Math.max(dA, dB)) || diff === 4 || diff === 8) {
-    p4 += 2; p4H.push(`Trụ Ngày ${BRANCHES_VI[dA]} – ${BRANCHES_VI[dB]} tương hợp.`);
+    p4 += 2; p4H.push(t(27, BRANCHES_VI[dA]!, BRANCHES_VI[dB]!));
   } else if (diff === 6) {
-    p4 -= 2; p4C.push(`Trụ Ngày ${BRANCHES_VI[dA]} – ${BRANCHES_VI[dB]} lục xung: khác nhịp sinh hoạt.`);
+    p4 -= 2; p4C.push(t(28, BRANCHES_VI[dA]!, BRANCHES_VI[dB]!));
   }
   const [stA, stB] = [strongEls(cA.bazi), strongEls(cB.bazi)];
   const abH = stA.has(sB.dungThanElementVi) || stA.has(sB.hyThanElementVi);
   const baH = stB.has(sA.dungThanElementVi) || stB.has(sA.hyThanElementVi);
-  if (abH && baH) { p4 += 3; p4H.push(`Bổ khuyết hai chiều Dụng/Hỷ Thần (${sA.dungThanElementVi} & ${sB.dungThanElementVi}).`); }
-  else if (abH || baH) { p4 += 2; p4H.push(`Khí vượng ${abH ? sA.label : sB.label} trợ Dụng Thần ${abH ? sB.dungThanElementVi : sA.dungThanElementVi}.`); }
+  if (abH && baH) { p4 += 3; p4H.push(t(29, sA.dungThanElementVi, sB.dungThanElementVi)); }
+  else if (abH || baH) { p4 += 2; p4H.push(t(30, abH ? sA.label : sB.label, abH ? sB.dungThanElementVi : sA.dungThanElementVi)); }
   p4 = clamp(p4, 3, 15);
 
-  // 5. Đồng pha Đại Hạn & Lưu Niên
   let p5 = 11;
   const p5H: string[] = [];
   const p5C: string[] = [];
   const [gA, gB] = [dxGrade(zA, cA.temporal.lunarActive.lunarYear, yr), dxGrade(zB, cB.temporal.lunarActive.lunarYear, yr)];
-  if (gA === 2 && gB === 2) { p5 = 14; p5H.push(`Năm ${yr} cả hai hành Đại Hạn thuận lợi, đẹp cho cam kết lớn.`); }
-  else if (gA === 0 && gB === 0) { p5 = 7; p5C.push(`Năm ${yr} Đại Hạn đôi bên có thử thách, ưu tiên củng cố nền tảng.`); }
-  else if (gA === 2 || gB === 2) { p5 = 12; p5H.push(`${gA === 2 ? sA.label : sB.label} ở Đại Hạn vượng, hợp làm điểm tựa.`); }
-  else { p5H.push('Đại Hạn đôi bên bình ổn, thuận vun đắp từng bước.'); }
+  if (gA === 2 && gB === 2) { p5 = 14; p5H.push(t(31, yr)); }
+  else if (gA === 0 && gB === 0) { p5 = 7; p5C.push(t(32, yr)); }
+  else if (gA === 2 || gB === 2) { p5 = 12; p5H.push(t(33, gA === 2 ? sA.label : sB.label)); }
+  else { p5H.push(t(34)); }
   const tyB = floorMod(yr - 4, 12);
   const [lnA, lnB] = [zA.palaces[tyB]!.palaceName, zB.palaces[tyB]!.palaceName];
   if (mar && (lnA === 'Phu Thê' || lnB === 'Phu Thê' || cnt(zA.palaces[tyB]!, DAO) > 0)) {
-    p5 = clamp(p5 + 1, 4, 15); p5H.push(`Lưu Niên ${yr} kích hoạt tín hiệu nhân duyên / hỷ tín.`);
+    p5 = clamp(p5 + 1, 4, 15); p5H.push(t(35, yr));
   } else if (!mar && ['Quan Lộc', 'Tài Bạch'].some((n) => lnA === n || lnB === n)) {
-    p5 = clamp(p5 + 1, 4, 15); p5H.push(`Lưu Niên ${yr} vào trục Quan – Tài, thuận mở dự án.`);
+    p5 = clamp(p5 + 1, 4, 15); p5H.push(t(36, yr));
   }
 
+  const p5Title = (cat.pillarMeta.dong_pha_dai_han_luu_nien?.[0] ?? '{0}').replace('{0}', String(yr));
   const pillars: HopBanPillarScoreIR[] = [
-    mk('cot_cach_menh_phuc', 'Cốt Cách Mệnh – Phúc Đức', p1, 20, ['Đồng điệu cao', 'Hài hòa', 'Cần nhường nhịn'], [16, 13], p1H, p1C),
-    mk('doi_chieu_cung_chuyen_trach', mar ? 'Phu Thê ↔ Mệnh & Nhật Nguyệt' : 'Trục Quan – Tài – Cộng Sự', p2, 25, ['Ứng hợp sâu', 'Thuận lợi', 'Cần quy ước rõ'], [20, 15], p2H, p2C),
-    mk('phi_hoa_tuong_tac_cheo', 'Phi Hóa Tương Tác Chéo', p3, 25, [bondTypeLabelVi, bondTypeLabelVi, bondTypeLabelVi], [20, 15], p3H, p3C),
-    mk('bo_khuyet_bat_tu_ngu_hanh', 'Bổ Khuyết Bát Tự & Dụng Thần', p4, 15, ['Tương trợ mạnh', 'Cân bằng', 'Cần dung hòa'], [12, 9], p4H, p4C),
-    mk('dong_pha_dai_han_luu_nien', `Đồng Pha Đại Hạn (${yr})`, p5, 15, ['Thuận thời điểm', 'Ổn định', 'Củng cố nội lực'], [13, 10], p5H, p5C),
+    mk('cot_cach_menh_phuc', 'cot_cach_menh_phuc', p1, 20, [16, 13], p1H, p1C),
+    mk('doi_chieu_cung_chuyen_trach', mar ? 'doi_chieu_cung_chuyen_trach_hon_nhan' : 'doi_chieu_cung_chuyen_trach_hop_tac', p2, 25, [20, 15], p2H, p2C),
+    mk('phi_hoa_tuong_tac_cheo', 'phi_hoa_tuong_tac_cheo', p3, 25, [20, 15], p3H, p3C, undefined, bondTypeLabelVi),
+    mk('bo_khuyet_bat_tu_ngu_hanh', 'bo_khuyet_bat_tu_ngu_hanh', p4, 15, [12, 9], p4H, p4C),
+    mk('dong_pha_dai_han_luu_nien', 'dong_pha_dai_han_luu_nien', p5, 15, [13, 10], p5H, p5C, p5Title),
   ];
 
   const totalScore = clamp(p1 + p2 + p3 + p4 + p5, 15, 99);
-  const [, starRating, ratingLabelVi] = RATINGS.find(([min]) => totalScore >= min) ?? RATINGS[4]!;
+  const [, starRating, ratingLabelVi] = cat.ratings.find(([min]) => totalScore >= min) ?? cat.ratings[cat.ratings.length - 1]!;
   const strengthsVi = pillars.flatMap((p) => p.highlightsVi).slice(0, 5);
   const frictionPointsVi = pillars.flatMap((p) => p.cautionsVi).slice(0, 4);
 
   return {
     mode,
-    modeLabelVi: mar ? 'Hợp Hôn & Tình Duyên Gia Đạo' : 'Hợp Tác Kinh Doanh & Đồng Sự',
+    modeLabelVi: cat.modeLabels[mode] ?? mode,
     totalScore,
     starRating,
     ratingLabelVi,
     bondType,
     bondTypeLabelVi,
-    headlineVi: `${mar ? 'Mối duyên' : 'Sự hợp tác'} giữa ${sA.label} & ${sB.label} đạt ${totalScore}/100 (${ratingLabelVi}), nổi bật thế "${bondTypeLabelVi}".`,
+    headlineVi: t(37, t(mar ? 38 : 39), sA.label, sB.label, totalScore, ratingLabelVi, bondTypeLabelVi),
     pillars,
     strengthsVi,
     frictionPointsVi,
     actionableAdviceVi: mar
-      ? [
-          'Lấy Phúc Đức và sự tôn trọng nhịp riêng làm gốc khi trao đổi việc lớn.',
-          kyAB || kyBA ? 'Có mạch Hóa Kỵ bay chéo: tránh suy diễn, nói thẳng nhu cầu cụ thể.' : 'Phát huy mạch cát hóa để lập kế hoạch tích sản Điền – Tài 3–5 năm.',
-          `Phân vai theo cốt cách: ${sA.label} (${sA.archetypeLabelVi.split(' (')[0]}) & ${sB.label} (${sB.archetypeLabelVi.split(' (')[0]}).`,
-        ]
-      : [
-          'Phân vai theo tinh bàn: hệ Khai phá mở thị trường, hệ Quản trị nắm dòng tiền.',
-          frictionPointsVi.length > 0 ? 'Lập thỏa thuận cổ đông bằng văn bản để khóa rủi ro Nô Bộc / Hóa Kỵ.' : 'Thiết lập báo cáo tài chính minh bạch định kỳ theo trục Quan – Tài.',
-          `Căn cứ nhịp Đại Hạn ${yr} để giải ngân vừa sức, ưu tiên dòng tiền thực.`,
-        ],
-    bestTimingHintVi: mar
-      ? `Giai đoạn ${yr}–${yr + 2}, năm Lưu Niên ghé Phu Thê/Phúc Đức hoặc hội Đào Hồng – Hóa Lộc rất thuận việc lớn.`
-      : `Giai đoạn ${yr}–${yr + 2}, ưu tiên ký kết vào tháng Nguyệt Hạn ghé Quan/Tài hội Lưu Lộc – Lưu Khoa.`,
+      ? [t(40), t(kyAB || kyBA ? 41 : 42), t(43, sA.label, sA.archetypeLabelVi.split(' (')[0]!, sB.label, sB.archetypeLabelVi.split(' (')[0]!)]
+      : [t(44), t(frictionPointsVi.length > 0 ? 45 : 46), t(47, yr)],
+    bestTimingHintVi: t(mar ? 48 : 49, yr, yr + 2),
   };
 }
 
 export function evaluateHopBan(chartA: ChartIR, chartB: ChartIR, options?: HopBanOptions): HopBanReportIR {
+  const cat = getCatalog();
   const silo: ZiweiSilo = options?.silo ?? 'nam-phai';
   const pickZw = (c: ChartIR): ZiweiChartIR =>
     silo === 'nam-phai'
@@ -372,11 +418,11 @@ export function evaluateHopBan(chartA: ChartIR, chartB: ChartIR, options?: HopBa
   const zA = pickZw(chartA);
   const zB = pickZw(chartB);
   const targetYear = options?.targetYear ?? zA.luuNien?.targetYear ?? zB.luuNien?.targetYear ?? new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
-  const labelA = options?.labelA?.trim() || 'Người thứ nhất (A)';
-  const labelB = options?.labelB?.trim() || 'Người thứ hai (B)';
-  const personA = summarize(chartA, zA, labelA, targetYear);
-  const personB = summarize(chartB, zB, labelB, targetYear);
-  const crossPhiHoaFlights = buildFlights(chartA, zA, labelA, chartB, zB, labelB);
+  const labelA = options?.labelA?.trim() || fmt(cat, 0);
+  const labelB = options?.labelB?.trim() || fmt(cat, 1);
+  const personA = summarize(chartA, zA, labelA, targetYear, cat);
+  const personB = summarize(chartB, zB, labelB, targetYear, cat);
+  const crossPhiHoaFlights = buildFlights(chartA, zA, labelA, chartB, zB, labelB, cat);
   return {
     schemaVersion: '1.0.0',
     silo,
@@ -384,7 +430,7 @@ export function evaluateHopBan(chartA: ChartIR, chartB: ChartIR, options?: HopBa
     personA,
     personB,
     crossPhiHoaFlights,
-    honNhan: evalMode('HON_NHAN', chartA, zA, personA, chartB, zB, personB, crossPhiHoaFlights, targetYear),
-    hopTac: evalMode('HOP_TAC', chartA, zA, personA, chartB, zB, personB, crossPhiHoaFlights, targetYear),
+    honNhan: evalMode('HON_NHAN', chartA, zA, personA, chartB, zB, personB, crossPhiHoaFlights, targetYear, cat),
+    hopTac: evalMode('HOP_TAC', chartA, zA, personA, chartB, zB, personB, crossPhiHoaFlights, targetYear, cat),
   };
 }

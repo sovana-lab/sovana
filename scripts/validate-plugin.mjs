@@ -59,6 +59,13 @@ for (const p of pkgFiles) {
   assert(pkg.version === expectedVersion, `Version mismatch in ${p}: ${pkg.version} !== ${expectedVersion}`);
   assert(pkg.publishConfig?.access === 'public', `Missing publishConfig.access="public" in ${p}`);
   assert(pkg.license === 'MIT', `Expected MIT license in ${p}`);
+  assert(pkg.funding === 'https://ko-fi.com/vanmenhtuvi', `Missing Ko-fi funding URL in ${p}`);
+  assert(Array.isArray(pkg.files) && pkg.files.includes('README.md'), `Missing "README.md" in files of ${p}`);
+  const pkgReadmeRel = p.replace(/package\.json$/, 'README.md');
+  assert(existsSync(join(ROOT, pkgReadmeRel)), `Missing package README: ${pkgReadmeRel}`);
+  if (p === 'packages/mcp/package.json') {
+    assert(pkg.mcpName === 'io.github.sovana-lab/sovana', `Missing mcpName in ${p}`);
+  }
 }
 
 const pyProject = readFileSync(join(ROOT, 'python/sovana/pyproject.toml'), 'utf8');
@@ -71,6 +78,38 @@ assert(
   pyInit.includes(`__version__ = "${expectedVersion}"`),
   `Python __init__.py __version__ does not match ${expectedVersion}`,
 );
+
+// Official MCP Registry & directory manifests (server.json, smithery.yaml, glama.json, Dockerfile)
+const serverJson = readJson('server.json');
+if (serverJson) {
+  assert(
+    serverJson.$schema === 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
+    'server.json must use 2025-12-11 schema',
+  );
+  assert(serverJson.name === 'io.github.sovana-lab/sovana', 'server.json name must be io.github.sovana-lab/sovana');
+  assert(
+    typeof serverJson.description === 'string' && serverJson.description.length > 0 && serverJson.description.length <= 100,
+    'server.json description must be <= 100 characters',
+  );
+  assert(serverJson.version === expectedVersion, `server.json version ${serverJson.version} !== ${expectedVersion}`);
+  assert(
+    Array.isArray(serverJson.packages) &&
+      serverJson.packages.length === 1 &&
+      serverJson.packages[0]?.registryType === 'npm' &&
+      serverJson.packages[0]?.identifier === 'sovana-mcp' &&
+      serverJson.packages[0]?.version === expectedVersion,
+    'server.json packages[0] must reference npm sovana-mcp matching version',
+  );
+}
+assert(existsSync(join(ROOT, 'smithery.yaml')), 'Missing smithery.yaml');
+const glamaJson = readJson('glama.json');
+assert(
+  glamaJson?.$schema === 'https://glama.ai/mcp/schemas/server.json' &&
+    Array.isArray(glamaJson?.maintainers) &&
+    glamaJson.maintainers.includes('nguyenthanhthe'),
+  'glama.json invalid',
+);
+assert(existsSync(join(ROOT, 'Dockerfile')), 'Missing Dockerfile');
 
 // 2. Cross-harness manifests
 const antigravity = readJson('plugin.json');
@@ -135,6 +174,15 @@ if (existsSync(mcpDist)) {
   );
   validToolNames = new Set(mcpMod.SOVANA_MCP_TOOLS.map((t) => t.name));
   assert(validToolNames.size === 6, `Expected 6 MCP tools, got ${validToolNames.size}`);
+  for (const tool of mcpMod.SOVANA_MCP_TOOLS) {
+    assert(
+      tool.annotations?.readOnlyHint === true &&
+        tool.annotations?.destructiveHint === false &&
+        tool.annotations?.idempotentHint === true &&
+        tool.annotations?.openWorldHint === false,
+      `Missing or invalid MCP annotations on tool ${tool.name}`,
+    );
+  }
 }
 
 // 4. Validate skills, commands, agents, and rules

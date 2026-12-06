@@ -15,26 +15,44 @@ import {
   analyzeZiweiMultiLayerSihua,
   castDivinationAtInstant,
   compileChartIR,
+  detectDinhTapCuc,
   detectStructuredPatterns,
   type Gender,
   type GengSihuaVariant,
+  type LiuyaoFocusRelative,
   type LiuyaoLineValue,
   type NhamSihuaVariant,
   type ZiweiSilo,
 } from 'sovana-kernel';
 import { evaluateHopBan } from 'sovana-solver';
 
+export interface McpToolAnnotations {
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+  openWorldHint: boolean;
+}
+
 export interface McpToolDefinition {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  annotations: McpToolAnnotations;
 }
+
+const READ_ONLY_TOOL_ANNOTATIONS: McpToolAnnotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
 
 export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'resolve_vietnam_location',
     description:
       'Resolve any Vietnamese province, district, historical alias (e.g. Sài Gòn, Gia Định, Hà Tây), or WGS-84 coordinate with bidirectional 63 legacy <-> 34 post-2025 province mapping (Nghị quyết 202/2025/QH15), Köppen climate zone, and historical timezone zone.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -52,6 +70,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
     name: 'convert_vietnam_calendar',
     description:
       'Deterministic NASA JPL DE440s (1900-2100) solar <-> lunar calendar conversion, Meeus True Solar Time, 24 Solar Terms, historical Vietnam timezones (1960-1975 South UTC+8 vs North UTC+7), and Vietnam UTC+7 (121-CP) vs Beijing UTC+8 divergence check.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -91,7 +110,8 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'compile_ziwei_chart',
     description:
-      'Compile a deterministic 12-palace Zi Wei Dou Shu (Tử Vi Đẩu Số) chart across Vietnamese Nam Phái (109 stars), Toàn Thư, and Bắc Phái Phi Tinh Tứ Hóa schools, including Vô Chính Diệu, Tam Không, Tứ Linh, multi-layer Tứ Hóa, Phi Cung 12x12 matrix, structured classical patterns, Đại Hạn, Lưu Niên, and RFC 8785 SHA-256 verification digest.',
+      'Compile a deterministic 12-palace Zi Wei Dou Shu (Tử Vi Đẩu Số) chart across Vietnamese Nam Phái (105 natal + 9 Lưu Niên stars), Toàn Thư (104 natal stars), and Bắc Phái Phi Tinh Tứ Hóa schools, including Vô Chính Diệu, Tam Không, Tứ Linh, multi-layer Tứ Hóa, Phi Cung 12x12 matrix, structured classical patterns, Đại Hạn, Lưu Niên, and RFC 8785 SHA-256 verification digest.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -111,6 +131,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         targetYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Optional transit year for Lưu Niên & Nguyệt Hạn.' },
         includePatterns: { type: 'boolean', description: 'Include structured classical patterns (default true).' },
         includeMultiLayerSihua: { type: 'boolean', description: 'Include multi-layer Tứ Hóa & Phi Cung analysis (default true for bac-phai-phi-tinh/all, else false).' },
+        includeDinhTapCuc: { type: 'boolean', description: 'Include 8 classical Định Tạp Cục Đại Hạn / Lưu Niên diagnostics (default true for bac-phai-phi-tinh/all, else false).' },
         gengVariant: {
           type: 'string',
           enum: ['default', 'duong-vu-am-dong', 'duong-vu-dong-am', 'duong-vu-phu-dong', 'duong-vu-phu-tuong', 'duong-vu-dong-tuong'],
@@ -131,7 +152,8 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'compile_bazi_chart',
     description:
-      'Compile a deterministic Four Pillars (Tứ Trụ Bát Tự) chart with hidden stems, Ten Gods (Thập Thần), quantitative Day Master strength (bps), 5-element weights, 10-year Đại Vận cycles, and Cùng Thông Bảo Giám seasonal balance (Điều Hậu) adjusted for birthplace Köppen climate.',
+      'Compile a deterministic Four Pillars (Tứ Trụ Bát Tự) chart with hidden stems, Ten Gods (Thập Thần), quantitative Day Master strength (bps), 5-element weights, 10-year Đại Vận cycles, Thần Sát, Chi/Can interactions, Dụng Thần synthesis, optional Lưu Niên/Lưu Nguyệt, and Cùng Thông Bảo Giám Điều Hậu adjusted for birthplace Köppen climate.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -143,6 +165,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         gender: { type: 'string', enum: ['male', 'female'] },
         location: { type: 'string', description: 'Birthplace in Vietnam (default "Hà Nội").' },
         calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+        targetYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Optional transit year for Bazi Lưu Niên & 12 Lưu Nguyệt interactions.' },
       },
       required: ['year', 'month', 'day', 'hour', 'gender'],
       additionalProperties: false,
@@ -151,7 +174,8 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'cast_iching_hexagram',
     description:
-      'Cast a deterministic 64-hexagram Chu Dịch (I-Ching) reading via Mai Hoa Dịch Số (timestamp-based) or 6-line Lục Hào (coin values 6, 7, 8, 9 from bottom to top), returning primary & transformed hexagrams, Nạp Giáp, Lục Thân, Lục Thú, Thế/Ứng, moving lines, and Tuần Không.',
+      'Cast a deterministic 64-hexagram Chu Dịch (I-Ching) reading via Mai Hoa Dịch Số (timestamp-based) or 6-line Lục Hào (coin values 6, 7, 8, 9 from bottom to top), returning primary & transformed hexagrams, Nạp Giáp, Lục Thân, Lục Thú, Thế/Ứng, moving lines, Tăng San Bốc Dịch line diagnostics, Phục Thần status, and Dụng Thần / Nguyên-Kỵ-Cừu Thần analysis.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -164,6 +188,11 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
           maxItems: 6,
           description: 'Optional 6 coin-toss values bottom-to-top (6=Old Yin, 7=Young Yang, 8=Young Yin, 9=Old Yang). Omit for Mai Hoa.',
         },
+        focusRelative: {
+          type: 'string',
+          enum: ['Phụ Mẫu', 'Huynh Đệ', 'Tử Tôn', 'Thê Tài', 'Quan Quỷ', 'Thế', 'Ứng'],
+          description: 'Optional focus relative (Dụng Thần target) for Tăng San Bốc Dịch analysis.',
+        },
       },
       additionalProperties: false,
     },
@@ -172,6 +201,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
     name: 'compare_charts_hopban',
     description:
       'Compare two birth charts deterministically (Hợp Bàn) across Marriage (HON_NHAN) and Business Partnership (HOP_TAC) modes: 5-pillar compatibility scoring, cross-chart Phi Hóa flights (A->B and B->A), Bazi element complementarity, strengths, friction points, and timing windows.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -297,6 +327,22 @@ function asBool(val: unknown, name: string, fallback: boolean): boolean {
   if (val === undefined) return fallback;
   if (typeof val === 'boolean') return val;
   throw new Error(`Field '${name}' must be a boolean, got ${val === null ? 'null' : typeof val}`);
+}
+
+const VALID_FOCUS_RELATIVES = new Set<string>([
+  'Phụ Mẫu',
+  'Huynh Đệ',
+  'Tử Tôn',
+  'Thê Tài',
+  'Quan Quỷ',
+  'Thế',
+  'Ứng',
+]);
+
+function asFocusRelative(val: unknown): LiuyaoFocusRelative | undefined {
+  if (val === undefined) return undefined;
+  if (typeof val === 'string' && VALID_FOCUS_RELATIVES.has(val)) return val as LiuyaoFocusRelative;
+  throw new Error(`Invalid focusRelative: ${String(val)}`);
 }
 
 function asOptionalString(val: unknown, name: string, fallback: string): string {
@@ -480,6 +526,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
 
       const includePatterns = asBool(args.includePatterns, 'includePatterns', true);
       const includeMultiLayerSihua = asBool(args.includeMultiLayerSihua, 'includeMultiLayerSihua', needBacPhai);
+      const includeDinhTapCuc = asBool(args.includeDinhTapCuc, 'includeDinhTapCuc', needBacPhai);
       const primary =
         siloArg === 'toan-thu'
           ? chart.ziweiToanThu
@@ -557,12 +604,25 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
                 }
               : primary,
         ...(includePatterns ? { structuredPatterns: detectStructuredPatterns(primary) } : {}),
+        ...(includeDinhTapCuc
+          ? {
+              dinhTapCuc: detectDinhTapCuc(
+                sihuaTarget,
+                temporal.lunarActive.lunarYear,
+                targetYear !== undefined ? { targetYear } : undefined,
+              ),
+            }
+          : {}),
         ...(multiLayerSihua ? { multiLayerSihua, phiTinhSummary } : {}),
       };
     }
 
     case 'compile_bazi_chart': {
-      const { temporal, chart } = compilePerson(args);
+      const targetYear =
+        args.targetYear !== undefined
+          ? asInt(args.targetYear, 'targetYear', 1900, 2100)
+          : undefined;
+      const { temporal, chart } = compilePerson(args, targetYear);
       return {
         schemaVersion: chart.schemaVersion,
         baziSha256: sha256Canonical(chart.bazi),
@@ -578,6 +638,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         args.nowMs !== undefined
           ? asInt(args.nowMs, 'nowMs', -2208988800000, 4133980800000)
           : undefined;
+      const focusRelative = asFocusRelative(args.focusRelative);
       let lines: [
         LiuyaoLineValue,
         LiuyaoLineValue,
@@ -607,6 +668,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         location,
         ...(nowMs !== undefined ? { nowMs } : {}),
         ...(lines !== undefined ? { lines } : {}),
+        ...(focusRelative !== undefined ? { focusRelative } : {}),
       });
       return {
         sha256: sha256Canonical(divination),

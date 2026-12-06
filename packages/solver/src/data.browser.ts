@@ -1,18 +1,21 @@
 import { registerSolverLoaders } from './store.js';
-import type { RuleIR } from './types.js';
+import type { RectificationQuestion, RuleIR } from './types.js';
 
 export interface SolverBrowserInit {
   sampleRules?: readonly RuleIR[] | { rules: readonly RuleIR[] } | undefined;
   terminologyVi?: Record<string, unknown> | undefined;
+  rectificationQuestions?: readonly RectificationQuestion[] | undefined;
 }
 
 export interface SolverAssetUrls {
   sampleRulesUrl?: string | undefined;
   terminologyViUrl?: string | undefined;
+  rectificationQuestionsUrl?: string | undefined;
 }
 
 let cachedRules: RuleIR[] | null = null;
 let cachedTerminology: Record<string, unknown> | null = null;
+let cachedQuestions: RectificationQuestion[] | null = null;
 let inflightPreload: Promise<void> | null = null;
 
 function extractRulesArray(raw: unknown): RuleIR[] {
@@ -42,10 +45,13 @@ export function initSolverBrowser(init: SolverBrowserInit): void {
   if (init.terminologyVi !== undefined) {
     cachedTerminology = { ...init.terminologyVi };
   }
+  if (init.rectificationQuestions !== undefined) {
+    cachedQuestions = [...init.rectificationQuestions];
+  }
 }
 
 export async function preloadSolverData(urls?: SolverAssetUrls): Promise<void> {
-  if (!urls && cachedRules && cachedTerminology) {
+  if (!urls && cachedRules && cachedTerminology && cachedQuestions) {
     return;
   }
   if (!urls && inflightPreload) {
@@ -57,14 +63,20 @@ export async function preloadSolverData(urls?: SolverAssetUrls): Promise<void> {
       urls?.sampleRulesUrl ?? new URL('../data/public_rules_50.json', import.meta.url).href;
     const termUrl =
       urls?.terminologyViUrl ?? new URL('../data/terminology_vi.json', import.meta.url).href;
+    const qUrl =
+      urls?.rectificationQuestionsUrl ??
+      new URL('../data/rectification_questions.json', import.meta.url).href;
 
-    const [rulesRaw, termRaw] = await Promise.all([
+    const [rulesRaw, termRaw, qRaw] = await Promise.all([
       cachedRules && !urls?.sampleRulesUrl
         ? Promise.resolve(null)
         : fetchJson(rulesUrl, 'sampleRules'),
       cachedTerminology && !urls?.terminologyViUrl
         ? Promise.resolve(null)
         : fetchJson(termUrl, 'terminologyVi'),
+      cachedQuestions && !urls?.rectificationQuestionsUrl
+        ? Promise.resolve(null)
+        : fetchJson(qUrl, 'rectificationQuestions'),
     ]);
 
     if (rulesRaw !== null) {
@@ -73,6 +85,9 @@ export async function preloadSolverData(urls?: SolverAssetUrls): Promise<void> {
     if (termRaw !== null) {
       cachedTerminology =
         termRaw && typeof termRaw === 'object' ? (termRaw as Record<string, unknown>) : {};
+    }
+    if (qRaw !== null) {
+      cachedQuestions = Array.isArray(qRaw) ? (qRaw as RectificationQuestion[]) : [];
     }
   };
 
@@ -104,7 +119,17 @@ export function loadTerminologyVi(): Record<string, unknown> {
   return cachedTerminology;
 }
 
+export function loadRectificationQuestions(): RectificationQuestion[] {
+  if (!cachedQuestions) {
+    throw new Error(
+      'sovana-solver browser data not loaded. Call await preloadSolverData() or initSolverBrowser(...) first.',
+    );
+  }
+  return cachedQuestions;
+}
+
 registerSolverLoaders({
   loadSampleRules,
   loadTerminologyVi,
+  loadRectificationQuestions,
 });

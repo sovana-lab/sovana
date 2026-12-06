@@ -15,6 +15,7 @@ import {
   createRectificationSessionFromCharts,
   evalChartPredicate,
   evaluateRulesDAG,
+  loadPublicRectificationQuestions,
   loadSampleRules,
   normalizeMicroProbs,
   selectNextQuestion,
@@ -53,9 +54,9 @@ function shuffleDeterministic<T>(items: readonly T[], rng: () => number): T[] {
 }
 
 describe('sovana-solver — Stratified Forward-Chaining DAG & Confluence', () => {
-  it('loads all 56 public sample rules and satisfies Church-Rosser Confluence across 20 permutations', () => {
+  it('loads all 72 public sample rules and satisfies Church-Rosser Confluence across 20 permutations', () => {
     const rules = loadSampleRules();
-    expect(rules.length).toBe(56);
+    expect(rules.length).toBe(72);
 
     const temporal = normalizeBirthTemporal({
       year: 1980,
@@ -74,7 +75,7 @@ describe('sovana-solver — Stratified Forward-Chaining DAG & Confluence', () =>
 
     const baselineReport = evaluateRulesDAG(chart, rules);
     const baselineSha = sha256Canonical(baselineReport);
-    expect(baselineReport.totalRulesEvaluated).toBe(56);
+    expect(baselineReport.totalRulesEvaluated).toBe(72);
     expect(baselineReport.strataEvaluated).toEqual([1, 2]);
     expect(baselineReport.nodes.length).toBeGreaterThan(0);
 
@@ -695,8 +696,9 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
       expect(state.candidates.reduce((acc, c) => acc + c.probMicro, 0)).toBe(1_000_000);
 
       let steps = 0;
+      const bank = loadPublicRectificationQuestions();
       while (state.status === 'ACTIVE') {
-        const next = selectNextQuestion(state, PUBLIC_RECTIFICATION_QUESTIONS);
+        const next = selectNextQuestion(state, bank);
         expect(next).not.toBeNull();
         expect(next!.expectedInfoGainMillibits).toBeGreaterThan(0);
 
@@ -712,7 +714,7 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
           }
         }
 
-        state = answerQuestion(state, q.id, bestOptId, PUBLIC_RECTIFICATION_QUESTIONS);
+        state = answerQuestion(state, q.id, bestOptId, bank);
         expect(state.candidates.reduce((acc, c) => acc + c.probMicro, 0)).toBe(1_000_000);
         steps++;
       }
@@ -985,8 +987,10 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
 
   it('has 0 Địa Chi / Dương chi / Âm chi leaks across all 12 PUBLIC_RECTIFICATION_QUESTIONS', () => {
     const leakRe = /\b(Tý|Sửu|Dần|Mão|Thìn|Tỵ|Ngọ|Mùi|Thân|Dậu|Tuất|Hợi|Dương chi|Âm chi)\b/u;
-    expect(PUBLIC_RECTIFICATION_QUESTIONS).toHaveLength(12);
-    for (const q of PUBLIC_RECTIFICATION_QUESTIONS) {
+    const questions = loadPublicRectificationQuestions();
+    expect(questions).toHaveLength(12);
+    expect([...PUBLIC_RECTIFICATION_QUESTIONS]).toEqual(questions);
+    for (const q of questions) {
       expect(q.promptVi).not.toMatch(leakRe);
       for (const opt of q.options) {
         expect(opt.labelVi).not.toMatch(leakRe);
@@ -1501,5 +1505,167 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
     expect(sha256Canonical(tsNullPalRep)).toBe(pyOut.palSha);
     expect(pyOut.ctxVal).toBeNull();
     expect(sha256Canonical(tsNullCtxRep)).toBe(pyOut.ctxSha);
+  });
+
+  it('evaluates all 7 V2-M2 Bazi & Liuyao AST operators and matches Python across 120 lockstep vectors', () => {
+    const temporal = normalizeBirthTemporal({
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 30,
+      location: 'Hà Nội',
+    });
+    const chart = compileChartIR({
+      temporal,
+      gender: 'male',
+      targetYear: 2026,
+      liuyaoLines: [9, 7, 8, 6, 7, 8],
+    });
+    const dungEl = chart.bazi.dungThanSynthesis.dungThanElementVi;
+    const sp = chart.bazi.strengthBreakdown.specialPattern;
+    const firstInter = chart.bazi.interactions.branchInteractions[0] ?? chart.bazi.interactions.stemInteractions[0];
+    const firstTag = chart.liuyao!.hexagramDiagnostics.summaryTags[0]!;
+    const v2Rules: RuleIR[] = [
+      ...(firstInter
+        ? [
+            {
+              id: 'V2-BZ-INTER',
+              silo: 'bazi' as const,
+              stratum: 1,
+              domain: 'menh',
+              polarity: 'CAT' as const,
+              when: { op: 'bazi_has_interaction' as const, kind: firstInter.kind },
+              claimVi: 'Khớp tương tác Bát Tự',
+              classicalSource: 'Test',
+            },
+          ]
+        : []),
+      {
+        id: 'V2-BZ-DUNG',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_dung_than_is', elementVi: dungEl, role: 'dungThan' },
+        claimVi: 'Khớp Dụng Thần tổng hợp',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'V2-BZ-SP',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'bazi_special_pattern_is', pattern: sp },
+        claimVi: 'Khớp Đặc Cách Bát Tự',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'V2-BZ-LN-XUNG',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'HUNG',
+        when: { op: 'bazi_luu_nien_interaction', kind: 'LUC_XUNG' },
+        claimVi: 'Lưu Niên Lục Xung',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'V2-LY-DIAG-MOV',
+        silo: 'liuyao',
+        stratum: 1,
+        domain: 'quan',
+        polarity: 'TRUNG',
+        when: { op: 'liuyao_line_diagnostic', target: 'MOVING', diagnostic: 'HOA_HOI_DAU_KHAC' },
+        claimVi: 'Hào động Hồi Đầu Khắc',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'V2-LY-DT-STAT',
+        silo: 'liuyao',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'liuyao_dung_than_status', source: chart.liuyao!.dungThanAnalysis.dungThanSource },
+        claimVi: 'Trạng thái Dụng Thần Lục Hào',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'V2-LY-HEX-FLAG',
+        silo: 'liuyao',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'liuyao_hexagram_flag', flag: firstTag },
+        claimVi: 'Cờ tổng hợp Quái',
+        classicalSource: 'Test',
+      },
+    ];
+
+    const singleRep = evaluateRulesDAG(chart, v2Rules);
+    expect(singleRep.nodes.some((n) => n.nodeId === 'V2-BZ-DUNG')).toBe(true);
+    expect(singleRep.nodes.some((n) => n.nodeId === 'V2-BZ-SP')).toBe(true);
+    expect(singleRep.nodes.some((n) => n.nodeId === 'V2-LY-DT-STAT')).toBe(true);
+    expect(singleRep.nodes.some((n) => n.nodeId === 'V2-LY-HEX-FLAG')).toBe(true);
+
+    // 120-vector V2-M2 public_rules_50 (72 rules) TS <-> Python SHA-256 lockstep
+    const years = [1968, 1974, 1980, 1985, 1990, 1996, 2004, 2006];
+    const focusRels = ['Thế', 'Ứng', 'Thê Tài', 'Quan Quỷ', 'Phụ Mẫu', 'Tử Tôn', 'Huynh Đệ'] as const;
+    const vectors = Array.from({ length: 120 }, (_, i) => ({
+      year: years[i % years.length]!,
+      month: 1 + ((i * 5) % 12),
+      day: 1 + ((i * 7) % 28),
+      hour: (i * 2) % 24,
+      minute: 15,
+      location: i % 3 === 0 ? 'Hà Nội' : i % 3 === 1 ? 'Sài Gòn' : 'Đà Nẵng',
+      gender: (i % 2 === 0 ? 'male' : 'female') as 'male' | 'female',
+      targetYear: 2026 + (i % 3),
+      focusRelative: focusRels[i % focusRels.length]!,
+      lines: [6 + (i % 4), 7 + (i % 3), 8, 9 - (i % 4), 7, 8] as [6 | 7 | 8 | 9, 6 | 7 | 8 | 9, 6 | 7 | 8 | 9, 6 | 7 | 8 | 9, 6 | 7 | 8 | 9, 6 | 7 | 8 | 9],
+    }));
+
+    const tsShas = vectors.map((v) => {
+      const t = normalizeBirthTemporal({
+        year: v.year,
+        month: v.month,
+        day: v.day,
+        hour: v.hour,
+        minute: v.minute,
+        location: v.location,
+      });
+      const c = compileChartIR({
+        temporal: t,
+        gender: v.gender,
+        targetYear: v.targetYear,
+        liuyaoLines: v.lines,
+        liuyaoFocusRelative: v.focusRelative,
+      });
+      return sha256Canonical(evaluateRulesDAG(c));
+    });
+
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import normalize_birth_temporal, sha256_canonical',
+      'from sovana.kernel import compile_chart_ir',
+      'from sovana.solver import evaluate_rules_dag',
+      'vecs = json.load(sys.stdin)',
+      'out = []',
+      'for v in vecs:',
+      '    t = normalize_birth_temporal(v["year"], v["month"], v["day"], v["hour"], v["minute"], v["location"])',
+      '    c = compile_chart_ir(t, v["gender"], target_year=v["targetYear"], liuyao_lines=v["lines"], liuyao_focus_relative=v["focusRelative"])',
+      '    out.append(sha256_canonical(evaluate_rules_dag(c)))',
+      'print(json.dumps(out))',
+    ].join('\n');
+
+    const pyShas = JSON.parse(
+      execFileSync('uv', ['run', 'python', '-c', pyScript], {
+        cwd: repoRoot,
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+        input: JSON.stringify(vectors),
+        encoding: 'utf-8',
+      }).trim(),
+    ) as string[];
+    expect(pyShas).toEqual(tsShas);
   });
 });

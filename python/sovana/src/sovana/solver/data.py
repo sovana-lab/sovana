@@ -54,3 +54,16 @@ def _load_terminology_cached() -> dict[str, Any]:
 
 def load_terminology_vi() -> dict[str, Any]:
     return dict(_load_terminology_cached())
+
+
+@lru_cache(maxsize=1)
+def _load_rectification_questions_cached() -> tuple[dict[str, Any], ...]:
+    path = _resolve_sample_rule_path("rectification_questions.json")
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(raw, list):
+        return tuple(raw)
+    raise ValueError("Invalid rectification questions JSON format: expected list")
+
+
+def load_public_rectification_questions_raw() -> list[dict[str, Any]]:
+    return [dict(q) for q in _load_rectification_questions_cached()]

@@ -2,16 +2,18 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerSolverLoaders } from './store.js';
-import type { RuleIR } from './types.js';
+import type { RectificationQuestion, RuleIR } from './types.js';
 
 export interface SolverBrowserInit {
   sampleRules?: readonly RuleIR[] | { rules: readonly RuleIR[] } | undefined;
   terminologyVi?: Record<string, unknown> | undefined;
+  rectificationQuestions?: readonly RectificationQuestion[] | undefined;
 }
 
 export interface SolverAssetUrls {
   sampleRulesUrl?: string | undefined;
   terminologyViUrl?: string | undefined;
+  rectificationQuestionsUrl?: string | undefined;
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -20,6 +22,7 @@ const repoRoot = path.resolve(pkgRoot, '../..');
 
 let cachedRules: RuleIR[] | null = null;
 let cachedTerminology: Record<string, unknown> | null = null;
+let cachedQuestions: RectificationQuestion[] | null = null;
 
 function resolveSpecFile(pkgFileName: string, repoSubPath: string): string {
   const pkgPath = path.join(pkgRoot, 'data', pkgFileName);
@@ -50,11 +53,15 @@ export function initSolverBrowser(init: SolverBrowserInit): void {
   if (init.terminologyVi !== undefined) {
     cachedTerminology = { ...init.terminologyVi };
   }
+  if (init.rectificationQuestions !== undefined) {
+    cachedQuestions = [...init.rectificationQuestions];
+  }
 }
 
 export async function preloadSolverData(_urls?: SolverAssetUrls): Promise<void> {
   loadSampleRules();
   loadTerminologyVi();
+  loadRectificationQuestions();
 }
 
 export function loadSampleRules(): RuleIR[] {
@@ -78,7 +85,21 @@ export function loadTerminologyVi(): Record<string, unknown> {
   return cachedTerminology;
 }
 
+export function loadRectificationQuestions(): RectificationQuestion[] {
+  if (!cachedQuestions) {
+    const raw = JSON.parse(
+      fs.readFileSync(
+        resolveSpecFile('rectification_questions.json', 'rectification_questions.json'),
+        'utf-8',
+      ),
+    ) as unknown;
+    cachedQuestions = Array.isArray(raw) ? (raw as RectificationQuestion[]) : [];
+  }
+  return cachedQuestions;
+}
+
 registerSolverLoaders({
   loadSampleRules,
   loadTerminologyVi,
+  loadRectificationQuestions,
 });

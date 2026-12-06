@@ -1,11 +1,4 @@
-import {
-  asBaziSpec,
-  asLiuyaoSpec,
-  asZiweiSpec,
-  normalizeBaziAxiom,
-  normalizeLiuyaoAxiom,
-  normalizeZiweiAxiom,
-} from './normalize.js';
+import { normalizeBaziAxiom, normalizeLiuyaoAxiom, normalizeZiweiAxiom } from './normalize.js';
 import { registerKernelLoaders } from './store.js';
 import type {
   BaziAxiomSpec,
@@ -50,13 +43,13 @@ async function fetchJson(url: string, label: string): Promise<Record<string, unk
 }
 
 export function initKernelBrowser(init: KernelBrowserInit): void {
-  if (init.namPhai) cachedZiwei['nam-phai'] = asZiweiSpec(init.namPhai, 'nam-phai');
-  if (init.toanThu) cachedZiwei['toan-thu'] = asZiweiSpec(init.toanThu, 'toan-thu');
+  if (init.namPhai) cachedZiwei['nam-phai'] = normalizeZiweiAxiom(init.namPhai as Record<string, unknown>, 'nam-phai');
+  if (init.toanThu) cachedZiwei['toan-thu'] = normalizeZiweiAxiom(init.toanThu as Record<string, unknown>, 'toan-thu');
   if (init.bacPhaiPhiTinh) {
-    cachedZiwei['bac-phai-phi-tinh'] = asZiweiSpec(init.bacPhaiPhiTinh, 'bac-phai-phi-tinh');
+    cachedZiwei['bac-phai-phi-tinh'] = normalizeZiweiAxiom(init.bacPhaiPhiTinh as Record<string, unknown>, 'bac-phai-phi-tinh');
   }
-  if (init.bazi) cachedBazi = asBaziSpec(init.bazi);
-  if (init.liuyao) cachedLiuyao = asLiuyaoSpec(init.liuyao);
+  if (init.bazi) cachedBazi = normalizeBaziAxiom(init.bazi as Record<string, unknown>);
+  if (init.liuyao) cachedLiuyao = normalizeLiuyaoAxiom(init.liuyao as Record<string, unknown>);
   if (init.ziweiPatterns) cachedPatterns = init.ziweiPatterns;
 }
 

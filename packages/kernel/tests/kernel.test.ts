@@ -191,7 +191,7 @@ describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
 
     expect(baziBefore.dayMasterScoreBps).toBeGreaterThanOrEqual(0);
     expect(baziBefore.dayMasterScoreBps).toBeLessThanOrEqual(10_000);
-    expect(baziBefore.daiVan).toHaveLength(8);
+    expect(baziBefore.daiVan).toHaveLength(10);
     expect(baziBefore.dayPillar.stemTenGod).toBe('Nhật Chủ');
     expect(baziBefore.dieuHau.summaryVi.length).toBeGreaterThan(0);
     expect(baziBefore.climateAuditNote).toContain('Cwa');

@@ -1375,5 +1375,240 @@
     },
     "claimVi": "Trọng tài Thực chứng Đa Phái (Tuổi Canh): Nam Phái luận Thiên Đồng Hóa Khoa (Cát), Toàn Thư luận Thiên Đồng Hóa Kỵ (Hung) — cần đối chiếu biến cố thực chứng quá khứ để khóa hệ tiên đề phù hợp.",
     "classicalSource": "Tử Vi Đẩu Số Toàn Thư × Tử Vi Nghiệm Lý — Khảo Dị Tứ Hóa Tuổi Canh"
+  },
+  {
+    "id": "BZ-009",
+    "silo": "bazi",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "bazi_has_interaction",
+      "kind": "TAM_HOP",
+      "hoaStatus": "HOP_HOA"
+    },
+    "claimVi": "Bát Tự Địa Chi Tam Hợp thành Cục hóa khí: thế lực ngũ hành tụ khí đồng thuận, tạo lực đẩy mạnh mẽ cho phương diện tương ứng của hợp cục.",
+    "classicalSource": "Uyên Hải Tử Bình — Địa Chi Tam Hợp Hóa Cục"
+  },
+  {
+    "id": "BZ-010",
+    "silo": "bazi",
+    "stratum": 1,
+    "domain": "phu_the",
+    "polarity": "HUNG",
+    "when": {
+      "op": "bazi_has_interaction",
+      "kind": "LUC_XUNG"
+    },
+    "claimVi": "Bát Tự nguyên cục có Địa Chi Lục Xung: dễ phát sinh biến động chuyển chỗ ở, thay đổi vai trò công việc hoặc bất đồng quan điểm trong quan hệ gần.",
+    "classicalSource": "Tử Bình Chân Thuyên — Luận Hình Xung Hội Hợp"
+  },
+  {
+    "id": "BZ-011",
+    "silo": "bazi",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "bazi_has_interaction",
+      "kind": "NGU_HOP",
+      "hoaStatus": "HOP_HOA"
+    },
+    "claimVi": "Thiên Can Ngũ Hợp đắc nguyệt lệnh dẫn hóa: hợp tác đối tác dễ chuyển hóa thành thành quả cụ thể khi hành vận thuận khí hóa.",
+    "classicalSource": "Uyên Hải Tử Bình — Thiên Can Ngũ Hợp Hóa Khí"
+  },
+  {
+    "id": "BZ-012",
+    "silo": "bazi",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "or",
+      "args": [
+        { "op": "bazi_special_pattern_is", "pattern": "TONG_TAI" },
+        { "op": "bazi_special_pattern_is", "pattern": "TONG_SAT" },
+        { "op": "bazi_special_pattern_is", "pattern": "TONG_NHI" },
+        { "op": "bazi_special_pattern_is", "pattern": "TONG_VUONG" },
+        { "op": "bazi_special_pattern_is", "pattern": "CHUYEN_VUONG" }
+      ]
+    },
+    "claimVi": "Bát Tự nhập Đặc Cách (Tòng Cách / Chuyên Vượng): phải thuận theo thế khí vượng chủ đạo làm Dụng Thần chứ không dùng phép phù ức thông thường.",
+    "classicalSource": "Tử Bình Chân Thuyên — Luận Tòng Cách Chuyên Vượng"
+  },
+  {
+    "id": "BZ-013",
+    "silo": "bazi",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "bazi_luu_nien_interaction",
+      "kind": "LUC_XUNG"
+    },
+    "claimVi": "Lưu Niên xuất hiện Địa Chi Lục Xung với trụ/Đại Vận: năm có biến động lớn về môi trường sống hoặc cơ cấu tài chính, cần dự phòng thanh khoản.",
+    "classicalSource": "Tử Bình Chân Thuyên — Luận Tuế Vận Hình Xung"
+  },
+  {
+    "id": "BZ-014",
+    "silo": "bazi",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "or",
+      "args": [
+        { "op": "bazi_dung_than_is", "elementVi": "Thủy", "role": "dungThan" },
+        { "op": "bazi_dung_than_is", "elementVi": "Hỏa", "role": "dungThan" }
+      ]
+    },
+    "claimVi": "Dụng Thần tổng hợp Điều Hầu – Phù Ức quy về trục Thủy/Hỏa ký tế: chú trọng điều tiết nhịp độ nóng–lạnh và cân bằng áp lực tinh thần theo mùa sinh.",
+    "classicalSource": "Cùng Thông Bảo Giám — Thủy Hỏa Ký Tế Dụng Thần"
+  },
+  {
+    "id": "LY-008",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "THE",
+      "diagnostic": "TUAN_KHONG_CHAN"
+    },
+    "claimVi": "Hào Thế lâm Chân Không (vô trợ, hưu tù hoặc xung phá) theo Tăng San Bốc Dịch: lực chủ thể hiện chưa đủ chín muồi, chớ vội dốc toàn lực.",
+    "classicalSource": "Tăng San Bốc Dịch — Luận Tuần Không Chân Giả"
+  },
+  {
+    "id": "LY-009",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "MOVING",
+      "diagnostic": "HOA_TIEN_THAN"
+    },
+    "claimVi": "Quẻ có hào động Hóa Tiến Thần: xu thế công việc hoặc tích lũy đang đi lên từng bước vững chắc theo chiều thuận.",
+    "classicalSource": "Tăng San Bốc Dịch — Tiến Thần Thoái Thần Chương"
+  },
+  {
+    "id": "LY-010",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "HUNG",
+    "when": {
+      "op": "liuyao_line_diagnostic",
+      "target": "MOVING",
+      "diagnostic": "HOA_HOI_DAU_KHAC"
+    },
+    "claimVi": "Hào động Hồi Đầu Khắc theo Tăng San Bốc Dịch: tự hành động lại tự sinh phản lực cản trở, cần rà soát kỹ ràng buộc trước khi ký kết.",
+    "classicalSource": "Tăng San Bốc Dịch — Hồi Đầu Sinh Khắc Luận"
+  },
+  {
+    "id": "LY-011",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "menh",
+    "polarity": "TRUNG",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "PHAN_NGAM"
+    },
+    "claimVi": "Quẻ gặp Phản Ngâm: sự việc dễ lặp đi lặp lại, đi rồi lại quay về điểm khởi đầu trước khi ngã ngũ.",
+    "classicalSource": "Tăng San Bốc Dịch — Phản Ngâm Phục Ngâm Chương"
+  },
+  {
+    "id": "LY-012",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_hexagram_flag",
+      "flag": "QUE_LUC_HOP"
+    },
+    "claimVi": "Quẻ Lục Hợp chủ mưu sự có mối liên kết chặt chẽ, dễ đạt đồng thuận và duy trì lâu dài (nhưng nếu đoản kỳ cần xét hào động mở nút).",
+    "classicalSource": "Tăng San Bốc Dịch — Lục Hợp Lục Xung Chương"
+  },
+  {
+    "id": "LY-013",
+    "silo": "liuyao",
+    "stratum": 1,
+    "domain": "quan",
+    "polarity": "CAT",
+    "when": {
+      "op": "liuyao_dung_than_status",
+      "source": "PHUC_THAN",
+      "phucStatus": "HUU_DUNG"
+    },
+    "claimVi": "Dụng Thần ẩn phục nhưng Phục Thần Hữu Dụng (được Nhật/Nguyệt hoặc hào động trợ lực): nguồn lực tuy chưa lộ diện bề mặt vẫn có thể xuất phục đúng kỳ.",
+    "classicalSource": "Tăng San Bốc Dịch — Phi Phục Thần Chương"
+  },
+  {
+    "id": "CR-007",
+    "silo": "cross",
+    "stratum": 2,
+    "domain": "tai",
+    "polarity": "CAT",
+    "when": {
+      "op": "and",
+      "args": [
+        { "op": "derived_node", "nodeId": "BZ-009" },
+        { "op": "derived_node", "nodeId": "LY-009" }
+      ]
+    },
+    "claimVi": "Hợp tham Bát Tự × Chu Dịch: nguyên cục Tam Hợp hóa khí cộng hưởng với quẻ Hóa Tiến Thần — thời vận và cơ hội hiện tại cùng thuận chiều mở rộng.",
+    "classicalSource": "Tinh Bình Hội Hải × Tăng San Bốc Dịch — Mệnh Quẻ Tương Ứng"
+  },
+  {
+    "id": "CR-008",
+    "silo": "cross",
+    "stratum": 2,
+    "domain": "quan",
+    "polarity": "HUNG",
+    "when": {
+      "op": "and",
+      "args": [
+        { "op": "derived_node", "nodeId": "BZ-013" },
+        { "op": "derived_node", "nodeId": "LY-011" }
+      ]
+    },
+    "claimVi": "Hợp tham Bát Tự Lưu Niên Xung × Chu Dịch Phản Ngâm: năm có biến động chu kỳ đi đôi với dấu hiệu trăn trở lặp lại — nên từng bước tháo gỡ thay vì quyết nóng.",
+    "classicalSource": "Tử Bình Chân Thuyên × Tăng San Bốc Dịch — Tuế Vận Quái Tượng Cảnh Báo"
+  },
+  {
+    "id": "CR-009",
+    "silo": "cross",
+    "stratum": 2,
+    "domain": "menh",
+    "polarity": "CAT",
+    "when": {
+      "op": "and",
+      "args": [
+        { "op": "derived_node", "nodeId": "BZ-011" },
+        { "op": "derived_node", "nodeId": "LY-012" }
+      ]
+    },
+    "claimVi": "Hợp tham Bát Tự Ngũ Hợp Hóa × Quẻ Lục Hợp: duyên hợp tác đôi bên có cả nền tảng mệnh lý lẫn thiên thời giao dịch thuận hòa.",
+    "classicalSource": "Uyên Hải Tử Bình × Tăng San Bốc Dịch — Song Hợp Giao Cảm"
+  },
+  {
+    "id": "CR-010",
+    "silo": "cross",
+    "stratum": 2,
+    "domain": "tai",
+    "polarity": "HUNG",
+    "when": {
+      "op": "and",
+      "args": [
+        { "op": "derived_node", "nodeId": "BZ-010" },
+        { "op": "derived_node", "nodeId": "LY-010" }
+      ]
+    },
+    "claimVi": "Hợp tham Bát Tự Lục Xung × Hào Động Hồi Đầu Khắc: tránh ký kết hoặc đầu tư đối đầu trong giai đoạn dễ phát sinh phản lực.",
+    "classicalSource": "Tử Bình Chân Thuyên × Tăng San Bốc Dịch — Xung Khắc Tịnh Kiến"
   }
 ]

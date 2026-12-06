@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from sovana.geo_time.ephemeris import floor_mod
 from sovana.kernel.data import load_ziwei_pattern_catalog
 from sovana.kernel.models import (
@@ -142,8 +144,17 @@ def _effective_tier(
     return base
 
 
+def _clause_fn(clauses: tuple[str, ...]):
+    def c(idx: int, *args: object) -> str:
+        s = clauses[idx]
+        return re.sub(r"\{(\d+)\}", lambda m: str(args[int(m.group(1))]), s) if args else s
+
+    return c
+
+
 def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatternIR]:
     cat = load_ziwei_pattern_catalog()
+    c = _clause_fn(cat.clauses)
     out: list[ZiweiStructuredPatternIR] = []
     ming = chart.palaces[chart.menh_branch]
     opp_ming = chart.palaces[(chart.menh_branch + 6) % 12]
@@ -196,33 +207,33 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         bn: list[str] = []
         br: list[str] = []
         if "Văn Xương" in sf or "Văn Khúc" in sf:
-            bn.append("Hội thêm Văn Xương / Văn Khúc")
+            bn.append(c(0))
         if "Thiên Khôi" in sf or "Thiên Việt" in sf:
-            bn.append("Có Khôi Việt quý nhân chiếu trợ")
+            bn.append(c(1))
         if _sh_in(ming, "Tử Vi", "Hóa Quyền", "Hóa Khoa"):
-            bn.append("Tử Vi đắc Hóa Quyền / Hóa Khoa")
+            bn.append(c(2))
         if _count_in_sf(chart, _KHONG_KIEP) >= 2:
-            br.append("Địa Không – Địa Kiếp hội chiếu")
+            br.append(c(3))
         if ming.triet_lo:
-            br.append("Triệt Lộ đóng tại Mệnh")
-        emit("PAT-01", ["Mệnh"], ["Tử Vi tọa thủ Mệnh", "Tả Phụ – Hữu Bật đồng hội"], bn, br)
+            br.append(c(4))
+        emit("PAT-01", ["Mệnh"], [c(5), c(6)], bn, br)
 
     zw_pal = _find_pal(chart, "Tử Vi")
     tp_pal = _find_pal(chart, "Thiên Phủ")
     if zw_pal is not None and tp_pal is not None and zw_pal.branch_index == tp_pal.branch_index:
         bn, br = [], []
         if "Tả Phụ" in sf and "Hữu Bật" in sf:
-            bn.append("Tả Phụ – Hữu Bật hội đủ")
+            bn.append(c(7))
         if _has_loc(zw_pal):
-            bn.append("Hội Lộc tại cung Tử Phủ")
+            bn.append(c(8))
         if has_k(zw_pal, *_KHONG_KIEP):
-            br.append("Cung Tử Phủ gặp Không / Kiếp")
+            br.append(c(9))
         if _count_in_pal(zw_pal, _TU_SAT) >= 2:
-            br.append("Song sát đồng độ")
+            br.append(c(10))
         emit(
             "PAT-02",
             [zw_pal.palace_name],
-            [f"Tử Vi – Thiên Phủ đồng cung tại {zw_pal.palace_name}"],
+            [c(11, zw_pal.palace_name)],
             bn,
             br,
             None,
@@ -239,17 +250,17 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
     ):
         bn, br = [], []
         if _has_star(ming, "Lộc Tồn") or _sf_has_sh(chart, "Hóa Lộc"):
-            bn.append("Tam phương hội Lộc dưỡng Ấn – Khố")
+            bn.append(c(12))
         if "Tả Phụ" in sf or "Hữu Bật" in sf:
-            bn.append("Có Phụ Bật nâng đỡ")
+            bn.append(c(13))
         if tt_pal.triet_lo:
-            br.append("Thiên Tướng gặp Triệt Lộ")
+            br.append(c(14))
         if _count_in_sf(chart, _TU_SAT) >= 3:
-            br.append("Tam phương hội nhiều sát tinh")
+            br.append(c(15))
         emit(
             "PAT-03",
             [tp_pal.palace_name, tt_pal.palace_name],
-            ["Thiên Phủ và Thiên Tướng chầu về Mệnh"],
+            [c(16)],
             bn,
             br,
         )
@@ -265,19 +276,19 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         assert s_pal is not None and l_pal is not None
         bn, br = [], []
         if _is_bright(s_pal, "Thái Dương"):
-            bn.append("Thái Dương miếu vượng")
+            bn.append(c(17))
         if _is_bright(l_pal, "Thiên Lương"):
-            bn.append("Thiên Lương đắc địa")
+            bn.append(c(18))
         if _sf_has_sh(chart, "Hóa Khoa"):
-            bn.append("Gia hội Hóa Khoa")
+            bn.append(c(19))
         if _is_ham(s_pal, "Thái Dương"):
-            br.append("Thái Dương lạc hãm")
+            br.append(c(20))
         if _count_in_sf(chart, _TU_SAT) >= 2:
-            br.append("Tam phương sát tinh nặng")
+            br.append(c(21))
         emit(
             "PAT-04",
             [s_pal.palace_name, l_pal.palace_name],
-            ["Thái Dương, Thiên Lương, Văn Xương, Lộc Tồn hội Mệnh"],
+            [c(22)],
             bn,
             br,
         )
@@ -290,19 +301,19 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
                 same = tham_pal.branch_index == sha_pal.branch_index
                 bn, br = [], []
                 if same:
-                    bn.append(f"Tham Lang đồng độ {sha_name}")
+                    bn.append(c(23, sha_name))
                 if _is_bright(tham_pal, "Tham Lang"):
-                    bn.append("Tham Lang miếu vượng")
+                    bn.append(c(24))
                 if _sh_in(tham_pal, "Tham Lang", "Hóa Lộc", "Hóa Quyền"):
-                    bn.append("Tham Lang Hóa Lộc / Quyền")
+                    bn.append(c(25))
                 if has_k(tham_pal, *_KD_DL):
-                    br.append("Lẫn Kình Dương / Đà La")
+                    br.append(c(26))
                 if has_k(tham_pal, *_KHONG_KIEP) or _get_sh(tham_pal, "Tham Lang") == "Hóa Kỵ":
-                    br.append("Gặp Không Kiếp / Hóa Kỵ")
+                    br.append(c(27))
                 emit(
                     pat_id,
                     [tham_pal.palace_name] if same else [tham_pal.palace_name, sha_pal.palace_name],
-                    [f"Tham Lang {'đồng cung' if same else 'hội chiếu'} {sha_name}"],
+                    [c(28 if same else 29, sha_name)],
                     bn,
                     br,
                     None,
@@ -321,27 +332,27 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
     ):
         bn, br = [], []
         if "Hỏa Tinh" in sf or "Linh Tinh" in sf:
-            bn.append("Hội Hỏa / Linh Tinh")
+            bn.append(c(30))
         if _sh_in(vu_pal, "Vũ Khúc", "Hóa Lộc", "Hóa Quyền"):
-            bn.append("Vũ Khúc Hóa Lộc / Quyền")
+            bn.append(c(31))
         if has_k(vu_pal, *_KD_DL, *_KHONG_KIEP):
-            br.append("Vướng Kình Đà / Không Kiếp")
-        emit("PAT-07", [vu_pal.palace_name], ["Vũ Khúc – Tham Lang hội trục Sửu/Mùi"], bn, br)
+            br.append(c(32))
+        emit("PAT-07", [vu_pal.palace_name], [c(33)], bn, br)
 
     if "Thất Sát" in sf and "Phá Quân" in sf and "Tham Lang" in sf:
         bn, br = [], []
         if _sf_has_sh(chart, "Hóa Lộc") or _sf_has_sh(chart, "Hóa Quyền"):
-            bn.append("Đắc Hóa Lộc / Hóa Quyền")
+            bn.append(c(34))
         if "Tả Phụ" in sf and "Hữu Bật" in sf:
-            bn.append("Tả Hữu đồng hội")
+            bn.append(c(35))
         if _count_in_sf(chart, _TU_SAT) >= 3:
-            br.append("Tứ Sát hội dày")
+            br.append(c(36))
         if has_k(ming, *_KHONG_KIEP):
-            br.append("Mệnh tọa Không Kiếp")
+            br.append(c(37))
         emit(
             "PAT-08",
             ["Mệnh", "Quan Lộc", "Tài Bạch"],
-            ["Thất Sát, Phá Quân, Tham Lang tam hợp Mệnh"],
+            [c(38)],
             bn,
             br,
         )
@@ -350,34 +361,34 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
     if len(cmdl) == 4:
         bn, br = [], []
         if "Văn Xương" in sf or "Văn Khúc" in sf:
-            bn.append("Hội Xương Khúc")
+            bn.append(c(39))
         if _sf_has_sh(chart, "Hóa Khoa") or _sf_has_sh(chart, "Hóa Lộc"):
-            bn.append("Đắc Hóa Khoa / Hóa Lộc")
+            bn.append(c(40))
         if _count_in_sf(chart, _TU_SAT) >= 3 or has_k(ming, *_TU_SAT):
-            br.append("Sát tinh xâm phạm hệ tĩnh")
+            br.append(c(41))
         emit(
             "PAT-09",
             ["Mệnh", "Quan Lộc", "Tài Bạch"],
-            ["Cơ – Nguyệt – Đồng – Lương tề hội"],
+            [c(42)],
             bn,
             br,
         )
     elif len(cmdl) == 3:
-        emit("PAT-34", ["Mệnh"], [f"Tam phương hội 3/4 sao ({', '.join(cmdl)})"])
+        emit("PAT-34", ["Mệnh"], [c(43, ", ".join(cmdl))])
 
     liem_pal = _find_pal(chart, "Liêm Trinh")
     if liem_pal is not None and tt_pal is not None and liem_pal.branch_index == tt_pal.branch_index:
         bn, br = [], []
         if _has_star(liem_pal, "Lộc Tồn") or _get_sh(liem_pal, "Liêm Trinh") == "Hóa Lộc":
-            bn.append("Gặp Lộc thanh hóa")
+            bn.append(c(44))
         if _has_star(liem_pal, "Kình Dương"):
-            br.append("Đồng cung Kình Dương (Hình Tù Giáp Ấn)")
+            br.append(c(45))
         if _get_sh(liem_pal, "Liêm Trinh") == "Hóa Kỵ":
-            br.append("Liêm Trinh Hóa Kỵ")
+            br.append(c(46))
         emit(
             "PAT-10",
             [liem_pal.palace_name],
-            [f"Liêm Trinh – Thiên Tướng đồng cung tại {liem_pal.branch_vi}"],
+            [c(47, liem_pal.branch_vi)],
             bn,
             br,
         )
@@ -391,15 +402,15 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
     ):
         bn, br = [], []
         if _sh_in(vu_pal, "Vũ Khúc", "Hóa Quyền", "Hóa Lộc"):
-            bn.append("Vũ Khúc Hóa Quyền / Lộc")
+            bn.append(c(48))
         if _get_sh(vu_pal, "Vũ Khúc") == "Hóa Kỵ":
-            br.append("Vũ Khúc Hóa Kỵ")
+            br.append(c(49))
         if has_k(vu_pal, *_TU_SAT):
-            br.append("Thêm Tứ Sát đồng cung")
+            br.append(c(50))
         emit(
             "PAT-11",
             [vu_pal.palace_name],
-            [f"Vũ Khúc – Thất Sát đồng cung tại {vu_pal.branch_vi}"],
+            [c(51, vu_pal.branch_vi)],
             bn,
             br,
         )
@@ -417,13 +428,13 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
             _get_sh(dong_pal, "Thiên Đồng") == "Hóa Lộc"
             or _get_sh(dong_pal, "Thiên Lương") == "Hóa Khoa"
         ):
-            bn.append("Đắc Lộc / Khoa")
+            bn.append(c(52))
         if has_k(dong_pal, *_TU_SAT):
-            br.append("Sát tinh đồng độ")
+            br.append(c(53))
         emit(
             "PAT-12",
             [dong_pal.palace_name],
-            [f"Thiên Đồng – Thiên Lương đồng cung tại {dong_pal.branch_vi}"],
+            [c(54, dong_pal.branch_vi)],
             bn,
             br,
         )
@@ -438,15 +449,15 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
     ):
         bn, br = [], []
         if sun_pal.tuan_trung or sun_pal.triet_lo:
-            bn.append("Tuần / Triệt phản vi kỳ cách")
+            bn.append(c(55))
         if "Văn Xương" in sf and "Văn Khúc" in sf:
-            bn.append("Xương Khúc hội chiếu")
+            bn.append(c(56))
         if has_k(sun_pal, *_TU_SAT):
-            br.append("Tứ Sát đồng độ")
+            br.append(c(57))
         emit(
             "PAT-13",
             [sun_pal.palace_name],
-            [f"Thái Dương – Thái Âm đồng cung tại {sun_pal.branch_vi}"],
+            [c(58, sun_pal.branch_vi)],
             bn,
             br,
         )
@@ -457,13 +468,9 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         emit(
             "PAT-14",
             list(clamp_pals),
-            ["Thái Dương và Thái Âm giáp hai bên cung Mệnh"],
-            ["Nhật Nguyệt đều sáng"]
-            if _is_bright(s_p, "Thái Dương") and _is_bright(m_p, "Thái Âm")
-            else [],
-            ["Nhật hoặc Nguyệt lạc hãm"]
-            if _is_ham(s_p, "Thái Dương") or _is_ham(m_p, "Thái Âm")
-            else [],
+            [c(59)],
+            [c(60)] if _is_bright(s_p, "Thái Dương") and _is_bright(m_p, "Thái Âm") else [],
+            [c(61)] if _is_ham(s_p, "Thái Dương") or _is_ham(m_p, "Thái Âm") else [],
         )
 
     cu_pal = _find_pal(chart, "Cự Môn")
@@ -475,15 +482,15 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
     ):
         bn, br = [], []
         if cu_pal.branch_index == 2:
-            bn.append("Cự Nhật tại Dần mặt trời bình minh")
+            bn.append(c(62))
         if _sh_in(cu_pal, "Cự Môn", "Hóa Lộc", "Hóa Quyền"):
-            bn.append("Cự Môn Hóa Lộc / Quyền")
+            bn.append(c(63))
         if _get_sh(cu_pal, "Cự Môn") == "Hóa Kỵ" or _get_sh(cu_pal, "Thái Dương") == "Hóa Kỵ":
-            br.append("Cự / Nhật Hóa Kỵ")
+            br.append(c(64))
         emit(
             "PAT-15",
             [cu_pal.palace_name],
-            [f"Cự Môn – Thái Dương đồng cung tại {cu_pal.branch_vi}"],
+            [c(65, cu_pal.branch_vi)],
             bn,
             br,
             None,
@@ -493,12 +500,12 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
     if _has_star(ming, "Cự Môn") and ming.branch_index in (0, 6):
         bn, br = [], []
         if _sh_in(ming, "Cự Môn", "Hóa Lộc", "Hóa Quyền") or _sf_has_sh(chart, "Hóa Khoa"):
-            bn.append("Đắc Lộc / Quyền / Khoa")
+            bn.append(c(66))
         if _get_sh(ming, "Cự Môn") == "Hóa Kỵ":
-            br.append("Cự Môn Hóa Kỵ")
+            br.append(c(67))
         if has_k(ming, *_TU_SAT):
-            br.append("Sát tinh đồng cung")
-        emit("PAT-16", ["Mệnh"], [f"Cự Môn thủ Mệnh tại {ming.branch_vi}"], bn, br)
+            br.append(c(68))
+        emit("PAT-16", ["Mệnh"], [c(69, ming.branch_vi)], bn, br)
 
     if (
         ming.branch_index == 7
@@ -509,36 +516,36 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         emit(
             "PAT-17",
             ["Mệnh", "Thiên Di"],
-            ["Mệnh Vô Chính Diệu tại Mùi, Nhật Nguyệt Sửu cung xung chiếu"],
-            ["Hội Xương Khúc"] if ("Văn Xương" in sf or "Văn Khúc" in sf) else [],
-            ["Sát tinh xâm phạm"] if _count_in_sf(chart, _TU_SAT) >= 2 else [],
+            [c(70)],
+            [c(39)] if ("Văn Xương" in sf or "Văn Khúc" in sf) else [],
+            [c(71)] if _count_in_sf(chart, _TU_SAT) >= 2 else [],
         )
 
     if _has_star(ming, "Tử Vi") and len(ming.major_stars) == 1:
         bn, br = [], []
         if "Tả Phụ" in sf or "Hữu Bật" in sf:
-            bn.append("Có Tả / Hữu phò tá")
+            bn.append(c(72))
         else:
-            br.append("Thiếu Tả Hữu (Tại Dã Cô Quân)")
+            br.append(c(73))
         if has_k(ming, *_KHONG_KIEP):
-            br.append("Tử Vi gặp Không Kiếp")
-        emit("PAT-18", ["Mệnh"], [f"Tử Vi độc tọa Mệnh ({ming.branch_vi})"], bn, br)
+            br.append(c(74))
+        emit("PAT-18", ["Mệnh"], [c(75, ming.branch_vi)], bn, br)
 
-    for a, b, pat_id, lbl in (
-        ("Tả Phụ", "Hữu Bật", "PAT-19", "Tả Phụ – Hữu Bật giáp Mệnh"),
-        ("Văn Xương", "Văn Khúc", "PAT-20", "Văn Xương – Văn Khúc giáp Mệnh"),
-        ("Thiên Khôi", "Thiên Việt", "PAT-21", "Thiên Khôi – Thiên Việt giáp Mệnh"),
+    for a, b, pat_id, ci in (
+        ("Tả Phụ", "Hữu Bật", "PAT-19", 76),
+        ("Văn Xương", "Văn Khúc", "PAT-20", 77),
+        ("Thiên Khôi", "Thiên Việt", "PAT-21", 78),
     ):
         if _is_clamping(prev_ming, next_ming, a, b):
-            emit(pat_id, list(clamp_pals), [lbl])
+            emit(pat_id, list(clamp_pals), [c(ci)])
 
     if "Lộc Tồn" in sf and _sf_has_sh(chart, "Hóa Lộc"):
         emit(
             "PAT-22",
             ["Mệnh", "Tài Bạch", "Quan Lộc"],
-            ["Lộc Tồn và Hóa Lộc đồng hội tam phương"],
+            [c(79)],
             [],
-            ["Mệnh gặp Không Kiếp"] if has_k(ming, *_KHONG_KIEP) else [],
+            [c(80)] if has_k(ming, *_KHONG_KIEP) else [],
         )
 
     h_loc = _sf_has_sh(chart, "Hóa Lộc")
@@ -548,22 +555,22 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         emit(
             "PAT-23",
             ["Mệnh", "Tài Bạch", "Quan Lộc"],
-            ["Hóa Lộc, Hóa Quyền, Hóa Khoa tề hội"],
+            [c(81)],
             [],
-            ["Không Kiếp hội nặng"] if _count_in_sf(chart, _KHONG_KIEP) >= 2 else [],
+            [c(82)] if _count_in_sf(chart, _KHONG_KIEP) >= 2 else [],
         )
     elif h_quyen and h_khoa:
-        emit("PAT-24", ["Mệnh"], ["Hóa Khoa và Hóa Quyền đồng hội tam phương"])
+        emit("PAT-24", ["Mệnh"], [c(83)])
 
     lu_ming = next((s for s in ming.major_stars if s.sihua_transform == "Hóa Lộc"), None)
     if lu_ming is not None:
         emit(
             "PAT-25",
             ["Mệnh"],
-            [f"{lu_ming.name} Hóa Lộc tọa thủ Mệnh"],
+            [c(84, lu_ming.name)],
             [],
             [],
-            f"{lu_ming.name} Hóa Lộc Thủ Mệnh",
+            c(85, lu_ming.name),
         )
 
     tai_pal = next((p for p in chart.palaces if p.palace_name == "Tài Bạch"), None)
@@ -573,7 +580,7 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         else None
     )
     if tai_pal is not None and lu_tai is not None:
-        emit("PAT-26", ["Tài Bạch"], [f"{lu_tai.name} Hóa Lộc nhập Tài Bạch"])
+        emit("PAT-26", ["Tài Bạch"], [c(86, lu_tai.name)])
 
     quan_pal = next((p for p in chart.palaces if p.palace_name == "Quan Lộc"), None)
     q_quan = (
@@ -582,7 +589,7 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         else None
     )
     if quan_pal is not None and q_quan is not None:
-        emit("PAT-27", ["Quan Lộc"], [f"{q_quan.name} Hóa Quyền nhập Quan Lộc"])
+        emit("PAT-27", ["Quan Lộc"], [c(87, q_quan.name)])
 
     than_pal = chart.palaces[chart.than_branch]
     for t_pal in (ming, than_pal):
@@ -598,10 +605,10 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
             emit(
                 "PAT-28",
                 [t_pal.palace_name],
-                [f"{k_star.name} Hóa Khoa tọa {t_pal.palace_name}"],
+                [c(88, k_star.name, t_pal.palace_name)],
                 [],
                 [],
-                "Hóa Khoa Thủ Mệnh" if t_pal.is_menh else "Hóa Khoa Cư Thân",
+                c(89 if t_pal.is_menh else 90),
             )
             break
 
@@ -610,10 +617,10 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         emit(
             "PAT-29",
             [lt_pal.palace_name],
-            [f"Lộc Tồn tọa thủ {lt_pal.palace_name}"],
+            [c(91, lt_pal.palace_name)],
             [],
             [],
-            "Lộc Tồn Thủ Mệnh" if lt_pal.is_menh else "Lộc Tồn Thủ Thân",
+            c(92 if lt_pal.is_menh else 93),
         )
 
     ma_pal = _find_pal(chart, "Thiên Mã")
@@ -622,15 +629,10 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         emit(
             "PAT-30",
             [ma_pal.palace_name],
-            [
-                f"Thiên Mã tại {ma_pal.palace_name}",
-                *(["Hội Lộc Tồn / Hóa Lộc"] if with_lu else []),
-            ],
+            [c(94, ma_pal.palace_name), *([c(95)] if with_lu else [])],
             [],
-            ["Thiên Mã gặp Tuần / Triệt"] if (ma_pal.triet_lo or ma_pal.tuan_trung) else [],
-            "Lộc Mã Giao Trì"
-            if with_lu
-            else ("Thiên Mã Thủ Mệnh" if ma_pal.is_menh else "Thiên Mã Cư Thiên Di"),
+            [c(96)] if (ma_pal.triet_lo or ma_pal.tuan_trung) else [],
+            c(97 if with_lu else (98 if ma_pal.is_menh else 99)),
             "THUONG_CACH" if with_lu else "TRUNG_CACH",
         )
 
@@ -645,14 +647,14 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
         emit(
             "PAT-31",
             ["Mệnh"],
-            ["Văn Xương – Văn Khúc đồng hội tam phương"],
+            [c(100)],
             [],
-            ["Xương / Khúc Hóa Kỵ"] if xk_ky else [],
+            [c(101)] if xk_ky else [],
         )
     if "Tả Phụ" in sf and "Hữu Bật" in sf:
-        emit("PAT-32", ["Mệnh"], ["Tả Phụ – Hữu Bật đồng hội tam phương"])
+        emit("PAT-32", ["Mệnh"], [c(102)])
     if "Thiên Khôi" in sf and "Thiên Việt" in sf:
-        emit("PAT-33", ["Mệnh"], ["Thiên Khôi – Thiên Việt đồng hội tam phương"])
+        emit("PAT-33", ["Mệnh"], [c(103)])
 
     for p in (ming, opp_ming):
         ky = next(
@@ -663,45 +665,41 @@ def detect_structured_patterns(chart: ZiweiChartIR) -> list[ZiweiStructuredPatte
             emit(
                 "PAT-35",
                 [p.palace_name],
-                [f"{ky.name} Hóa Kỵ tọa tại {p.palace_name}"],
-                ["Tuần / Triệt chế giảm xung lực Hóa Kỵ"]
-                if (p.tuan_trung or p.triet_lo)
-                else [],
+                [c(104, ky.name, p.palace_name)],
+                [c(105)] if (p.tuan_trung or p.triet_lo) else [],
                 [],
-                f"{ky.name} Hóa Kỵ Thủ Mệnh"
-                if p.branch_index == chart.menh_branch
-                else f"{ky.name} Hóa Kỵ Xung Mệnh",
+                c(106 if p.branch_index == chart.menh_branch else 107, ky.name),
             )
 
     if _pal_has_sh(ming, "Hóa Kỵ") and _is_clamping(prev_ming, next_ming, "Kình Dương", "Đà La"):
-        emit("PAT-36", list(clamp_pals), ["Mệnh tọa Hóa Kỵ bị Kình – Đà giáp"])
+        emit("PAT-36", list(clamp_pals), [c(108)])
     if _is_clamping(prev_ming, next_ming, "Hỏa Tinh", "Linh Tinh"):
         emit(
             "PAT-37",
             list(clamp_pals),
-            ["Hỏa Tinh – Linh Tinh giáp Mệnh"],
-            ["Mệnh có Tham Lang"] if _has_star(ming, "Tham Lang") else [],
+            [c(109)],
+            [c(110)] if _has_star(ming, "Tham Lang") else [],
         )
     if _is_clamping(prev_ming, next_ming, "Địa Không", "Địa Kiếp"):
-        emit("PAT-38", list(clamp_pals), ["Địa Không – Địa Kiếp giáp Mệnh"])
+        emit("PAT-38", list(clamp_pals), [c(111)])
     if "Liêm Trinh" in sf and "Thất Sát" in sf and "Kình Dương" in sf:
         emit(
             "PAT-39",
             ["Mệnh"],
-            ["Liêm Trinh, Thất Sát, Kình Dương hội tam phương"],
-            ["Có Khoa / Khôi chế hóa"] if (h_khoa or "Thiên Khôi" in sf) else [],
+            [c(112)],
+            [c(113)] if (h_khoa or "Thiên Khôi" in sf) else [],
         )
     if "Cự Môn" in sf and "Hỏa Tinh" in sf and "Kình Dương" in sf:
-        emit("PAT-40", ["Mệnh"], ["Cự Môn, Hỏa Tinh, Kình Dương hội tam phương"])
+        emit("PAT-40", ["Mệnh"], [c(114)])
     if "Linh Tinh" in sf and "Văn Xương" in sf and "Đà La" in sf and "Vũ Khúc" in sf:
-        emit("PAT-41", ["Mệnh"], ["Linh Tinh, Văn Xương, Đà La, Vũ Khúc tứ tinh hội"])
+        emit("PAT-41", ["Mệnh"], [c(115)])
     if ming.branch_index == 6 and _has_star(ming, "Kình Dương"):
         bn = []
         if "Thất Sát" in sf or "Phá Quân" in sf or _has_star(ming, "Thiên Đồng"):
-            bn.append("Hội Thất Sát / Phá Quân / Đồng Lương")
+            bn.append(c(116))
         if "Thiên Khôi" in sf or "Thiên Việt" in sf or h_quyen:
-            bn.append("Đắc Quyền / Khôi Việt gia trì")
-        emit("PAT-42", ["Mệnh"], ["Kình Dương cư Ngọ thủ Mệnh"], bn)
+            bn.append(c(117))
+        emit("PAT-42", ["Mệnh"], [c(118)], bn)
 
     return out
 
@@ -768,6 +766,7 @@ def detect_dinh_tap_cuc(
     target_year: int | None = None,
 ) -> ZiweiDinhTapReportIR:
     cat = load_ziwei_pattern_catalog()
+    c = _clause_fn(cat.clauses)
     sorted_dx = sorted(chart.palaces, key=lambda p: p.dai_han_start_age)
     all_hits: list[ZiweiDinhTapHitIR] = []
 
@@ -775,11 +774,18 @@ def detect_dinh_tap_cuc(
         meta = cat.dinh_tap.get(dt_id)
         if meta is None:
             return
-        default_pfx = (
-            f"Đại Hạn {dx.dai_han_start_age}–{dx.dai_han_end_age}t "
-            f"({dx.palace_name} · {dx.branch_vi})"
+        detail_str = (
+            c(122, prefix_vi, meta[6])
+            if prefix_vi is not None
+            else c(
+                119,
+                dx.dai_han_start_age,
+                dx.dai_han_end_age,
+                dx.palace_name,
+                dx.branch_vi,
+                meta[6],
+            )
         )
-        prefix = prefix_vi if prefix_vi is not None else default_pfx
         all_hits.append(
             ZiweiDinhTapHitIR(
                 id=dt_id,
@@ -797,7 +803,7 @@ def detect_dinh_tap_cuc(
                 palace_branch=dx.branch_index,
                 palace_branch_vi=dx.branch_vi,
                 palace_name=dx.palace_name,
-                detail_vi=f"{prefix}: {meta[6]}",
+                detail_vi=detail_str,
                 advice_vi=meta[7],
             )
         )
@@ -834,8 +840,14 @@ def detect_dinh_tap_cuc(
             push_dx(
                 "DT-05",
                 cur,
-                f"Nối tiếp {prev.dai_han_start_age}–{prev.dai_han_end_age}t sang "
-                f"{cur.dai_han_start_age}–{cur.dai_han_end_age}t ({cur.palace_name})",
+                c(
+                    120,
+                    prev.dai_han_start_age,
+                    prev.dai_han_end_age,
+                    cur.dai_han_start_age,
+                    cur.dai_han_end_age,
+                    cur.palace_name,
+                ),
             )
 
     dt06 = cat.dinh_tap.get("DT-06")
@@ -865,10 +877,7 @@ def detect_dinh_tap_cuc(
                         palace_branch=b2,
                         palace_branch_vi=pal2.branch_vi,
                         palace_name=pal2.palace_name,
-                        detail_vi=(
-                            f"Năm {y1}–{y1 + 1} ({age}–{age + 1}t Âm, "
-                            f"cung {pal2.palace_name}): {dt06[6]}"
-                        ),
+                        detail_vi=c(121, y1, y1 + 1, age, age + 1, pal2.palace_name, dt06[6]),
                         advice_vi=dt06[7],
                     )
                 )

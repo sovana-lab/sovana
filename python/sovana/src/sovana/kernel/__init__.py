@@ -11,6 +11,7 @@ from sovana.geo_time.models import CalendarMode, NormalizedBirthTemporal
 from sovana.kernel.bazi import (
     ELEMENTS_VI,
     cast_bazi_chart,
+    compute_bazi_trang_sinh,
     compute_ten_god_index,
     stem_element_index,
 )
@@ -21,19 +22,33 @@ from sovana.kernel.data import (
     load_ziwei_pattern_catalog,
 )
 from sovana.kernel.liuyao import (
+    analyze_liuyao_focus_target,
     cast_liuyao_chart,
     compute_liuyao_relative_vi,
     derive_mai_hoa_lines,
 )
 from sovana.kernel.models import (
     BaziAxiomSpec,
+    BaziBranchInteractionIR,
     BaziChartIR,
     BaziDaiVanIR,
+    BaziDaiVanStartDetailIR,
     BaziDieuHauIR,
+    BaziDungThanSynthesisIR,
     BaziHiddenStemIR,
+    BaziInteractionsCatalogSpec,
+    BaziInteractionsIR,
+    BaziLuuNguyetIR,
+    BaziLuuNienIR,
+    BaziPhuUcDungThanIR,
     BaziPillarDetailIR,
     BaziPillarPosition,
+    BaziSpecialPattern,
+    BaziStemInteractionIR,
+    BaziStrengthBreakdownIR,
     BaziStrengthClass,
+    BaziThanSatCatalogSpec,
+    BaziThanSatEntryIR,
     ChartIR,
     CucNumber,
     DieuHauEntrySpec,
@@ -47,11 +62,19 @@ from sovana.kernel.models import (
     LiuyaoAxiomSpec,
     LiuyaoCastMethod,
     LiuyaoChartIR,
+    LiuyaoDungThanAnalysisIR,
+    LiuyaoDungThanSource,
+    LiuyaoFocusRelative,
+    LiuyaoHexagramDiagnosticsIR,
     LiuyaoHexagramSpec,
     LiuyaoHexagramSummaryIR,
     LiuyaoLineIR,
     LiuyaoLineValue,
+    LiuyaoNguyetPhaStatus,
     LiuyaoPhucThanIR,
+    LiuyaoSeasonStrength,
+    LiuyaoStructuralMode,
+    LiuyaoTuanKhongKind,
     NapAmEntrySpec,
     NhamSihuaVariant,
     SihuaTransform,
@@ -190,6 +213,7 @@ def compile_chart_ir(
     liuyao_lines: Sequence[int] | None = None,
     cast_mai_hoa: bool = False,
     include_bac_phai_phi_tinh: bool = False,
+    liuyao_focus_relative: LiuyaoFocusRelative | None = None,
 ) -> ChartIR:
     ziwei_nam_phai = cast_ziwei_chart(temporal, gender, "nam-phai", target_year)
     ziwei_toan_thu = cast_ziwei_chart(temporal, gender, "toan-thu", target_year)
@@ -199,13 +223,15 @@ def compile_chart_ir(
         else None
     )
     empirical_forks = compute_empirical_forks(temporal, ziwei_nam_phai, ziwei_toan_thu)
-    bazi = cast_bazi_chart(temporal, gender)
+    bazi = cast_bazi_chart(temporal, gender, target_year)
 
     liuyao: LiuyaoChartIR | None = None
     if liuyao_lines is not None:
-        liuyao = cast_liuyao_chart(temporal, liuyao_lines, "manual-lines")
+        liuyao = cast_liuyao_chart(temporal, liuyao_lines, "manual-lines", liuyao_focus_relative)
     elif cast_mai_hoa is True:
-        liuyao = cast_liuyao_chart(temporal, derive_mai_hoa_lines(temporal), "mai-hoa")
+        liuyao = cast_liuyao_chart(
+            temporal, derive_mai_hoa_lines(temporal), "mai-hoa", liuyao_focus_relative
+        )
 
     return ChartIR(
         schema_version="1.0.0",
@@ -225,6 +251,7 @@ def cast_divination_at_instant(
     location: str | dict[str, Any] = "Hà Nội",
     calendar_mode: CalendarMode = "VN_UTC7",
     lines: Sequence[int] | None = None,
+    focus_relative: LiuyaoFocusRelative | None = None,
 ) -> InquiryDivinationIR:
     effective_now_ms = int(now_ms if now_ms is not None else int(time.time() * 1000))
     utc7_ms = effective_now_ms + 25_200_000
@@ -251,7 +278,7 @@ def cast_divination_at_instant(
     effective_lines: Sequence[int] = (
         lines if lines is not None else derive_mai_hoa_lines(inquiry_temporal)
     )
-    liuyao = cast_liuyao_chart(inquiry_temporal, effective_lines, method)
+    liuyao = cast_liuyao_chart(inquiry_temporal, effective_lines, method, focus_relative)
 
     utc7_iso_wall_clock = (
         f"{year:04d}-{month:02d}-{day:02d}T{hour:02d}:{minute:02d}:{second:02d}"
@@ -274,13 +301,26 @@ def cast_divination_at_instant(
 
 __all__ = [
     "BaziAxiomSpec",
+    "BaziBranchInteractionIR",
     "BaziChartIR",
     "BaziDaiVanIR",
+    "BaziDaiVanStartDetailIR",
     "BaziDieuHauIR",
+    "BaziDungThanSynthesisIR",
     "BaziHiddenStemIR",
+    "BaziInteractionsCatalogSpec",
+    "BaziInteractionsIR",
+    "BaziLuuNguyetIR",
+    "BaziLuuNienIR",
+    "BaziPhuUcDungThanIR",
     "BaziPillarDetailIR",
     "BaziPillarPosition",
+    "BaziSpecialPattern",
+    "BaziStemInteractionIR",
+    "BaziStrengthBreakdownIR",
     "BaziStrengthClass",
+    "BaziThanSatCatalogSpec",
+    "BaziThanSatEntryIR",
     "ChartIR",
     "CucNumber",
     "DieuHauEntrySpec",
@@ -295,11 +335,19 @@ __all__ = [
     "LiuyaoAxiomSpec",
     "LiuyaoCastMethod",
     "LiuyaoChartIR",
+    "LiuyaoDungThanAnalysisIR",
+    "LiuyaoDungThanSource",
+    "LiuyaoFocusRelative",
+    "LiuyaoHexagramDiagnosticsIR",
     "LiuyaoHexagramSpec",
     "LiuyaoHexagramSummaryIR",
     "LiuyaoLineIR",
     "LiuyaoLineValue",
+    "LiuyaoNguyetPhaStatus",
     "LiuyaoPhucThanIR",
+    "LiuyaoSeasonStrength",
+    "LiuyaoStructuralMode",
+    "LiuyaoTuanKhongKind",
     "NapAmEntrySpec",
     "NhamSihuaVariant",
     "SihuaTransform",
@@ -351,6 +399,7 @@ __all__ = [
     "ZiweiTuHoaDirection",
     "ZiweiTuHoaEntryIR",
     "ZiweiTuHoaEntryKind",
+    "analyze_liuyao_focus_target",
     "analyze_ziwei_multi_layer_sihua",
     "build_phi_cung_matrix",
     "cast_bazi_chart",
@@ -359,6 +408,7 @@ __all__ = [
     "cast_ziwei_chart",
     "compare_code_point",
     "compile_chart_ir",
+    "compute_bazi_trang_sinh",
     "compute_empirical_forks",
     "compute_liuyao_relative_vi",
     "compute_ten_god_index",

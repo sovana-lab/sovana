@@ -12,6 +12,7 @@ fs.mkdirSync(dataDir, { recursive: true });
 const filesToCopy = [
   ['specs/sample_rules/public_rules_50.json', 'public_rules_50.json'],
   ['specs/sample_rules/terminology_vi.json', 'terminology_vi.json'],
+  ['specs/sample_rules/rectification_questions.json', 'rectification_questions.json'],
 ];
 
 for (const [srcRel, dstName] of filesToCopy) {

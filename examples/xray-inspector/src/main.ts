@@ -138,10 +138,12 @@ function ensureXrayDataInitialized(): void {
     bacPhaiPhiTinh: SOVANA_SHOWCASE_SPECS.bacPhaiPhiTinh,
     bazi: SOVANA_SHOWCASE_SPECS.bazi,
     liuyao: SOVANA_SHOWCASE_SPECS.liuyao,
+    ziweiPatterns: SOVANA_SHOWCASE_SPECS.ziweiPatterns,
   });
   initSolverBrowser({
     sampleRules: PUBLIC_RULES_50,
     terminologyVi: SOVANA_SHOWCASE_SPECS.terminologyVi,
+    rectificationQuestions: SOVANA_SHOWCASE_SPECS.rectificationQuestions,
   });
   xrayDataInitialized = true;
 }

@@ -32,7 +32,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 def test_church_rosser_confluence_20_permutations() -> None:
     rules = load_sample_rules()
-    assert len(rules) == 56
+    assert len(rules) == 72
 
     temporal = normalize_birth_temporal(
         1980,
@@ -48,7 +48,7 @@ def test_church_rosser_confluence_20_permutations() -> None:
     baseline = evaluate_rules_dag(chart, rules)
     baseline_sha = sha256_canonical(baseline)
     baseline_json = canonical_json(baseline)
-    assert baseline.total_rules_evaluated == 56
+    assert baseline.total_rules_evaluated == 72
     assert baseline.strata_evaluated == [1, 2]
     assert len(baseline.nodes) > 0
 
@@ -1210,3 +1210,88 @@ def test_nullable_palace_and_context_filter_lockstep() -> None:
     assert ts_out["palSha"] == sha256_canonical(py_pal_rep)
     assert ts_out["ctxVal"] is None
     assert ts_out["ctxSha"] == sha256_canonical(py_ctx_rep)
+
+
+def test_v2_m2_bazi_liuyao_ast_ops_lockstep() -> None:
+    solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
+    if not solver_dist.exists():
+        pytest.skip("sovana-solver dist not built yet")
+
+    t = normalize_birth_temporal(1990, 6, 15, 14, 30, "Hà Nội")
+    chart = compile_chart_ir(
+        t,
+        "male",
+        target_year=2026,
+        liuyao_lines=[9, 7, 8, 6, 7, 8],
+        liuyao_focus_relative="Quan Quỷ",
+    )
+    assert chart.liuyao is not None
+    dung_el = chart.bazi.dung_than_synthesis.dung_than_element_vi
+    sp = chart.bazi.strength_breakdown.special_pattern
+    first_tag = chart.liuyao.hexagram_diagnostics.summary_tags[0]
+
+    rules = [
+        {
+            "id": "PY-V2-DUNG",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "CAT",
+            "when": {"op": "bazi_dung_than_is", "elementVi": dung_el, "role": "dungThan"},
+            "claimVi": "Khớp Dụng Thần",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-V2-SP",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "TRUNG",
+            "when": {"op": "bazi_special_pattern_is", "pattern": sp},
+            "claimVi": "Khớp Đặc Cách",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-V2-LY-STATUS",
+            "silo": "liuyao",
+            "stratum": 1,
+            "domain": "quan",
+            "polarity": "CAT",
+            "when": {
+                "op": "liuyao_dung_than_status",
+                "source": chart.liuyao.dung_than_analysis.dung_than_source,
+            },
+            "claimVi": "Khớp Dụng Thần Lục Hào",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-V2-LY-FLAG",
+            "silo": "liuyao",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "TRUNG",
+            "when": {"op": "liuyao_hexagram_flag", "flag": first_tag},
+            "claimVi": "Khớp cờ Quái",
+            "classicalSource": "Test",
+        },
+    ]
+
+    py_rep = evaluate_rules_dag(chart, rules)
+    assert len(py_rep.nodes) == 4
+
+    node_script = (
+        "import fs from 'node:fs';"
+        "import { sha256Canonical } from './packages/geo-time/dist/index.js';"
+        "import { evaluateRulesDAG } from './packages/solver/dist/index.js';"
+        "const { chart, rules } = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+        "console.log(sha256Canonical(evaluateRulesDAG(chart, rules)));"
+    )
+    ts_sha = subprocess.check_output(
+        ["node", "--input-type=module", "-e", node_script],
+        cwd=REPO_ROOT,
+        input=json.dumps({"chart": chart.to_canonical_dict(), "rules": rules}),
+        text=True,
+        encoding="utf-8",
+    ).strip()
+    assert sha256_canonical(py_rep) == ts_sha
+

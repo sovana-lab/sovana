@@ -41,6 +41,14 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       'cast_iching_hexagram',
       'compare_charts_hopban',
     ]);
+    for (const tool of tools) {
+      expect(tool.annotations).toEqual({
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      });
+    }
   });
 
   it('resolves Vietnam 63<->34 locations and detects 1968 Saigon UTC+8 historical timezone & VN/CN lunar divergence', () => {
@@ -191,6 +199,56 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       targetYear: 2026,
     }) as { report: { silo: string } };
     expect(bpHopban.report.silo).toBe('bac-phai-phi-tinh');
+
+    // V2-M2 tool extensions: includeDinhTapCuc, Bazi targetYear, and I-Ching focusRelative
+    const zwDinhTap = callSovanaTool('compile_ziwei_chart', {
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 30,
+      gender: 'male',
+      location: 'Hà Nội',
+      targetYear: 2026,
+      includeDinhTapCuc: true,
+    }) as { dinhTapCuc: { targetYear: number; allHits: unknown[] } };
+    expect(zwDinhTap.dinhTapCuc.targetYear).toBe(2026);
+    expect(Array.isArray(zwDinhTap.dinhTapCuc.allHits)).toBe(true);
+
+    const baziWithTransit = callSovanaTool('compile_bazi_chart', {
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 30,
+      gender: 'male',
+      location: 'Hà Nội',
+      targetYear: 2026,
+    }) as {
+      bazi: {
+        luuNien: { targetYear: number };
+        luuNguyet: unknown[];
+        dungThanSynthesis: { priorityMode: string };
+      };
+    };
+    expect(baziWithTransit.bazi.luuNien.targetYear).toBe(2026);
+    expect(baziWithTransit.bazi.luuNguyet).toHaveLength(12);
+    expect(baziWithTransit.bazi.dungThanSynthesis.priorityMode.length).toBeGreaterThan(0);
+
+    const ichingFocused = callSovanaTool('cast_iching_hexagram', {
+      nowMs: Date.UTC(2026, 10, 26, 9, 0, 0),
+      lines: [7, 8, 9, 7, 6, 8],
+      focusRelative: 'Thê Tài',
+    }) as {
+      divination: {
+        liuyao: {
+          dungThanAnalysis: { effectiveTargetVi: string; dungThanSource: string };
+          hexagramDiagnostics: { primaryStructuralMode: string };
+        };
+      };
+    };
+    expect(ichingFocused.divination.liuyao.dungThanAnalysis.effectiveTargetVi).toBe('Thê Tài');
+    expect(ichingFocused.divination.liuyao.hexagramDiagnostics.primaryStructuralMode.length).toBeGreaterThan(0);
   });
 
   it('returns MCP isError=true on invalid tool inputs instead of crashing', () => {
@@ -301,6 +359,10 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, hour: '2abc' } },
       { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, leapMonthPolicy: 'bogus' } },
       { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, lateZiPolicy: 'bogus' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', includeDinhTapCuc: null } },
+      { name: 'compile_bazi_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', targetYear: null } },
+      { name: 'cast_iching_hexagram', arguments: { nowMs: 1700000000000, focusRelative: null } },
+      { name: 'cast_iching_hexagram', arguments: { nowMs: 1700000000000, focusRelative: 'bogus' } },
     ];
     badCases.forEach((tc, idx) => {
       const r = handleJsonRpcRequest({

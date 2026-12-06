@@ -11,6 +11,8 @@ declare module 'virtual:sovana-brand' {
     bacPhaiPhiTinh: Record<string, unknown>;
     bazi: Record<string, unknown>;
     liuyao: Record<string, unknown>;
+    ziweiPatterns: import('sovana-kernel').ZiweiPatternCatalogSpec;
     terminologyVi: Record<string, unknown>;
+    rectificationQuestions: readonly import('sovana-solver').RectificationQuestion[];
   };
 }

@@ -1,8 +1,6 @@
 import {
   MS_PER_DAY,
   civilFromEpochDay,
-  floorDivBig,
-  floorModBig,
   normalizeBirthTemporal,
   type NormalizedBirthTemporal,
 } from 'sovana-geo-time';
@@ -42,8 +40,19 @@ export {
   type MultiLayerSihuaOptions,
 } from './sihua.js';
 export { detectDinhTapCuc, detectStructuredPatterns } from './patterns.js';
-export { ELEMENTS_VI, castBaziChart, computeTenGodIndex, stemElementIndex } from './bazi.js';
-export { castLiuyaoChart, computeLiuyaoRelativeVi, deriveMaiHoaLines } from './liuyao.js';
+export {
+  ELEMENTS_VI,
+  castBaziChart,
+  computeBaziTrangSinh,
+  computeTenGodIndex,
+  stemElementIndex,
+} from './bazi.js';
+export {
+  analyzeLiuyaoFocusTarget,
+  castLiuyaoChart,
+  computeLiuyaoRelativeVi,
+  deriveMaiHoaLines,
+} from './liuyao.js';
 
 export function computeEmpiricalForks(
   temporal: NormalizedBirthTemporal,
@@ -56,44 +65,25 @@ export function computeEmpiricalForks(
   for (let b = 0; b < 12; b++) {
     const pNam = namPhai.palaces[b]!;
     const pToan = toanThu.palaces[b]!;
+    const pushF = (starName: string, namPhaiSihua: ZiweiChartIR['palaces'][0]['majorStars'][0]['sihuaTransform'], toanThuSihua: typeof namPhaiSihua) =>
+      forkedStars.push({ starName, branchIndex: b, palaceName: pNam.palaceName, namPhaiSihua, toanThuSihua });
 
     for (let i = 0; i < pNam.majorStars.length; i++) {
       const sNam = pNam.majorStars[i]!;
       const sToan = pToan.majorStars[i]!;
-      if (sNam.brightness !== sToan.brightness) {
-        brightnessDiffCount++;
-      }
-      if (sNam.sihuaTransform !== sToan.sihuaTransform) {
-        forkedStars.push({
-          starName: sNam.name,
-          branchIndex: b,
-          palaceName: pNam.palaceName,
-          namPhaiSihua: sNam.sihuaTransform,
-          toanThuSihua: sToan.sihuaTransform,
-        });
-      }
+      if (sNam.brightness !== sToan.brightness) brightnessDiffCount++;
+      if (sNam.sihuaTransform !== sToan.sihuaTransform) pushF(sNam.name, sNam.sihuaTransform, sToan.sihuaTransform);
     }
 
-    // ponytail: both minorStars arrays are sorted by code point; zero-alloc two-pointer scan replaces 12 Maps
     const toanMinors = pToan.minorStars;
     let ti = 0;
     const tLen = toanMinors.length;
     for (let ni = 0; ni < pNam.minorStars.length; ni++) {
       const sNam = pNam.minorStars[ni]!;
-      while (ti < tLen && toanMinors[ti]!.name < sNam.name) {
-        ti++;
-      }
+      while (ti < tLen && toanMinors[ti]!.name < sNam.name) ti++;
       const sToan = ti < tLen && toanMinors[ti]!.name === sNam.name ? toanMinors[ti]! : undefined;
       const toanSihua = sToan ? sToan.sihuaTransform : null;
-      if (sNam.sihuaTransform !== toanSihua) {
-        forkedStars.push({
-          starName: sNam.name,
-          branchIndex: b,
-          palaceName: pNam.palaceName,
-          namPhaiSihua: sNam.sihuaTransform,
-          toanThuSihua: toanSihua,
-        });
-      }
+      if (sNam.sihuaTransform !== toanSihua) pushF(sNam.name, sNam.sihuaTransform, toanSihua);
     }
   }
 
@@ -124,13 +114,13 @@ export function compileChartIR(input: CompileChartInput): ChartIR {
     ? castZiweiChart(temporal, gender, 'bac-phai-phi-tinh', targetYear)
     : undefined;
   const empiricalForks = computeEmpiricalForks(temporal, ziweiNamPhai, ziweiToanThu);
-  const bazi = castBaziChart(temporal, gender);
+  const bazi = castBaziChart(temporal, gender, targetYear);
 
   let liuyao = null;
   if (liuyaoLines !== undefined) {
-    liuyao = castLiuyaoChart(temporal, liuyaoLines, 'manual-lines');
+    liuyao = castLiuyaoChart(temporal, liuyaoLines, 'manual-lines', input.liuyaoFocusRelative);
   } else if (castMaiHoa === true) {
-    liuyao = castLiuyaoChart(temporal, deriveMaiHoaLines(temporal), 'mai-hoa');
+    liuyao = castLiuyaoChart(temporal, deriveMaiHoaLines(temporal), 'mai-hoa', input.liuyaoFocusRelative);
   }
 
   return {
@@ -148,10 +138,9 @@ export function compileChartIR(input: CompileChartInput): ChartIR {
 
 export function castDivinationAtInstant(input?: CastDivinationInput): InquiryDivinationIR {
   const effectiveNowMs = Math.trunc(input?.nowMs ?? Date.now());
-  const utc7Ms = BigInt(effectiveNowMs) + 25_200_000n;
-  const msPerDayBig = BigInt(MS_PER_DAY);
-  const epochDay = Number(floorDivBig(utc7Ms, msPerDayBig));
-  const msOfDay = Number(floorModBig(utc7Ms, msPerDayBig));
+  const utc7Ms = effectiveNowMs + 25_200_000;
+  const epochDay = Math.floor(utc7Ms / MS_PER_DAY);
+  const msOfDay = utc7Ms - epochDay * MS_PER_DAY;
   const { year, month, day } = civilFromEpochDay(epochDay);
   const totalSeconds = Math.trunc(msOfDay / 1000);
   const hour = Math.trunc(totalSeconds / 3600);
@@ -171,7 +160,7 @@ export function castDivinationAtInstant(input?: CastDivinationInput): InquiryDiv
 
   const method = input?.lines !== undefined ? 'manual-lines' : 'mai-hoa';
   const effectiveLines = input?.lines !== undefined ? input.lines : deriveMaiHoaLines(inquiryTemporal);
-  const liuyao = castLiuyaoChart(inquiryTemporal, effectiveLines, method);
+  const liuyao = castLiuyaoChart(inquiryTemporal, effectiveLines, method, input?.focusRelative);
 
   const utc7IsoWallClock = `${String(year).padStart(4, '0')}-${pad2(month)}-${pad2(day)}T${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
   const inquiryTimeLabelVi = `Thời khắc hiện tại: ${pad2(hour)}:${pad2(minute)} · ${pad2(day)}/${pad2(month)}/${String(year).padStart(4, '0')} (Giờ ${inquiryTemporal.trueSolarTime.shichenBranchVi} · ${inquiryTemporal.pillars.dayPillar.labelVi})`;
