@@ -13,7 +13,7 @@ export function registerSolverLoaders(loaders: SolverDataLoaders): void {
 
 function requireLoaders(): SolverDataLoaders {
   if (!activeLoaders) {
-    throw new Error('@sovana/solver data loaders not registered.');
+    throw new Error('sovana-solver data loaders not registered.');
   }
   return activeLoaders;
 }

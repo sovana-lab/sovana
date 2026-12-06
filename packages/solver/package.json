@@ -1,5 +1,5 @@
 {
-  "name": "@sovana/solver",
+  "name": "sovana-solver",
   "version": "0.2.0",
   "description": "Zero-dependency Stratified Forward-Chaining DAG Solver with Paraconsistent Conflict Tracking and Shannon-Entropy Anti-Barnum Bayesian Rectification.",
   "license": "MIT",
@@ -53,8 +53,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@sovana/geo-time": "workspace:*",
-    "@sovana/kernel": "workspace:*"
+    "sovana-geo-time": "workspace:*",
+    "sovana-kernel": "workspace:*"
   },
   "repository": {
     "type": "git",

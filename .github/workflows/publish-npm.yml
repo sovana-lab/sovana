@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   publish-npm:
-    name: Build, Verify & Publish @sovana/* to npm
+    name: Build, Verify & Publish sovana-* to npm
     runs-on: ubuntu-latest
     env:
       PYTHONUTF8: "1"
@@ -73,7 +73,7 @@ jobs:
       - name: Verify standalone packed tarballs (offline npx simulation)
         run: node scripts/test-packed-npx.mjs
 
-      - name: Publish @sovana/* packages to npm with provenance
+      - name: Publish sovana-* packages to npm with provenance
         if: steps.auth.outputs.has_token == 'true' && inputs.dry_run != true
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

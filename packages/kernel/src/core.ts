@@ -5,7 +5,7 @@ import {
   floorModBig,
   normalizeBirthTemporal,
   type NormalizedBirthTemporal,
-} from '@sovana/geo-time';
+} from 'sovana-geo-time';
 import { castBaziChart } from './bazi.js';
 import { castLiuyaoChart, deriveMaiHoaLines } from './liuyao.js';
 import type {

@@ -1,5 +1,5 @@
-// ponytail: compact prose & lookup tables keep @sovana/solver < 25 KB gzipped without external JSON plumbing
-import { BRANCHES_VI, STEMS_VI, floorMod } from '@sovana/geo-time';
+// ponytail: compact prose & lookup tables keep sovana-solver < 25 KB gzipped without external JSON plumbing
+import { BRANCHES_VI, STEMS_VI, floorMod } from 'sovana-geo-time';
 import {
   getSihuaTupleByStem,
   type BaziChartIR,
@@ -8,7 +8,7 @@ import {
   type ZiweiChartIR,
   type ZiweiPalaceIR,
   type ZiweiSilo,
-} from '@sovana/kernel';
+} from 'sovana-kernel';
 import type {
   HopBanBondType,
   HopBanCrossPhiHoaFlightIR,

@@ -15,7 +15,7 @@ export function registerKernelLoaders(loaders: KernelDataLoaders): void {
 
 function requireLoaders(): KernelDataLoaders {
   if (!activeLoaders) {
-    throw new Error('@sovana/kernel data loaders not registered.');
+    throw new Error('sovana-kernel data loaders not registered.');
   }
   return activeLoaders;
 }

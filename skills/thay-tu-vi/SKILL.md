@@ -1,11 +1,11 @@
 ---
 name: thay-tu-vi
-description: Zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) reading workflow supporting both Vietnamese Nam Phái (109 stars) and Toàn Thư schools via @sovana/mcp. Use when the user asks to cast, verify, or interpret a Tử Vi chart, Đại Hạn, Lưu Niên, Tứ Hóa, Vô Chính Diệu, or compare Nam Phái vs Toàn Thư placements.
+description: Zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) reading workflow supporting both Vietnamese Nam Phái (109 stars) and Toàn Thư schools via sovana-mcp. Use when the user asks to cast, verify, or interpret a Tử Vi chart, Đại Hạn, Lưu Niên, Tứ Hóa, Vô Chính Diệu, or compare Nam Phái vs Toàn Thư placements.
 ---
 
-# Thầy Tử Vi — Deterministic Zi Wei Dou Shu (`@sovana/mcp`)
+# Thầy Tử Vi — Deterministic Zi Wei Dou Shu (`sovana-mcp`)
 
-Read and interpret 12-palace Tử Vi Đẩu Số charts with **zero date or star hallucination**. Every astronomical, timezone, calendar, and star-placement calculation MUST come from `@sovana/mcp`.
+Read and interpret 12-palace Tử Vi Đẩu Số charts with **zero date or star hallucination**. Every astronomical, timezone, calendar, and star-placement calculation MUST come from `sovana-mcp`.
 
 ## Hard Invariants
 
@@ -22,7 +22,7 @@ Confirm:
 - Optional: `targetYear` for *Lưu Niên* & *Nguyệt Hạn*, and `silo` (`nam-phai` default for Vietnamese readings, `toan-thu`, or `both`).
 - If the birth hour is unknown, vague ("buổi sáng", "khoảng 9–11h"), or falls on a pre-1975 South Vietnam timezone border, route to `thay-dinh-gio` before locking a final reading.
 
-### 2. Call `@sovana/mcp` Deterministically
+### 2. Call `sovana-mcp` Deterministically
 1. If the user gave a **Lunar** birth date, call `convert_vietnam_calendar` with `mode: "lunar_to_solar"` first to obtain the exact Gregorian date.
 2. If the birthplace is an alias, district, or pre-2025/post-2025 province, call `resolve_vietnam_location` to confirm coordinates, `tzZone`, and `63 ↔ 34` province mapping.
 3. Call `compile_ziwei_chart` with:

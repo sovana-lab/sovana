@@ -1,4 +1,4 @@
-"""Pydantic v2 IR models and axiom spec structures matching @sovana/kernel."""
+"""Pydantic v2 IR models and axiom spec structures matching sovana-kernel."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Pydantic v2 models and typed structures matching @sovana/geo-time."""
+"""Pydantic v2 models and typed structures matching sovana-geo-time."""
 
 from __future__ import annotations
 

@@ -6,7 +6,7 @@ import {
   loadEphemeris,
   type NormalizedBirthTemporal,
   type PillarPair,
-} from '@sovana/geo-time';
+} from 'sovana-geo-time';
 import { loadBaziAxiom } from './store.js';
 import type {
   BaziChartIR,
@@ -74,7 +74,7 @@ function computeSecondsToTargetJie(temporal: NormalizedBirthTemporal, direction:
   const instantMs = temporal.trueSolarTime.instantUnixMs;
   const curIdx = temporal.solarTerm.index;
 
-  // In @sovana/geo-time SOLAR_TERMS_VI:
+  // In sovana-geo-time SOLAR_TERMS_VI:
   // Even termIndex (0=Xuân Phân, 2=Cốc Vũ, ..., 18=Đông Chí, 20=Đại Hàn, 22=Vũ Thủy) = Trung Khí (isMajorTerm: true)
   // Odd termIndex (1=Thanh Minh, 3=Lập Hạ, ..., 19=Tiểu Hàn, 21=Lập Xuân, 23=Kinh Trập) = Tiết / Jie (isMajorTerm: false)
   if (direction === 1) {

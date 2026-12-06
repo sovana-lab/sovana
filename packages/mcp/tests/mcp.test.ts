@@ -12,7 +12,7 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI_PATH = resolve(__dirname, '../dist/cli.js');
 
-describe('@sovana/mcp — Zero-Dependency Deterministic MCP Server', () => {
+describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
   it('exposes all 6 deterministic tools with valid JSON schemas via MCP JSON-RPC', () => {
     const init = handleJsonRpcRequest({
       jsonrpc: '2.0',
@@ -204,7 +204,7 @@ describe('@sovana/mcp — Zero-Dependency Deterministic MCP Server', () => {
     const initReply = JSON.parse(lines[0]!) as { id: number; result: { serverInfo: { name: string } } };
     const callReply = JSON.parse(lines[1]!) as { id: number; result: { isError: boolean; structuredContent: { resolved: { province63Code: string } } } };
     expect(initReply.id).toBe(1);
-    expect(initReply.result.serverInfo.name).toBe('@sovana/mcp');
+    expect(initReply.result.serverInfo.name).toBe('sovana-mcp');
     expect(callReply.id).toBe(2);
     expect(callReply.result.isError).toBe(false);
     expect(callReply.result.structuredContent.resolved.province63Code).toBe('01');

@@ -6,10 +6,10 @@ import {
   listProvinces63,
   normalizeBirthTemporal,
   sha256Canonical,
-} from '@sovana/geo-time';
-import { initGeoTimeBrowser } from '@sovana/geo-time/data';
-import { type ChartIR, compileChartIR } from '@sovana/kernel';
-import { initKernelBrowser } from '@sovana/kernel/data';
+} from 'sovana-geo-time';
+import { initGeoTimeBrowser } from 'sovana-geo-time/data';
+import { type ChartIR, compileChartIR } from 'sovana-kernel';
+import { initKernelBrowser } from 'sovana-kernel/data';
 import {
   type InvariantIntersectionReport,
   type QuestionSelectionResult,
@@ -21,8 +21,8 @@ import {
   createInitialRectificationState,
   evaluateRulesDAG,
   selectNextQuestion,
-} from '@sovana/solver';
-import { initSolverBrowser } from '@sovana/solver/data';
+} from 'sovana-solver';
+import { initSolverBrowser } from 'sovana-solver/data';
 import {
   PUBLIC_RULES_50,
   SOVANA_LOGO_SVG,

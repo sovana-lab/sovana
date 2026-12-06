@@ -1,15 +1,15 @@
-# `@sovana/mcp`
+# `sovana-mcp`
 
 Zero-dependency **Model Context Protocol (MCP)** stdio server for the [SOVANA](../../README.md) deterministic astronomical ephemeris (`NASA JPL DE440s`), bi-temporal Vietnam GIS (`63 ↔ 34`), Zi Wei Dou Shu (*Nam Phái* 109 stars & *Toàn Thư*), Bazi (*Cùng Thông Bảo Giám*), 64-hexagram I-Ching, and 2-chart Hop Ban engine.
 
-## Why use `@sovana/mcp`?
+## Why use `sovana-mcp`?
 
-LLMs routinely hallucinate lunar dates, solar terms, Can-Chi pillars, pre-1975 Vietnamese timezones, and 12-palace star placements. `@sovana/mcp` gives any MCP-compatible host (Claude Code, Claude Desktop, Antigravity, Gemini CLI, OpenAI Codex, OpenCode, Cursor, Windsurf, VS Code) **bit-exact NASA JPL `DE440s` calculations** over newline-delimited JSON-RPC 2.0 (`2025-03-26` & `2024-11-05`) with **zero third-party runtime dependencies** and bundled binary ephemeris data.
+LLMs routinely hallucinate lunar dates, solar terms, Can-Chi pillars, pre-1975 Vietnamese timezones, and 12-palace star placements. `sovana-mcp` gives any MCP-compatible host (Claude Code, Claude Desktop, Antigravity, Gemini CLI, OpenAI Codex, OpenCode, Cursor, Windsurf, VS Code) **bit-exact NASA JPL `DE440s` calculations** over newline-delimited JSON-RPC 2.0 (`2025-03-26` & `2024-11-05`) with **zero third-party runtime dependencies** and bundled binary ephemeris data.
 
 ## Quickstart (`npx` — Zero Setup)
 
 ```bash
-npx -y @sovana/mcp --version
+npx -y sovana-mcp --version
 ```
 
 ### Standard MCP Client Configuration (Claude Desktop / Cursor / Windsurf / Antigravity)
@@ -19,7 +19,7 @@ npx -y @sovana/mcp --version
   "mcpServers": {
     "sovana": {
       "command": "npx",
-      "args": ["-y", "@sovana/mcp"]
+      "args": ["-y", "sovana-mcp"]
     }
   }
 }
@@ -28,7 +28,7 @@ npx -y @sovana/mcp --version
 ### Claude Code CLI
 
 ```bash
-claude mcp add sovana -- npx -y @sovana/mcp
+claude mcp add sovana -- npx -y sovana-mcp
 ```
 
 ### OpenAI Codex (`~/.codex/config.toml`)
@@ -36,7 +36,7 @@ claude mcp add sovana -- npx -y @sovana/mcp
 ```toml
 [mcp_servers.sovana]
 command = "npx"
-args = ["-y", "@sovana/mcp"]
+args = ["-y", "sovana-mcp"]
 ```
 
 ### OpenCode (`opencode.json`)
@@ -47,7 +47,7 @@ args = ["-y", "@sovana/mcp"]
   "mcp": {
     "sovana": {
       "type": "local",
-      "command": ["npx", "-y", "@sovana/mcp"],
+      "command": ["npx", "-y", "sovana-mcp"],
       "enabled": true
     }
   }

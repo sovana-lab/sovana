@@ -23,13 +23,13 @@ importers:
 
   examples/xray-inspector:
     dependencies:
-      '@sovana/geo-time':
+      sovana-geo-time:
         specifier: workspace:*
         version: link:../../packages/geo-time
-      '@sovana/kernel':
+      sovana-kernel:
         specifier: workspace:*
         version: link:../../packages/kernel
-      '@sovana/solver':
+      sovana-solver:
         specifier: workspace:*
         version: link:../../packages/solver
     devDependencies:
@@ -60,7 +60,7 @@ importers:
 
   packages/kernel:
     dependencies:
-      '@sovana/geo-time':
+      sovana-geo-time:
         specifier: workspace:*
         version: link:../geo-time
     devDependencies:
@@ -79,13 +79,13 @@ importers:
 
   packages/mcp:
     dependencies:
-      '@sovana/geo-time':
+      sovana-geo-time:
         specifier: workspace:*
         version: link:../geo-time
-      '@sovana/kernel':
+      sovana-kernel:
         specifier: workspace:*
         version: link:../kernel
-      '@sovana/solver':
+      sovana-solver:
         specifier: workspace:*
         version: link:../solver
     devDependencies:
@@ -101,10 +101,10 @@ importers:
 
   packages/solver:
     dependencies:
-      '@sovana/geo-time':
+      sovana-geo-time:
         specifier: workspace:*
         version: link:../geo-time
-      '@sovana/kernel':
+      sovana-kernel:
         specifier: workspace:*
         version: link:../kernel
     devDependencies:

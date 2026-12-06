@@ -49,35 +49,35 @@ try {
     name: 'sovana-offline-npx-smoke',
     private: true,
     dependencies: {
-      '@sovana/mcp': `file:./${tarballs['@sovana/mcp']}`,
+      'sovana-mcp': `file:./${tarballs['sovana-mcp']}`,
     },
     overrides: {
-      '@sovana/geo-time': `file:./${tarballs['@sovana/geo-time']}`,
-      '@sovana/kernel': `file:./${tarballs['@sovana/kernel']}`,
-      '@sovana/solver': `file:./${tarballs['@sovana/solver']}`,
+      'sovana-geo-time': `file:./${tarballs['sovana-geo-time']}`,
+      'sovana-kernel': `file:./${tarballs['sovana-kernel']}`,
+      'sovana-solver': `file:./${tarballs['sovana-solver']}`,
     },
   };
   writeFileSync(join(workDir, 'package.json'), `${JSON.stringify(testPkg, null, 2)}\n`, 'utf8');
   runCmd('npm', ['install', '--offline', '--no-audit', '--no-fund'], workDir);
 
-  // 3. Verify packed @sovana/mcp/package.json has zero leftover `workspace:` references
+  // 3. Verify packed sovana-mcp/package.json has zero leftover `workspace:` references
   const installedMcpPkg = JSON.parse(
-    readFileSync(join(workDir, 'node_modules', '@sovana', 'mcp', 'package.json'), 'utf8'),
+    readFileSync(join(workDir, 'node_modules', 'sovana-mcp', 'package.json'), 'utf8'),
   );
   for (const [dep, spec] of Object.entries(installedMcpPkg.dependencies ?? {})) {
     if (String(spec).startsWith('workspace:')) {
-      throw new Error(`Packed @sovana/mcp still contains workspace protocol for ${dep}: ${spec}`);
+      throw new Error(`Packed sovana-mcp still contains workspace protocol for ${dep}: ${spec}`);
     }
   }
 
   // 4. Verify CLI via npx --no-install sovana-mcp --version
   const verOut = runCmd('npx', ['--no-install', 'sovana-mcp', '--version'], workDir);
-  if (verOut !== `@sovana/mcp ${version}`) {
-    throw new Error(`Unexpected version output from packed CLI: "${verOut}" (expected "@sovana/mcp ${version}")`);
+  if (verOut !== `sovana-mcp ${version}`) {
+    throw new Error(`Unexpected version output from packed CLI: "${verOut}" (expected "sovana-mcp ${version}")`);
   }
 
   // 5. Execute real stdio JSON-RPC 2.0 calls across ALL 6 tools from outside the monorepo
-  const cliPath = join(workDir, 'node_modules', '@sovana', 'mcp', 'dist', 'cli.js');
+  const cliPath = join(workDir, 'node_modules', 'sovana-mcp', 'dist', 'cli.js');
   const requests = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
@@ -201,7 +201,7 @@ try {
   }
 
   console.log(
-    `Standalone packed tarball & offline npx smoke test PASSED — @sovana/mcp@${version} (all 6 tools + DE440s ephemeris + bundled axioms verified outside monorepo)`,
+    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 6 tools + DE440s ephemeris + bundled axioms verified outside monorepo)`,
   );
 } finally {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

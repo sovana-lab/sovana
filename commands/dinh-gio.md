@@ -1,5 +1,5 @@
 ---
-description: Run Blind Birth-Hour Rectification (Định Bàn / Tìm Giờ Sinh) across candidate shichen hours via @sovana/mcp
+description: Run Blind Birth-Hour Rectification (Định Bàn / Tìm Giờ Sinh) across candidate shichen hours via sovana-mcp
 ---
 
 # `/dinh-gio` — Blind Birth-Hour Rectification

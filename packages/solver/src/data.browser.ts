@@ -29,7 +29,7 @@ async function fetchJson(url: string, label: string): Promise<unknown> {
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(
-      `Failed to fetch @sovana/solver ${label} (${res.status} ${res.statusText}) from ${url}`,
+      `Failed to fetch sovana-solver ${label} (${res.status} ${res.statusText}) from ${url}`,
     );
   }
   return (await res.json()) as unknown;
@@ -89,7 +89,7 @@ export async function preloadSolverData(urls?: SolverAssetUrls): Promise<void> {
 export function loadSampleRules(): RuleIR[] {
   if (!cachedRules) {
     throw new Error(
-      '@sovana/solver browser data not loaded. Call await preloadSolverData() or initSolverBrowser(...) first.',
+      'sovana-solver browser data not loaded. Call await preloadSolverData() or initSolverBrowser(...) first.',
     );
   }
   return cachedRules;
@@ -98,7 +98,7 @@ export function loadSampleRules(): RuleIR[] {
 export function loadTerminologyVi(): Record<string, unknown> {
   if (!cachedTerminology) {
     throw new Error(
-      '@sovana/solver browser data not loaded. Call await preloadSolverData() or initSolverBrowser(...) first.',
+      'sovana-solver browser data not loaded. Call await preloadSolverData() or initSolverBrowser(...) first.',
     );
   }
   return cachedTerminology;

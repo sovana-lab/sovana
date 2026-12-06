@@ -3,7 +3,7 @@ import type {
   LocationQuery,
   NormalizedBirthTemporal,
   PillarPair,
-} from '@sovana/geo-time';
+} from 'sovana-geo-time';
 
 export type Gender = 'male' | 'female';
 export type ZiweiSilo = 'nam-phai' | 'toan-thu';

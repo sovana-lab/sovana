@@ -1,4 +1,4 @@
-import { floorMod } from '@sovana/geo-time';
+import { floorMod } from 'sovana-geo-time';
 import { loadZiweiPatternCatalog } from './store.js';
 import type {
   SihuaTransform,

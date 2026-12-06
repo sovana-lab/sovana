@@ -1,5 +1,5 @@
-import { floorMod } from '@sovana/geo-time';
-import type { ChartIR, ZiweiChartIR, ZiweiPalaceIR } from '@sovana/kernel';
+import { floorMod } from 'sovana-geo-time';
+import type { ChartIR, ZiweiChartIR, ZiweiPalaceIR } from 'sovana-kernel';
 import { loadSampleRules } from './store.js';
 import type {
   ConditionAST,

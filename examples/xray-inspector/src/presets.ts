@@ -1,4 +1,4 @@
-import type { CalendarMode, LeapMonthPolicy } from '@sovana/geo-time';
+import type { CalendarMode, LeapMonthPolicy } from 'sovana-geo-time';
 
 export interface XrayBirthFormState {
   presetId: string;

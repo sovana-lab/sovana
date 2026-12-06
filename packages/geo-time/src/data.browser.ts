@@ -23,7 +23,7 @@ async function fetchBinary(url: string, label: string): Promise<Uint8Array> {
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(
-      `Failed to fetch @sovana/geo-time ${label} (${res.status} ${res.statusText}) from ${url}`,
+      `Failed to fetch sovana-geo-time ${label} (${res.status} ${res.statusText}) from ${url}`,
     );
   }
   return new Uint8Array(await res.arrayBuffer());
@@ -33,7 +33,7 @@ async function fetchJson<T>(url: string, label: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(
-      `Failed to fetch @sovana/geo-time ${label} (${res.status} ${res.statusText}) from ${url}`,
+      `Failed to fetch sovana-geo-time ${label} (${res.status} ${res.statusText}) from ${url}`,
     );
   }
   return (await res.json()) as T;
@@ -92,7 +92,7 @@ export async function preloadGeoTimeData(urls?: GeoTimeAssetUrls): Promise<void>
 export function loadEphemeris(): EphemerisTable {
   if (!cachedEphemeris) {
     throw new Error(
-      '@sovana/geo-time browser data not loaded. Call await preloadGeoTimeData() or initGeoTimeBrowser(...) first.',
+      'sovana-geo-time browser data not loaded. Call await preloadGeoTimeData() or initGeoTimeBrowser(...) first.',
     );
   }
   return cachedEphemeris;
@@ -101,7 +101,7 @@ export function loadEphemeris(): EphemerisTable {
 export function loadGeoDataset(): GeoDataset {
   if (!cachedGeo) {
     throw new Error(
-      '@sovana/geo-time browser data not loaded. Call await preloadGeoTimeData() or initGeoTimeBrowser(...) first.',
+      'sovana-geo-time browser data not loaded. Call await preloadGeoTimeData() or initGeoTimeBrowser(...) first.',
     );
   }
   return cachedGeo;
@@ -110,7 +110,7 @@ export function loadGeoDataset(): GeoDataset {
 export function loadTzRegimes(): TzRegimesSpec {
   if (!cachedTz) {
     throw new Error(
-      '@sovana/geo-time browser data not loaded. Call await preloadGeoTimeData() or initGeoTimeBrowser(...) first.',
+      'sovana-geo-time browser data not loaded. Call await preloadGeoTimeData() or initGeoTimeBrowser(...) first.',
     );
   }
   return cachedTz;

@@ -56,7 +56,7 @@ jobs:
       - name: Run TypeScript unit & property tests
         run: pnpm test
 
-      - name: Verify @sovana/mcp CLI entrypoint
+      - name: Verify sovana-mcp CLI entrypoint
         run: node packages/mcp/dist/cli.js --version
 
       - name: Validate cross-harness agent plugin & clean-room audit

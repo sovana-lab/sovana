@@ -4,7 +4,7 @@
   "mcp": {
     "sovana": {
       "type": "local",
-      "command": ["npx", "-y", "@sovana/mcp"],
+      "command": ["npx", "-y", "sovana-mcp"],
       "enabled": true
     }
   }

@@ -1,5 +1,5 @@
 {
-  "name": "@sovana/geo-time",
+  "name": "sovana-geo-time",
   "version": "0.2.0",
   "description": "Zero-dependency NASA JPL ephemeris, bi-temporal Vietnam GIS (63<->34 provinces), historical timezone resolver, Meeus True Solar Time, and Vincenty geodesic engine.",
   "license": "MIT",

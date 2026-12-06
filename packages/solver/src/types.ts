@@ -1,5 +1,5 @@
-import type { PillarPair } from '@sovana/geo-time';
-import type { BaziChartIR, BaziStrengthClass, ChartIR, ZiweiSilo } from '@sovana/kernel';
+import type { PillarPair } from 'sovana-geo-time';
+import type { BaziChartIR, BaziStrengthClass, ChartIR, ZiweiSilo } from 'sovana-kernel';
 
 export type RuleSilo = 'nam-phai' | 'toan-thu' | 'bazi' | 'liuyao' | 'cross';
 export type RulePolarity = 'CAT' | 'HUNG' | 'TRUNG';

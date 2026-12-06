@@ -2,8 +2,8 @@ import { execFileSync } from 'node:child_process';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { normalizeBirthTemporal } from '@sovana/geo-time';
-import { compileChartIR } from '@sovana/kernel';
+import { normalizeBirthTemporal } from 'sovana-geo-time';
+import { compileChartIR } from 'sovana-kernel';
 import {
   PUBLIC_RECTIFICATION_QUESTIONS,
   answerQuestion,
@@ -47,7 +47,7 @@ function shuffleDeterministic<T>(items: readonly T[], rng: () => number): T[] {
   return arr;
 }
 
-describe('@sovana/solver — Stratified Forward-Chaining DAG & Confluence', () => {
+describe('sovana-solver — Stratified Forward-Chaining DAG & Confluence', () => {
   it('loads all 56 public sample rules and satisfies Church-Rosser Confluence across 20 permutations', () => {
     const rules = loadSampleRules();
     expect(rules.length).toBe(56);
@@ -663,7 +663,7 @@ describe('@sovana/solver — Stratified Forward-Chaining DAG & Confluence', () =
   });
 });
 
-describe('@sovana/solver — Shannon-Entropy Anti-Barnum Bayesian Rectification', () => {
+describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification', () => {
   it('rejects Barnum / personality questions immediately', () => {
     const barnumBank = [
       {

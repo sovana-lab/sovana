@@ -21,7 +21,7 @@ import {
   solarToLunar,
 } from '../src/index.js';
 
-describe('@sovana/geo-time', () => {
+describe('sovana-geo-time', () => {
   it('fixes Smoking Gun #1: VN UTC+7 vs CN UTC+8 in 1968, 1985, 2007, 2030 and round-trips lunarToSolar', () => {
     const eph = loadEphemeris();
 

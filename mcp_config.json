@@ -2,7 +2,7 @@
   "mcpServers": {
     "sovana": {
       "command": "npx",
-      "args": ["-y", "@sovana/mcp"]
+      "args": ["-y", "sovana-mcp"]
     }
   }
 }

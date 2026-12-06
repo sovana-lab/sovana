@@ -1,5 +1,5 @@
-import { BRANCHES_VI, floorMod } from '@sovana/geo-time';
-import type { BaziChartIR, ChartIR, ZiweiChartIR, ZiweiPalaceIR } from '@sovana/kernel';
+import { BRANCHES_VI, floorMod } from 'sovana-geo-time';
+import type { BaziChartIR, ChartIR, ZiweiChartIR, ZiweiPalaceIR } from 'sovana-kernel';
 import type {
   BirthTimeCertaintyMode,
   BirthTimeWindow,

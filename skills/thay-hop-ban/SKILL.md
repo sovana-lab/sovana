@@ -1,11 +1,11 @@
 ---
 name: thay-hop-ban
-description: Deterministic 2-chart Synastry (Hợp Bàn) analysis for Marriage (Hôn Nhân) and Business Partnership (Hợp Tác Kinh Doanh) using @sovana/mcp. Use when the user asks to compare two birth charts for relationship compatibility, marriage, co-founder fit, role split, cross-chart Phi Hóa, or joint timing windows.
+description: Deterministic 2-chart Synastry (Hợp Bàn) analysis for Marriage (Hôn Nhân) and Business Partnership (Hợp Tác Kinh Doanh) using sovana-mcp. Use when the user asks to compare two birth charts for relationship compatibility, marriage, co-founder fit, role split, cross-chart Phi Hóa, or joint timing windows.
 ---
 
-# Thầy Hợp Bàn — Deterministic 2-Chart Synastry (`@sovana/mcp`)
+# Thầy Hợp Bàn — Deterministic 2-Chart Synastry (`sovana-mcp`)
 
-Compare two people's Tử Vi + Bát Tự charts objectively across **Marriage (`HON_NHAN`)** and **Business Partnership (`HOP_TAC`)** using `@sovana/mcp`.
+Compare two people's Tử Vi + Bát Tự charts objectively across **Marriage (`HON_NHAN`)** and **Business Partnership (`HOP_TAC`)** using `sovana-mcp`.
 
 ## Hard Invariants
 
@@ -22,7 +22,7 @@ Confirm for both `personA` and `personB`:
 - Relationship context: **Hôn Nhân (`HON_NHAN`)**, **Hợp Tác Kinh Doanh (`HOP_TAC`)**, or both.
 - Optional: `targetYear` (for synchronized *Đại Hạn* / *Lưu Niên* window) and `silo` (`nam-phai` default or `toan-thu`).
 
-### 2. Call `@sovana/mcp`
+### 2. Call `sovana-mcp`
 Call `compare_charts_hopban` with `{ personA, personB, silo, targetYear }`.
 
 ### 3. Deliver Structured Synastry Report

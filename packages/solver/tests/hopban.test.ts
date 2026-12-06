@@ -1,5 +1,5 @@
-import { normalizeBirthTemporal } from '@sovana/geo-time';
-import { compileChartIR } from '@sovana/kernel';
+import { normalizeBirthTemporal } from 'sovana-geo-time';
+import { compileChartIR } from 'sovana-kernel';
 import { evaluateHopBan } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 

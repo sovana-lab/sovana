@@ -9,7 +9,7 @@ import {
   type LateZiPolicy,
   type LeapMonthPolicy,
   type LocationQuery,
-} from '@sovana/geo-time';
+} from 'sovana-geo-time';
 import {
   analyzeZiweiMultiLayerSihua,
   castDivinationAtInstant,
@@ -18,8 +18,8 @@ import {
   type Gender,
   type LiuyaoLineValue,
   type ZiweiSilo,
-} from '@sovana/kernel';
-import { evaluateHopBan } from '@sovana/solver';
+} from 'sovana-kernel';
+import { evaluateHopBan } from 'sovana-solver';
 
 export interface McpToolDefinition {
   name: string;

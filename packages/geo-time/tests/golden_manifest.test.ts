@@ -25,7 +25,7 @@ describe('Ring 1 golden manifest & bundle size gates', () => {
     }
   });
 
-  it('keeps @sovana/geo-time core JS under 25 KB gzipped', () => {
+  it('keeps sovana-geo-time core JS under 25 KB gzipped', () => {
     const distDir = path.join(repoRoot, 'packages', 'geo-time', 'dist');
     const jsFiles = fs.readdirSync(distDir).filter((f) => f.endsWith('.js')).sort();
     let combined = '';

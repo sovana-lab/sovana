@@ -101,29 +101,29 @@ assert(
   `.claude-plugin/marketplace.json plugin version mismatch`,
 );
 
-// Verify npx -y @sovana/mcp across all MCP manifests
+// Verify npx -y sovana-mcp across all MCP manifests
 assert(
   mcpConfig?.mcpServers?.sovana?.command === 'npx' &&
-    JSON.stringify(mcpConfig?.mcpServers?.sovana?.args) === JSON.stringify(['-y', '@sovana/mcp']),
-  'mcp_config.json must configure npx -y @sovana/mcp',
+    JSON.stringify(mcpConfig?.mcpServers?.sovana?.args) === JSON.stringify(['-y', 'sovana-mcp']),
+  'mcp_config.json must configure npx -y sovana-mcp',
 );
 assert(
   dotMcp?.mcpServers?.sovana?.command === 'npx' &&
-    JSON.stringify(dotMcp?.mcpServers?.sovana?.args) === JSON.stringify(['-y', '@sovana/mcp']),
-  '.mcp.json must configure npx -y @sovana/mcp',
+    JSON.stringify(dotMcp?.mcpServers?.sovana?.args) === JSON.stringify(['-y', 'sovana-mcp']),
+  '.mcp.json must configure npx -y sovana-mcp',
 );
 assert(
   geminiExt?.mcpServers?.sovana?.command === 'npx' &&
-    JSON.stringify(geminiExt?.mcpServers?.sovana?.args) === JSON.stringify(['-y', '@sovana/mcp']),
-  'gemini-extension.json must configure npx -y @sovana/mcp',
+    JSON.stringify(geminiExt?.mcpServers?.sovana?.args) === JSON.stringify(['-y', 'sovana-mcp']),
+  'gemini-extension.json must configure npx -y sovana-mcp',
 );
 assert(
   opencode?.mcp?.sovana?.type === 'local' &&
-    JSON.stringify(opencode?.mcp?.sovana?.command) === JSON.stringify(['npx', '-y', '@sovana/mcp']),
-  'opencode.json must configure local npx -y @sovana/mcp',
+    JSON.stringify(opencode?.mcp?.sovana?.command) === JSON.stringify(['npx', '-y', 'sovana-mcp']),
+  'opencode.json must configure local npx -y sovana-mcp',
 );
 
-// 3. Verify compiled @sovana/mcp exports and tool names
+// 3. Verify compiled sovana-mcp exports and tool names
 const mcpDist = join(ROOT, 'packages/mcp/dist/index.js');
 assert(existsSync(mcpDist), 'packages/mcp/dist/index.js not built — run `pnpm build` first');
 let validToolNames = new Set();
@@ -157,7 +157,7 @@ for (const skill of expectedSkills) {
   assert(fm.name === skill, `${rel} frontmatter name "${fm.name}" !== "${skill}"`);
   assert(typeof fm.description === 'string' && fm.description.length >= 40, `${rel} description too short`);
   const mentionedTools = [...validToolNames].filter((t) => body.includes(t));
-  assert(mentionedTools.length >= 1, `${rel} must reference at least one @sovana/mcp tool`);
+  assert(mentionedTools.length >= 1, `${rel} must reference at least one sovana-mcp tool`);
 }
 
 const expectedCommands = ['tu-vi.md', 'dinh-gio.md', 'bat-tu.md', 'gieo-que.md', 'hop-ban.md'];
@@ -167,7 +167,7 @@ for (const cmd of expectedCommands) {
   const { fm, body } = parseFrontmatter(rel);
   assert(typeof fm.description === 'string' && fm.description.length >= 20, `${rel} description too short`);
   const mentionedTools = [...validToolNames].filter((t) => body.includes(t));
-  assert(mentionedTools.length >= 1, `${rel} must reference at least one @sovana/mcp tool`);
+  assert(mentionedTools.length >= 1, `${rel} must reference at least one sovana-mcp tool`);
 }
 
 const expectedAgents = ['sovana-diviner.md', 'sovana-rectifier.md'];

@@ -1,4 +1,4 @@
-import { BRANCHES_VI, STEMS_VI, floorMod, type NormalizedBirthTemporal } from '@sovana/geo-time';
+import { BRANCHES_VI, STEMS_VI, floorMod, type NormalizedBirthTemporal } from 'sovana-geo-time';
 import { loadZiweiAxiom } from './store.js';
 import type {
   GengSihuaVariant,

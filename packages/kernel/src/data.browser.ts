@@ -38,7 +38,7 @@ async function fetchJson(url: string, label: string): Promise<Record<string, unk
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(
-      `Failed to fetch @sovana/kernel ${label} (${res.status} ${res.statusText}) from ${url}`,
+      `Failed to fetch sovana-kernel ${label} (${res.status} ${res.statusText}) from ${url}`,
     );
   }
   return (await res.json()) as Record<string, unknown>;
@@ -141,7 +141,7 @@ export function loadZiweiAxiom(silo: ZiweiSilo): ZiweiAxiomSpec {
   const existing = cachedZiwei[silo];
   if (!existing) {
     throw new Error(
-      `@sovana/kernel browser data not loaded for '${silo}'. Call await preloadKernelData() or initKernelBrowser(...) first.`,
+      `sovana-kernel browser data not loaded for '${silo}'. Call await preloadKernelData() or initKernelBrowser(...) first.`,
     );
   }
   return existing;
@@ -150,7 +150,7 @@ export function loadZiweiAxiom(silo: ZiweiSilo): ZiweiAxiomSpec {
 export function loadBaziAxiom(): BaziAxiomSpec {
   if (!cachedBazi) {
     throw new Error(
-      '@sovana/kernel browser data not loaded. Call await preloadKernelData() or initKernelBrowser(...) first.',
+      'sovana-kernel browser data not loaded. Call await preloadKernelData() or initKernelBrowser(...) first.',
     );
   }
   return cachedBazi;
@@ -159,7 +159,7 @@ export function loadBaziAxiom(): BaziAxiomSpec {
 export function loadLiuyaoAxiom(): LiuyaoAxiomSpec {
   if (!cachedLiuyao) {
     throw new Error(
-      '@sovana/kernel browser data not loaded. Call await preloadKernelData() or initKernelBrowser(...) first.',
+      'sovana-kernel browser data not loaded. Call await preloadKernelData() or initKernelBrowser(...) first.',
     );
   }
   return cachedLiuyao;
@@ -168,7 +168,7 @@ export function loadLiuyaoAxiom(): LiuyaoAxiomSpec {
 export function loadZiweiPatternCatalog(): ZiweiPatternCatalogSpec {
   if (!cachedPatterns) {
     throw new Error(
-      '@sovana/kernel pattern catalog not loaded. Call await preloadKernelData() first.',
+      'sovana-kernel pattern catalog not loaded. Call await preloadKernelData() first.',
     );
   }
   return cachedPatterns;

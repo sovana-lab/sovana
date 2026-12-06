@@ -17,4 +17,4 @@ export {
   selectNextQuestion,
   validateQuestionBank,
 } from './rectify.js';
-export { canonicalJson, computeMigrationAzimuth, sha256Canonical } from '@sovana/geo-time';
+export { canonicalJson, computeMigrationAzimuth, sha256Canonical } from 'sovana-geo-time';

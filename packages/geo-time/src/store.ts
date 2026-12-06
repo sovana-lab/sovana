@@ -14,7 +14,7 @@ export function registerGeoTimeLoaders(loaders: GeoTimeDataLoaders): void {
 
 function requireLoaders(): GeoTimeDataLoaders {
   if (!activeLoaders) {
-    throw new Error('@sovana/geo-time data loaders not registered.');
+    throw new Error('sovana-geo-time data loaders not registered.');
   }
   return activeLoaders;
 }

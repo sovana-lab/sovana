@@ -1,11 +1,11 @@
 ---
 name: thay-gieo-que
-description: Deterministic 64-hexagram Chu Dịch / I-Ching divination workflow supporting both Mai Hoa Dịch Số (timestamp-based) and 6-line Lục Hào (coin values 6, 7, 8, 9) via @sovana/mcp. Use when the user wants to cast a hexagram, interpret coin tosses, or analyze a specific concrete decision with Chu Dịch.
+description: Deterministic 64-hexagram Chu Dịch / I-Ching divination workflow supporting both Mai Hoa Dịch Số (timestamp-based) and 6-line Lục Hào (coin values 6, 7, 8, 9) via sovana-mcp. Use when the user wants to cast a hexagram, interpret coin tosses, or analyze a specific concrete decision with Chu Dịch.
 ---
 
-# Thầy Gieo Quẻ — Deterministic Chu Dịch & Lục Hào (`@sovana/mcp`)
+# Thầy Gieo Quẻ — Deterministic Chu Dịch & Lục Hào (`sovana-mcp`)
 
-Cast and interpret 64-hexagram Chu Dịch readings (*Mai Hoa Dịch Số* and *Lục Hào Nạp Giáp*) deterministically through `@sovana/mcp`.
+Cast and interpret 64-hexagram Chu Dịch readings (*Mai Hoa Dịch Số* and *Lục Hào Nạp Giáp*) deterministically through `sovana-mcp`.
 
 ## Hard Invariants
 
@@ -19,7 +19,7 @@ Cast and interpret 64-hexagram Chu Dịch readings (*Mai Hoa Dịch Số* and *L
 - **Lục Hào (Manual 6-line coin toss)**: If the user provides 6 coin values bottom-to-top (`6` Old Yin / Lão Âm, `7` Young Yang / Thiếu Dương, `8` Young Yin / Thiếu Âm, `9` Old Yang / Lão Dương), pass `lines: [l1, l2, l3, l4, l5, l6]`.
 - **Mai Hoa Dịch Số (Instant timestamp)**: If the user asks to cast now without coins, omit `lines` (optionally pass `location` for Vietnam `UTC+7` inquiry time and explicit `nowMs` if analyzing a recorded moment).
 
-### 2. Call `@sovana/mcp`
+### 2. Call `sovana-mcp`
 Call `cast_iching_hexagram` with `{ location }` (plus `lines` and/or `nowMs` when supplied).
 
 ### 3. Identify the *Dụng Thần* (Focus Relative)

@@ -1,4 +1,4 @@
-import { normalizeBirthTemporal } from '@sovana/geo-time';
+import { normalizeBirthTemporal } from 'sovana-geo-time';
 import {
   analyzeZiweiMultiLayerSihua,
   compileChartIR,

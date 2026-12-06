@@ -1,9 +1,9 @@
 ---
 name: thay-dinh-gio
-description: Blind Birth-Hour Rectification (Định Bàn / Tìm Giờ Sinh) workflow using @sovana/mcp when birth hour is unknown, approximate, near a True Solar Time shichen boundary, or affected by pre-1975 South Vietnam UTC+8 vs UTC+7 timezones. Use when the user does not know their exact birth hour or wants to verify which shichen matches their real life history.
+description: Blind Birth-Hour Rectification (Định Bàn / Tìm Giờ Sinh) workflow using sovana-mcp when birth hour is unknown, approximate, near a True Solar Time shichen boundary, or affected by pre-1975 South Vietnam UTC+8 vs UTC+7 timezones. Use when the user does not know their exact birth hour or wants to verify which shichen matches their real life history.
 ---
 
-# Thầy Định Giờ — Blind Birth-Hour Rectification (`@sovana/mcp`)
+# Thầy Định Giờ — Blind Birth-Hour Rectification (`sovana-mcp`)
 
 Narrow an uncertain birth time down to a verified 2-hour *shichen* (*giờ Tý → Hợi*) using deterministic True Solar Time boundary checks and falsifiable life-history discriminators.
 
@@ -22,7 +22,7 @@ Collect:
   - **Window case** (e.g. "buổi sáng", "sau bữa trưa", "gần nửa đêm"): test the 2–4 *shichen* branches spanning that window.
   - **Unknown full day**: start by inspecting the 3 invariant Bazi pillars via `compile_bazi_chart` and ask the user whether family memory narrows day vs night before enumerating representative hours (`00:00, 02:00, 04:00, ..., 22:00`).
 
-### 2. Inspect Astronomical Boundaries via `@sovana/mcp`
+### 2. Inspect Astronomical Boundaries via `sovana-mcp`
 1. Call `resolve_vietnam_location` for the exact birthplace (longitude shifts True Solar Time by 4 minutes per degree from the standard meridian).
 2. Call `convert_vietnam_calendar` on the reported time (or midpoint of the window) and inspect:
    - `temporal.timezone.utcOffsetLabel`, `isContestedZone`, `candidateOffsetsSeconds`

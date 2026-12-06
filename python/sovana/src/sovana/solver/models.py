@@ -1,4 +1,4 @@
-"""Pydantic v2 models for sovana.solver (100% Canonical JSON lockstep with @sovana/solver)."""
+"""Pydantic v2 models for sovana.solver (100% Canonical JSON lockstep with sovana-solver)."""
 
 from __future__ import annotations
 

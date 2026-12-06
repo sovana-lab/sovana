@@ -1,4 +1,4 @@
-import type { ChartIR, ZiweiPalaceIR, ZiweiStarIR } from '@sovana/kernel';
+import type { ChartIR, ZiweiPalaceIR, ZiweiStarIR } from 'sovana-kernel';
 
 function esc(s: string): string {
   return s

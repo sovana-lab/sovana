@@ -1,4 +1,4 @@
-import { canonicalJson, normalizeBirthTemporal, sha256Canonical } from '@sovana/geo-time';
+import { canonicalJson, normalizeBirthTemporal, sha256Canonical } from 'sovana-geo-time';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -57,7 +57,7 @@ function findStarSihua(chart: ZiweiChartIR, starName: string): string | null {
   return null;
 }
 
-describe('@sovana/kernel — Deterministic Symbolic Kernel', () => {
+describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
   it('isolates Smoking Gun #2: Can Canh (1980) Sihua fork between nam-phai and toan-thu', () => {
     const temporal = normalizeBirthTemporal({
       year: 1980,

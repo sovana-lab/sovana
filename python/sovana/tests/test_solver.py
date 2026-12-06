@@ -242,7 +242,7 @@ def test_safety_brake_invariant_intersection_fallback() -> None:
 def test_cross_runtime_ts_python_sha256_lockstep() -> None:
     solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
     if not solver_dist.exists():
-        pytest.skip("@sovana/solver dist not built yet")
+        pytest.skip("sovana-solver dist not built yet")
 
     temporal = normalize_birth_temporal(
         1980,
@@ -295,7 +295,7 @@ def test_cross_runtime_ts_python_sha256_lockstep() -> None:
 def test_extended_ziwei_ops_and_liuyao_flags_lockstep() -> None:
     solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
     if not solver_dist.exists():
-        pytest.skip("@sovana/solver dist not built yet")
+        pytest.skip("sovana-solver dist not built yet")
 
     temporal = normalize_birth_temporal(1980, 8, 15, 0, 30, "Đà Nẵng")
     base_chart = compile_chart_ir(temporal, "male", liuyao_lines=[7, 8, 7, 8, 7, 8])
@@ -637,7 +637,7 @@ def test_extended_ziwei_ops_and_liuyao_flags_lockstep() -> None:
 def test_m3_ziwei_ast_ops_lockstep() -> None:
     solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
     if not solver_dist.exists():
-        pytest.skip("@sovana/solver dist not built yet")
+        pytest.skip("sovana-solver dist not built yet")
 
     t_vcd = normalize_birth_temporal(1980, 8, 15, 0, 30, "Đà Nẵng")
     c_vcd = compile_chart_ir(t_vcd, "male")
@@ -839,7 +839,7 @@ def test_12_chart_blind_rectification_convergence_and_lockstep() -> None:
 
     solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
     if not solver_dist.exists():
-        pytest.skip("@sovana/solver dist not built yet")
+        pytest.skip("sovana-solver dist not built yet")
 
     sample_charts = build_12_charts(1980, 8, 15, "male")
     s_ex = create_rectification_session_from_charts(
