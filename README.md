@@ -229,21 +229,25 @@ Want to see SOVANA running in production?
 ## Local Verification
 
 ```bash
-# TypeScript workspace (Node >= 22, pnpm 10)
+# 1. Install JS & Python workspaces first (Node >= 22, pnpm 10, Python >= 3.11, uv)
+# Note: packages/solver/tests/solver.test.ts executes Python lockstep assertions via `uv run python`,
+# so `.venv` must be synced before `pnpm test`.
 pnpm install
+uv sync --all-packages
+
+# 2. TypeScript build, types, unit/lockstep tests, plugin & packed tarball checks
 pnpm build
 pnpm typecheck
 pnpm test
 pnpm validate:plugin
 pnpm verify:packed
 
-# Python workspace (Python >= 3.11, uv)
-uv sync --all-packages
+# 3. Python lint, static types, and pytest suite
 uv run ruff check
 uv run mypy python/sovana/src
 uv run pytest
 
-# Cross-runtime RFC 8785 Canonical JSON SHA-256 lockstep
+# 4. Cross-runtime RFC 8785 Canonical JSON SHA-256 lockstep
 pnpm verify:lockstep
 ```
 

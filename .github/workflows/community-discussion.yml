@@ -90,7 +90,14 @@ jobs:
           function decodeBase64Utf8(rawBase64) {
             const cleaned = rawBase64.replace(/\s+/g, "");
             if (!cleaned) throw new Error("INPUT_BODY_B64 is empty.");
-            const decoded = Buffer.from(cleaned, "base64").toString("utf8");
+            if (cleaned.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(cleaned)) {
+              throw new Error("INPUT_BODY_B64 is not valid base64.");
+            }
+            const bytes = Buffer.from(cleaned, "base64");
+            if (bytes.toString("base64") !== cleaned) {
+              throw new Error("INPUT_BODY_B64 failed canonical base64 round-trip check.");
+            }
+            const decoded = bytes.toString("utf8");
             if (!decoded.trim()) throw new Error("Decoded INPUT_BODY_B64 markdown body is empty.");
             return decoded;
           }
