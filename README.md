@@ -133,7 +133,7 @@ import { evaluateHopBan } from 'sovana-solver';
 // 1. Bi-temporal Vietnam GIS (63 <-> 34 merger under Nghị quyết 202/2025/QH15)
 const loc = resolveLocation('Sài Gòn');
 console.log(loc.canonicalName, loc.post2025Id, loc.tzZone);
-// -> Thành phố Hồ Chí Minh, tp-ho-chi-minh, VN_SOUTH_RVN
+// -> Sài Gòn, tp-ho-chi-minh, VN_SOUTH_RVN
 
 // 2. Historical pre-1975 timezone (South Vietnam UTC+8) + Meeus True Solar Time
 const temporal = normalizeBirthTemporal({
