@@ -99,7 +99,7 @@ export function castZiweiChart(
   if (gender !== 'male' && gender !== 'female') {
     throw new RangeError(`Invalid gender: ${String(gender)}`);
   }
-  if (silo !== 'nam-phai' && silo !== 'toan-thu') {
+  if (silo !== 'nam-phai' && silo !== 'toan-thu' && silo !== 'bac-phai-phi-tinh') {
     throw new RangeError(`Invalid Ziwei silo: ${String(silo)}`);
   }
 

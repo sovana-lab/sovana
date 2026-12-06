@@ -103,7 +103,7 @@ try {
       method: 'tools/call',
       params: {
         name: 'compile_ziwei_chart',
-        arguments: { year: 1990, month: 6, day: 15, hour: 14, minute: 30, gender: 'male', location: 'Hà Nội', silo: 'both', targetYear: 2026 },
+        arguments: { year: 1990, month: 6, day: 15, hour: 14, minute: 30, gender: 'male', location: 'Hà Nội', silo: 'all', targetYear: 2026 },
       },
     },
     {
@@ -199,9 +199,15 @@ try {
   if (!/^[0-9a-f]{64}$/.test(replies[4].result.structuredContent.chartSha256)) {
     throw new Error('Packed Zi Wei chartSha256 missing or invalid!');
   }
+  if (
+    replies[4].result.structuredContent.ziwei?.bacPhaiPhiTinh?.silo !== 'bac-phai-phi-tinh' ||
+    !replies[4].result.structuredContent.phiTinhSummary?.laiNhanCung?.primaryPalaceName
+  ) {
+    throw new Error('Packed Zi Wei bac-phai-phi-tinh or phiTinhSummary missing!');
+  }
 
   console.log(
-    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 6 tools + DE440s ephemeris + bundled axioms verified outside monorepo)`,
+    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 6 tools + 3 Ziwei silos + DE440s ephemeris + bundled axioms verified outside monorepo)`,
   );
 } finally {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

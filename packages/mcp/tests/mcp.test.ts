@@ -146,6 +146,51 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     }) as { report: { honNhan: { totalScore: number }; hopTac: { totalScore: number } } };
     expect(hopban.report.honNhan.totalScore).toBeGreaterThanOrEqual(0);
     expect(hopban.report.hopTac.totalScore).toBeGreaterThanOrEqual(0);
+
+    // Bắc Phái Phi Tinh & silo="all" + nhamVariant + inquiry day/hour layers
+    const bpRes = callSovanaTool('compile_ziwei_chart', {
+      year: 1992,
+      month: 6,
+      day: 15,
+      hour: 10,
+      gender: 'female',
+      location: 'Hà Nội',
+      silo: 'all',
+      targetYear: 2026,
+      nhamVariant: 'luong-tu-phu-vu',
+      inquiryDayStemIndex: 2,
+      inquiryHourBranch: 4,
+    }) as {
+      ziwei: { namPhai: unknown; toanThu: unknown; bacPhaiPhiTinh: { silo: string } };
+      multiLayerSihua: {
+        silo: string;
+        nhamVariant: string;
+        phiCungMatrix: unknown[][][];
+        luuThoiSihua: { hourBranch: number };
+      };
+      phiTinhSummary: {
+        silo: string;
+        laiNhanCung: { primaryPalaceName: string; summaryVi: string };
+        tuHoaPalaces: unknown[];
+        xungMenhFlights: string[];
+        nhapKhoFlights: unknown[];
+      };
+    };
+    expect(bpRes.ziwei.bacPhaiPhiTinh.silo).toBe('bac-phai-phi-tinh');
+    expect(bpRes.multiLayerSihua.silo).toBe('bac-phai-phi-tinh');
+    expect(bpRes.multiLayerSihua.nhamVariant).toBe('luong-tu-phu-vu');
+    expect(bpRes.multiLayerSihua.phiCungMatrix.flat(2)).toHaveLength(48);
+    expect(bpRes.multiLayerSihua.luuThoiSihua.hourBranch).toBe(4);
+    expect(bpRes.phiTinhSummary.silo).toBe('bac-phai-phi-tinh');
+    expect(bpRes.phiTinhSummary.laiNhanCung.summaryVi).toContain('Lai Nhân Cung');
+
+    const bpHopban = callSovanaTool('compare_charts_hopban', {
+      personA: { year: 1992, month: 3, day: 9, hour: 10, gender: 'male', location: 'Hà Nội' },
+      personB: { year: 1994, month: 9, day: 21, hour: 16, gender: 'female', location: 'Đà Nẵng' },
+      silo: 'bac-phai-phi-tinh',
+      targetYear: 2026,
+    }) as { report: { silo: string } };
+    expect(bpHopban.report.silo).toBe('bac-phai-phi-tinh');
   });
 
   it('returns MCP isError=true on invalid tool inputs instead of crashing', () => {
@@ -158,6 +203,146 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     const payload = res?.result as { isError: boolean; content: Array<{ text: string }> };
     expect(payload.isError).toBe(true);
     expect(payload.content[0]?.text).toContain('[1900, 2100]');
+
+    const badHourRes = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 100,
+      method: 'tools/call',
+      params: {
+        name: 'compile_ziwei_chart',
+        arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryHourBranch: 4 },
+      },
+    });
+    const badHourPayload = badHourRes?.result as { isError: boolean; content: Array<{ text: string }> };
+    expect(badHourPayload.isError).toBe(true);
+    expect(badHourPayload.content[0]?.text).toContain('inquiryDayStemIndex');
+
+    const badCases: Array<{ name: string; arguments: Record<string, unknown> }> = [
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 2, day: 31, hour: 12 } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 2, day: 29, hour: 10 } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 2, day: 31, hour: 12, gender: 'male' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 2, day: 29, hour: 10, gender: 'female' } },
+      { name: 'compile_bazi_chart', arguments: { year: 1990, month: 4, day: 31, hour: 12, gender: 'male' } },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 2, day: 31, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+        },
+      },
+      { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: 1.5 } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: '2abc' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: '' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: true } },
+      // Explicit null on optional integer/array/enum/string/boolean fields must return isError: true
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, minute: null, gender: 'male' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', targetYear: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', inquiryDayStemIndex: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', inquiryDayStemIndex: 2, inquiryHourBranch: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', silo: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', gengVariant: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', nhamVariant: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', calendarMode: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', location: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', includePatterns: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', includeMultiLayerSihua: null } },
+      { name: 'compile_bazi_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, minute: null, gender: 'male' } },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, minute: null, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+        },
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          targetYear: null,
+        },
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          silo: null,
+        },
+      },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, hour: null, minute: null, second: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, hour: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, second: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: null, year: 1990, month: 6, day: 15 } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, leapMonthPolicy: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, lateZiPolicy: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: null } },
+      { name: 'cast_iching_hexagram', arguments: { nowMs: null } },
+      { name: 'cast_iching_hexagram', arguments: { nowMs: 1700000000000, lines: null } },
+      // WGS-84 finite bounds validation in resolve_vietnam_location
+      { name: 'resolve_vietnam_location', arguments: { lat: Number.POSITIVE_INFINITY, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: Number.NaN, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: 999, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: -91, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: 21, lon: 181 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: null, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: 21.0285 } },
+      { name: 'resolve_vietnam_location', arguments: { query: 'Hà Nội', lat: null } },
+      { name: 'resolve_vietnam_location', arguments: { query: '', lat: 21, lon: 105 } },
+      { name: 'resolve_vietnam_location', arguments: { query: '   ', lat: 21, lon: 105 } },
+      // Cross-mode optional fields on convert_vietnam_calendar must always be validated
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, isLeapMonth: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, isLeapMonth: 'invalid' } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, hour: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, minute: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, second: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, leapMonthPolicy: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, lateZiPolicy: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, hour: '2abc' } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, leapMonthPolicy: 'bogus' } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, lateZiPolicy: 'bogus' } },
+    ];
+    badCases.forEach((tc, idx) => {
+      const r = handleJsonRpcRequest({
+        jsonrpc: '2.0',
+        id: 200 + idx,
+        method: 'tools/call',
+        params: tc,
+      });
+      const p = r?.result as { isError: boolean; content: Array<{ text: string }> };
+      expect(p.isError, `Expected isError=true for case #${idx} (${tc.name}): ${JSON.stringify(tc.arguments)}`).toBe(true);
+    });
+
+    // Non-object tools/call params.arguments (null, array, primitive) must return JSON-RPC -32602
+    for (const [idx, badArgs] of ([null, [], 'bogus'] as const).entries()) {
+      const r = handleJsonRpcRequest({
+        jsonrpc: '2.0',
+        id: 400 + idx,
+        method: 'tools/call',
+        params: { name: 'resolve_vietnam_location', arguments: badArgs as unknown as Record<string, unknown> },
+      });
+      expect(r?.result).toBeUndefined();
+      expect(r?.error?.code).toBe(-32602);
+      expect(r?.error?.message).toContain('arguments must be an object');
+    }
+
+    // Omitting params.arguments entirely on cast_iching_hexagram still succeeds
+    const omittedArgsCall = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 450,
+      method: 'tools/call',
+      params: { name: 'cast_iching_hexagram' },
+    });
+    expect((omittedArgsCall?.result as { isError: boolean }).isError).toBe(false);
+
+    // Valid WGS-84 coordinate lookups still succeed cleanly
+    const validCoord = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 300,
+      method: 'tools/call',
+      params: { name: 'resolve_vietnam_location', arguments: { lat: 21.0285, lon: 105.8542 } },
+    });
+    expect((validCoord?.result as { isError: boolean }).isError).toBe(false);
   });
 
   it('speaks valid newline-delimited JSON-RPC 2.0 over real stdio subprocess', async () => {

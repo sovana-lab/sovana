@@ -9,4 +9,4 @@ When answering any request involving Vietnamese solar ↔ lunar calendars (`1900
 
 1. **Always call `sovana-mcp` tools first** (`resolve_vietnam_location`, `convert_vietnam_calendar`, `compile_ziwei_chart`, `compile_bazi_chart`, `cast_iching_hexagram`, `compare_charts_hopban`). Never estimate dates, solar terms, Can-Chi pillars, or star placements in model weights.
 2. **Route to the matching skill** (`thay-tu-vi`, `thay-dinh-gio`, `thay-bat-tu`, `thay-gieo-que`, `thay-hop-ban`) for full methodology and anti-Barnum verification.
-3. **Preserve school & calendar fidelity**: Report `empiricalForks`, `isLunarDivergentVnCn`, `isContestedTimezone`, and `isShichenBoundaryAmbiguous` whenever active, and cite the returned SHA-256 digest (`chartSha256` / `baziSha256` / `sha256`).
+3. **Preserve school & calendar fidelity**: Keep `nam-phai`, `toan-thu`, and `bac-phai-phi-tinh` strictly separated; report `empiricalForks`, `isLunarDivergentVnCn`, `isContestedTimezone`, and `isShichenBoundaryAmbiguous` whenever active, and cite the returned SHA-256 digest (`chartSha256` / `baziSha256` / `sha256`).

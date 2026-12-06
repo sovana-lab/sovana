@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import pathlib
+import subprocess
 from datetime import UTC, datetime
 
 import pytest
@@ -17,14 +19,27 @@ from sovana.geo_time import (
 )
 from sovana.kernel import (
     Gender,
+    GengSihuaVariant,
+    NhamSihuaVariant,
     ZiweiSilo,
+    analyze_ziwei_multi_layer_sihua,
+    build_phi_cung_matrix,
     cast_bazi_chart,
     cast_divination_at_instant,
     cast_liuyao_chart,
     cast_ziwei_chart,
     compile_chart_ir,
     derive_mai_hoa_lines,
+    detect_dinh_tap_cuc,
+    detect_palace_tu_hoa,
+    detect_structured_patterns,
+    get_sihua_tuple_by_stem,
+    load_ziwei_axiom,
+    normalize_palace_key,
+    resolve_lai_nhan_cung,
 )
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 EXPECTED_14_MAJOR_STARS = frozenset(
     {
@@ -466,3 +481,172 @@ def test_nam_phai_105_stars_vcd_tu_linh_luu_nien_and_real_time_divination() -> N
     manual = cast_divination_at_instant(now_ms=now_ms, location="Sài Gòn", lines=[6, 7, 8, 9, 7, 8])
     assert manual.liuyao.method == "manual-lines"
     assert manual.liuyao.line_values == [6, 7, 8, 9, 7, 8]
+
+
+def test_bac_phai_phi_tinh_and_120_case_lockstep() -> None:
+    bp_axiom = load_ziwei_axiom("bac-phai-phi-tinh")
+    assert bp_axiom.silo_id == "bac-phai-phi-tinh"
+    assert bp_axiom.phi_tinh_meta is not None
+    assert len(bp_axiom.phi_tinh_meta.luc_noi_cung) == 6
+    assert len(bp_axiom.phi_tinh_meta.luc_ngoai_cung) == 6
+
+    assert get_sihua_tuple_by_stem(8, "bac-phai-phi-tinh") == (
+        "Thiên Lương",
+        "Tử Vi",
+        "Tả Phụ",
+        "Vũ Khúc",
+    )
+    assert get_sihua_tuple_by_stem(8, "bac-phai-phi-tinh", "default", "luong-tu-phu-vu") == (
+        "Thiên Lương",
+        "Tử Vi",
+        "Thiên Phủ",
+        "Vũ Khúc",
+    )
+
+    t0 = normalize_birth_temporal(1992, 6, 15, 10, 0, "Hà Nội")
+    ir0 = compile_chart_ir(t0, "female", target_year=2026)
+    assert ir0.ziwei_bac_phai_phi_tinh is None
+    ir1 = compile_chart_ir(t0, "female", target_year=2026, include_bac_phai_phi_tinh=True)
+    assert ir1.ziwei_bac_phai_phi_tinh is not None
+    bp = ir1.ziwei_bac_phai_phi_tinh
+    assert bp.silo == "bac-phai-phi-tinh"
+    assert all(s.name != "Thiên Không" for p in bp.palaces for s in p.minor_stars)
+
+    mtx = build_phi_cung_matrix(bp)
+    assert sum(len(cell) for row in mtx.matrix12x12 for cell in row) == 48
+    ln = resolve_lai_nhan_cung(bp, t0.pillars.lunar_year_pillar.stem_index)
+    assert ln.the_dung.noi_cung_flight_count + ln.the_dung.ngoai_cung_flight_count == 4
+    th0 = detect_palace_tu_hoa(bp, 0)
+    assert th0.tu_hoa_class in ("NONE", "LY_TAM", "HUONG_TAM", "SONG_TU_HOA")
+
+    kernel_dist = REPO_ROOT / "packages" / "kernel" / "dist" / "index.js"
+    if not kernel_dist.exists():
+        pytest.skip("sovana-kernel dist not built yet")
+
+    geng_variants: tuple[GengSihuaVariant, ...] = (
+        "default",
+        "duong-vu-am-dong",
+        "duong-vu-dong-am",
+        "duong-vu-phu-dong",
+        "duong-vu-phu-tuong",
+        "duong-vu-dong-tuong",
+    )
+    nham_variants: tuple[NhamSihuaVariant, ...] = (
+        "default",
+        "luong-tu-ta-vu",
+        "luong-tu-phu-vu",
+    )
+    years = (1968, 1974, 1980, 1984, 1985, 1990, 1992, 1998, 2004, 2006)
+    vectors: list[dict[str, object]] = []
+    py_shas: list[str] = []
+
+    for idx in range(120):
+        yr = years[idx % len(years)]
+        mo = 1 + ((idx * 5) % 12)
+        dy = 1 + ((idx * 7) % 28)
+        hr = (idx * 2) % 24
+        loc = "Hà Nội" if idx % 3 == 0 else ("Sài Gòn" if idx % 3 == 1 else "Đà Nẵng")
+        gender: Gender = "male" if idx % 2 == 0 else "female"
+        target_year = 2007 if yr == 2006 and idx % 4 == 0 else 2026
+        g_var: GengSihuaVariant = geng_variants[idx % len(geng_variants)]
+        n_var: NhamSihuaVariant = nham_variants[idx % len(nham_variants)]
+        inq_day = idx % 10
+        inq_hour = (idx * 3) % 12
+
+        temp = normalize_birth_temporal(yr, mo, dy, hr, 15, loc)
+        chart = compile_chart_ir(
+            temp,
+            gender,
+            target_year=target_year,
+            include_bac_phai_phi_tinh=True,
+        )
+        bp_zw = chart.ziwei_bac_phai_phi_tinh
+        assert bp_zw is not None
+        ml = analyze_ziwei_multi_layer_sihua(
+            bp_zw,
+            temp,
+            geng_variant=g_var,
+            nham_variant=n_var,
+            target_year=target_year,
+            inquiry_day_stem_index=inq_day,
+            inquiry_hour_branch=inq_hour,
+        )
+        pats = detect_structured_patterns(bp_zw)
+        dt = detect_dinh_tap_cuc(
+            bp_zw,
+            temp.lunar_active.lunar_year,
+            target_year=target_year,
+        )
+        py_shas.append(
+            sha256_canonical({"chart": chart, "ml": ml, "pats": pats, "dt": dt})
+        )
+        vectors.append(
+            {
+                "year": yr,
+                "month": mo,
+                "day": dy,
+                "hour": hr,
+                "minute": 15,
+                "location": loc,
+                "gender": gender,
+                "targetYear": target_year,
+                "gengVariant": g_var,
+                "nhamVariant": n_var,
+                "inquiryDayStemIndex": inq_day,
+                "inquiryHourBranch": inq_hour,
+            }
+        )
+
+    node_script = (
+        "import fs from 'node:fs';"
+        "import { normalizeBirthTemporal, sha256Canonical }"
+        " from './packages/geo-time/dist/index.js';"
+        "import { analyzeZiweiMultiLayerSihua, compileChartIR, detectDinhTapCuc,"
+        " detectStructuredPatterns } from './packages/kernel/dist/index.js';"
+        "const vecs = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+        "const out = vecs.map((v) => {"
+        "  const temp = normalizeBirthTemporal({ year: v.year, month: v.month, day: v.day,"
+        "    hour: v.hour, minute: v.minute, location: v.location });"
+        "  const chart = compileChartIR({ temporal: temp, gender: v.gender,"
+        "    targetYear: v.targetYear, includeBacPhaiPhiTinh: true });"
+        "  const bp = chart.ziweiBacPhaiPhiTinh;"
+        "  const ml = analyzeZiweiMultiLayerSihua(bp, temp, { gengVariant: v.gengVariant,"
+        "    nhamVariant: v.nhamVariant, targetYear: v.targetYear,"
+        "    inquiryDayStemIndex: v.inquiryDayStemIndex, inquiryHourBranch: v.inquiryHourBranch });"
+        "  const pats = detectStructuredPatterns(bp);"
+        "  const dt = detectDinhTapCuc(bp, temp.lunarActive.lunarYear,"
+        " { targetYear: v.targetYear });"
+        "  return sha256Canonical({ chart, ml, pats, dt });"
+        "});"
+        "console.log(JSON.stringify(out));"
+    )
+    ts_shas = json.loads(
+        subprocess.check_output(
+            ["node", "--input-type=module", "-e", node_script],
+            cwd=REPO_ROOT,
+            input=json.dumps(vectors),
+            text=True,
+            encoding="utf-8",
+        ).strip()
+    )
+    assert len(ts_shas) == 120
+    assert py_shas == ts_shas
+
+    assert normalize_palace_key("Giao Hữu") == "Nô Bộc"
+    assert normalize_palace_key("  giao   hữu  ") == "Nô Bộc"
+    assert normalize_palace_key("GIAO HỮU") == "Nô Bộc"
+    assert normalize_palace_key("Giao Huu") == "Nô Bộc"
+    assert normalize_palace_key("nô bộc") == "Nô Bộc"
+    assert normalize_palace_key("thân") == "Thân"
+    assert normalize_palace_key("Than") == "Thân"
+    assert normalize_palace_key("mệnh") == "Mệnh"
+    assert normalize_palace_key("ĐIỀN TRẠCH") == "Điền Trạch"
+    assert normalize_palace_key("dien trach") == "Điền Trạch"
+    assert normalize_palace_key("  CustomPalace  ") == "CustomPalace"
+    assert normalize_palace_key("__proto__") == "__proto__"
+    assert normalize_palace_key("__PROTO__") == "__PROTO__"
+    assert normalize_palace_key("  __proto__  ") == "__proto__"
+    assert normalize_palace_key("constructor") == "constructor"
+    assert normalize_palace_key("toString") == "toString"
+    assert normalize_palace_key("valueOf") == "valueOf"
+    assert normalize_palace_key("hasOwnProperty") == "hasOwnProperty"

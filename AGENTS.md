@@ -12,7 +12,7 @@ This repository ships the **SOVANA** deterministic astronomical ephemeris (`NASA
    - `cast_iching_hexagram`
    - `compare_charts_hopban`
 2. **Cite deterministic audit digests.** Include the returned `chartSha256` / `baziSha256` / `sha256` and active calendar/school metadata (`calendarMode`, `silo`, `empiricalForks`) in analytical outputs.
-3. **Never silently mix schools or calendars.** Preserve the boundary between Vietnamese *Nam Phái* (`nam-phai`) and *Toàn Thư* (`toan-thu`), and explicitly flag `isLunarDivergentVnCn`, `isContestedTimezone`, and `isShichenBoundaryAmbiguous` whenever returned by the engine.
+3. **Never silently mix schools or calendars.** Preserve the boundary between Vietnamese *Nam Phái* (`nam-phai`), *Toàn Thư* (`toan-thu`), and *Bắc Phái Phi Tinh* (`bac-phai-phi-tinh`), and explicitly flag `isLunarDivergentVnCn`, `isContestedTimezone`, and `isShichenBoundaryAmbiguous` whenever returned by the engine.
 4. **Follow bundled specialist skills (`skills/`):**
    - `thay-tu-vi` — Zi Wei Dou Shu (*Tử Vi Đẩu Số*)
    - `thay-dinh-gio` — Blind Birth-Hour Rectification (*Định Bàn*)

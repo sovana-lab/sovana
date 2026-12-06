@@ -1,6 +1,7 @@
 import { normalizeBirthTemporal } from 'sovana-geo-time';
 import {
   analyzeZiweiMultiLayerSihua,
+  buildPhiCungMatrix,
   compileChartIR,
   detectDinhTapCuc,
   detectPalaceTuHoa,
@@ -8,7 +9,10 @@ import {
   getLuuNguyetStemIndex,
   getLuuThoiStemIndex,
   getSihuaTupleByStem,
+  loadZiweiAxiom,
+  normalizePalaceKey,
   resolveDongHan,
+  resolveLaiNhanCung,
 } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 
@@ -120,5 +124,139 @@ describe('Multi-Layer Si Hua, Phi Tinh / Tự Hóa, Đồng Hạn & 3-Tier Patte
 
     expect(totalPatterns).toBeGreaterThanOrEqual(4);
     expect(totalDinhTap).toBeGreaterThanOrEqual(4);
+  });
+
+  it('compiles bac-phai-phi-tinh silo, Phi Cung 12x12 matrix, LY_TAM/HUONG_TAM/SONG_TU_HOA, Lai Nhân Thể/Dụng, and nhamVariant', () => {
+    const bpAxiom = loadZiweiAxiom('bac-phai-phi-tinh');
+    expect(bpAxiom.siloId).toBe('bac-phai-phi-tinh');
+    expect(bpAxiom.phiTinhMeta?.lucNoiCung).toHaveLength(6);
+    expect(bpAxiom.phiTinhMeta?.lucNgoaiCung).toHaveLength(6);
+
+    const temporalBase = normalizeBirthTemporal({
+      year: 1992,
+      month: 6,
+      day: 15,
+      hour: 10,
+      minute: 0,
+      location: 'Hà Nội',
+      calendarMode: 'VN_HISTORICAL',
+    });
+    const chartWithout = compileChartIR({ temporal: temporalBase, gender: 'female', targetYear: 2026 });
+    const chartWith = compileChartIR({
+      temporal: temporalBase,
+      gender: 'female',
+      targetYear: 2026,
+      includeBacPhaiPhiTinh: true,
+    });
+    expect(chartWithout.ziweiBacPhaiPhiTinh).toBeUndefined();
+    expect(chartWith.ziweiBacPhaiPhiTinh).toBeDefined();
+    const bp = chartWith.ziweiBacPhaiPhiTinh!;
+    expect(bp.silo).toBe('bac-phai-phi-tinh');
+    expect(bp.palaces.some((p) => p.minorStars.some((s) => s.name === 'Thiên Không'))).toBe(false);
+
+    // Nhâm variants on stem 8
+    expect(getSihuaTupleByStem(8, 'bac-phai-phi-tinh')).toEqual(['Thiên Lương', 'Tử Vi', 'Tả Phụ', 'Vũ Khúc']);
+    expect(getSihuaTupleByStem(8, 'bac-phai-phi-tinh', 'default', 'luong-tu-phu-vu')).toEqual([
+      'Thiên Lương',
+      'Tử Vi',
+      'Thiên Phủ',
+      'Vũ Khúc',
+    ]);
+
+    const ml = analyzeZiweiMultiLayerSihua(bp, temporalBase, {
+      targetYear: 2026,
+      nhamVariant: 'luong-tu-phu-vu',
+      inquiryDayStemIndex: 2,
+      inquiryHourBranch: 4,
+    });
+    expect(ml.nhamVariant).toBe('luong-tu-phu-vu');
+    expect(ml.outboundPhiTinhByBranch).toHaveLength(12);
+    expect(ml.phiCungMatrix).toHaveLength(12);
+    expect(ml.phiCungMatrix.flat(2)).toHaveLength(48);
+
+    // Opposite-symmetry theorem: oppositeOutwardTransforms(a -> b) === centripetalTransforms(b <- a)
+    // and Non-Kỵ flights never trigger isXungMenh / isXungDoiCung / isNhapMenh
+    for (let b = 0; b < 12; b++) {
+      const opp = (b + 6) % 12;
+      const outA = ml.tuHoaByBranch[b]!.oppositeOutwardTransforms;
+      const inB = ml.tuHoaByBranch[opp]!.centripetalTransforms;
+      expect(outA.map((e) => `${e.transform}:${e.starName}`)).toEqual(
+        inB.map((e) => `${e.transform}:${e.starName}`),
+      );
+      for (const fl of ml.outboundPhiTinhByBranch[b]!) {
+        expect(ml.phiCungMatrix[b]![fl.targetBranchIndex]!).toContainEqual(fl);
+        if (fl.transform !== 'Hóa Kỵ') {
+          expect(fl.isXungMenh).toBe(false);
+          expect(fl.isXungDoiCung).toBe(false);
+          expect(fl.isNhapMenh).toBe(false);
+        }
+        expect(fl.isNhapKho).toBe(fl.targetBranchIndex % 3 === 1 || fl.targetPalaceName === 'Điền Trạch');
+      }
+    }
+
+    // Lai Nhân Cung Thể/Dụng totals
+    expect(ml.laiNhanCung.flights).toHaveLength(4);
+    expect(
+      ml.laiNhanCung.theDung.noiCungFlightCount + ml.laiNhanCung.theDung.ngoaiCungFlightCount,
+    ).toBe(4);
+    expect(['LUC_NOI_CUNG', 'LUC_NGOAI_CUNG']).toContain(ml.laiNhanCung.palaceGroup);
+    expect(ml.laiNhanCung.isTuHoaOnLaiNhan).toBe(
+      ml.laiNhanCung.hasLyTamOnLaiNhan || ml.laiNhanCung.hasHuongTamOnLaiNhan,
+    );
+
+    // Sweep multiple charts to verify LY_TAM, HUONG_TAM, and SONG_TU_HOA classes all occur cleanly
+    const seenClasses = new Set<string>();
+    const seenSongKinds = new Set<string>();
+    for (let h = 0; h < 24; h += 2) {
+      const t = normalizeBirthTemporal({ year: 1984, month: 4, day: 12, hour: h, minute: 0, location: 'Hà Nội' });
+      const ch = compileChartIR({ temporal: t, gender: 'male', includeBacPhaiPhiTinh: true });
+      const mtx = buildPhiCungMatrix(ch.ziweiBacPhaiPhiTinh!);
+      expect(mtx.outboundByBranch.flat()).toHaveLength(48);
+      for (let b = 0; b < 12; b++) {
+        const th = detectPalaceTuHoa(ch.ziweiBacPhaiPhiTinh!, b);
+        seenClasses.add(th.tuHoaClass);
+        seenSongKinds.add(th.songTuHoaKind);
+        if (th.hasSongTuHoa) {
+          expect(th.tuHoaClass).toBe('SONG_TU_HOA');
+        }
+      }
+      const ln = resolveLaiNhanCung(ch.ziweiBacPhaiPhiTinh!, t.pillars.lunarYearPillar.stemIndex);
+      expect(ln.theDung.theRoleVi.length).toBeGreaterThan(0);
+    }
+    expect(seenClasses.has('LY_TAM')).toBe(true);
+    expect(seenClasses.has('HUONG_TAM')).toBe(true);
+    expect(seenClasses.has('SONG_TU_HOA')).toBe(true);
+    expect(seenSongKinds.size).toBeGreaterThanOrEqual(2);
+
+    // Case/diacritic/whitespace-resilient normalizePalaceKey
+    expect(normalizePalaceKey('Giao Hữu')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('  giao   hữu  ')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('GIAO HỮU')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('Giao Huu')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('nô bộc')).toBe('Nô Bộc');
+    expect(normalizePalaceKey('thân')).toBe('Thân');
+    expect(normalizePalaceKey('Than')).toBe('Thân');
+    expect(normalizePalaceKey('mệnh')).toBe('Mệnh');
+    expect(normalizePalaceKey('ĐIỀN TRẠCH')).toBe('Điền Trạch');
+    expect(normalizePalaceKey('dien trach')).toBe('Điền Trạch');
+    expect(normalizePalaceKey('  CustomPalace  ')).toBe('CustomPalace');
+
+    // Object.prototype keys must never leak non-string prototype values
+    for (const [input, expected] of [
+      ['__proto__', '__proto__'],
+      ['__PROTO__', '__PROTO__'],
+      ['  __proto__  ', '__proto__'],
+      ['constructor', 'constructor'],
+      ['toString', 'toString'],
+      ['valueOf', 'valueOf'],
+      ['hasOwnProperty', 'hasOwnProperty'],
+      ['isPrototypeOf', 'isPrototypeOf'],
+      ['toLocaleString', 'toLocaleString'],
+      ['propertyIsEnumerable', 'propertyIsEnumerable'],
+    ] as const) {
+      const out = normalizePalaceKey(input);
+      expect(typeof out).toBe('string');
+      expect(out).toBe(expected);
+    }
   });
 });

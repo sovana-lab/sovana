@@ -27,11 +27,16 @@ export * from './types.js';
 export { castZiweiChart, compareCodePoint, sexagenaryIndex } from './ziwei.js';
 export {
   analyzeZiweiMultiLayerSihua,
+  buildPhiCungMatrix,
   detectPalaceTuHoa,
+  findZiweiPalace,
   getLuuNguyetStemIndex,
   getLuuThoiStemIndex,
+  getPalaceGroup,
   getSihuaTupleByStem,
+  normalizePalaceKey,
   resolveDongHan,
+  resolveLaiNhanCung,
   resolveSihuaPlacements,
   type LuuNguyetOptions,
   type MultiLayerSihuaOptions,
@@ -112,9 +117,12 @@ export function computeEmpiricalForks(
 }
 
 export function compileChartIR(input: CompileChartInput): ChartIR {
-  const { temporal, gender, targetYear, liuyaoLines, castMaiHoa } = input;
+  const { temporal, gender, targetYear, liuyaoLines, castMaiHoa, includeBacPhaiPhiTinh } = input;
   const ziweiNamPhai = castZiweiChart(temporal, gender, 'nam-phai', targetYear);
   const ziweiToanThu = castZiweiChart(temporal, gender, 'toan-thu', targetYear);
+  const ziweiBacPhaiPhiTinh = includeBacPhaiPhiTinh
+    ? castZiweiChart(temporal, gender, 'bac-phai-phi-tinh', targetYear)
+    : undefined;
   const empiricalForks = computeEmpiricalForks(temporal, ziweiNamPhai, ziweiToanThu);
   const bazi = castBaziChart(temporal, gender);
 
@@ -131,6 +139,7 @@ export function compileChartIR(input: CompileChartInput): ChartIR {
     temporal,
     ziweiNamPhai,
     ziweiToanThu,
+    ...(ziweiBacPhaiPhiTinh ? { ziweiBacPhaiPhiTinh } : {}),
     empiricalForks,
     bazi,
     liuyao,

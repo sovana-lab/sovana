@@ -1,8 +1,8 @@
 {
   "name": "sovana",
   "displayName": "SOVANA — Vietnamese Astronomy, GIS & Divination Engine",
-  "version": "0.2.0",
-  "description": "Zero-hallucination NASA JPL DE440s ephemeris (1900-2100), bi-temporal 63<->34 Vietnam GIS, Nam Phái & Toàn Thư Tử Vi, Bát Tự Điều Hậu, 64-hexagram Chu Dịch, and 2-chart Hợp Bàn via sovana-mcp.",
+  "version": "0.2.1",
+  "description": "Zero-hallucination NASA JPL DE440s ephemeris (1900-2100), bi-temporal 63<->34 Vietnam GIS, Nam Phái, Toàn Thư & Bắc Phái Phi Tinh Tử Vi, Bát Tự Điều Hậu, 64-hexagram Chu Dịch, and 2-chart Hợp Bàn via sovana-mcp.",
   "logo": "./brand/sovana-mark.svg",
   "category": "Developer Tools",
   "keywords": [
@@ -22,7 +22,7 @@
     "url": "https://github.com/nguyenthanhthe"
   },
   "homepage": "https://vanmenh-tuvi.vercel.app",
-  "repository": "https://github.com/nguyenthanhthe/sovana",
+  "repository": "https://github.com/sovana-lab/sovana",
   "license": "MIT",
   "skills": ["./skills"],
   "commands": ["./commands"],

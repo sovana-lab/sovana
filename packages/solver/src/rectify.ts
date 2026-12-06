@@ -1,5 +1,10 @@
 import { BRANCHES_VI, floorMod } from 'sovana-geo-time';
-import type { BaziChartIR, ChartIR, ZiweiChartIR, ZiweiPalaceIR } from 'sovana-kernel';
+import {
+  findZiweiPalace,
+  normalizePalaceKey,
+  type BaziChartIR,
+  type ChartIR,
+} from 'sovana-kernel';
 import type {
   BirthTimeCertaintyMode,
   BirthTimeWindow,
@@ -101,6 +106,47 @@ function entropyBitsFloat(probsMicro: readonly number[]): number {
 export function computeEntropyMillibits(probsMicro: readonly number[]): number {
   return jsRound(entropyBitsFloat(probsMicro) * 1000.0);
 }
+
+const r12 = (base: number, o?: Record<number, number>): number[] => {
+  const a = new Array<number>(12).fill(base);
+  if (o) for (const [k, v] of Object.entries(o)) a[+k] = v;
+  return a;
+};
+
+const pairQ = (
+  id: string,
+  category: RectificationCategory,
+  promptVi: string,
+  b: number,
+  o1: [string, string],
+  o2: [string, string],
+  o3: [string, string],
+  o4: string,
+): RectificationQuestion => ({
+  id,
+  category,
+  minAge: 0,
+  maxAge: 120,
+  ageCohort: null,
+  promptVi,
+  options: [
+    { id: o1[0], labelVi: o1[1] },
+    { id: o2[0], labelVi: o2[1] },
+    { id: o3[0], labelVi: o3[1] },
+    { id: 'OPT_NA', labelVi: o4 },
+  ],
+  likelihoodMatrixMicro: {
+    [o1[0]]: r12(100000, { [b]: 760000, [b + 6]: 80000 }),
+    [o2[0]]: r12(100000, { [b]: 80000, [b + 6]: 760000 }),
+    [o3[0]]: r12(720000, { [b]: 80000, [b + 6]: 80000 }),
+    OPT_NA: r12(80000),
+  },
+  chartPredicates: {
+    [o1[0]]: { op: 'shichen_in', branches: [b] },
+    [o2[0]]: { op: 'shichen_in', branches: [b + 6] },
+    [o3[0]]: { op: 'otherwise' },
+  },
+});
 
 export const PUBLIC_RECTIFICATION_QUESTIONS: readonly RectificationQuestion[] = [
   {
@@ -236,162 +282,66 @@ export const PUBLIC_RECTIFICATION_QUESTIONS: readonly RectificationQuestion[] = 
       OPT_YIN_BRANCH: { op: 'menh_branch_parity', parity: 1 },
     },
   },
-  {
-    id: 'Q-05',
-    category: 'SOMATIC_MEDICAL',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Khi mệt mỏi kéo dài hoặc thời tiết đổi mùa, biểu hiện cơ địa nào xuất hiện rõ hơn ở bạn?',
-    options: [
-      { id: 'OPT_TY', labelVi: 'Dễ lạnh bàn tay bàn chân hoặc đau mỏi vùng thắt lưng' },
-      { id: 'OPT_NGO', labelVi: 'Dễ bốc nóng mặt, nhiệt miệng hoặc mỏi rát mắt khi thiếu ngủ' },
-      { id: 'OPT_OTHER_05', labelVi: 'Không có biểu hiện nào trong hai nhóm trên' },
-      { id: 'OPT_NA', labelVi: 'Không rõ' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_TY: [760000, 100000, 100000, 100000, 100000, 100000, 80000, 100000, 100000, 100000, 100000, 100000],
-      OPT_NGO: [80000, 100000, 100000, 100000, 100000, 100000, 760000, 100000, 100000, 100000, 100000, 100000],
-      OPT_OTHER_05: [80000, 720000, 720000, 720000, 720000, 720000, 80000, 720000, 720000, 720000, 720000, 720000],
-      OPT_NA: [80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000],
-    },
-    chartPredicates: {
-      OPT_TY: { op: 'shichen_in', branches: [0] },
-      OPT_NGO: { op: 'shichen_in', branches: [6] },
-      OPT_OTHER_05: { op: 'otherwise' },
-    },
-  },
-  {
-    id: 'Q-06',
-    category: 'SOMATIC_MEDICAL',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Khi ăn uống thất thường hoặc căng thẳng công việc, phản ứng tiêu hóa nào hay gặp nhất ở bạn?',
-    options: [
-      { id: 'OPT_SUU', labelVi: 'Hay căng tức vùng hạ sườn hoặc khó ngủ lại lúc nửa đêm về sáng' },
-      { id: 'OPT_MUI', labelVi: 'Dễ trào ngược dạ dày hoặc đầy hơi chướng bụng vào đầu giờ chiều' },
-      { id: 'OPT_OTHER_06', labelVi: 'Hệ tiêu hóa ổn định, không gặp hai dấu hiệu trên' },
-      { id: 'OPT_NA', labelVi: 'Không rõ' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_SUU: [100000, 760000, 100000, 100000, 100000, 100000, 100000, 80000, 100000, 100000, 100000, 100000],
-      OPT_MUI: [100000, 80000, 100000, 100000, 100000, 100000, 100000, 760000, 100000, 100000, 100000, 100000],
-      OPT_OTHER_06: [720000, 80000, 720000, 720000, 720000, 720000, 720000, 80000, 720000, 720000, 720000, 720000],
-      OPT_NA: [80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000],
-    },
-    chartPredicates: {
-      OPT_SUU: { op: 'shichen_in', branches: [1] },
-      OPT_MUI: { op: 'shichen_in', branches: [7] },
-      OPT_OTHER_06: { op: 'otherwise' },
-    },
-  },
-  {
-    id: 'Q-07',
-    category: 'SOMATIC_MEDICAL',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Khi trời trở lạnh hoặc hanh khô kéo dài, dấu hiệu cơ địa nào xuất hiện rõ hơn?',
-    options: [
-      { id: 'OPT_DAN', labelVi: 'Nhạy cảm đường hô hấp trên, dễ ho khan hoặc nghẹt mũi lúc sáng sớm' },
-      { id: 'OPT_THAN', labelVi: 'Hay khát nước về chiều, dễ tiểu đêm hoặc mỏi bắp chân khi trời lạnh' },
-      { id: 'OPT_OTHER_07', labelVi: 'Không có biểu hiện nào trong hai nhóm trên' },
-      { id: 'OPT_NA', labelVi: 'Không rõ' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_DAN: [100000, 100000, 760000, 100000, 100000, 100000, 100000, 100000, 80000, 100000, 100000, 100000],
-      OPT_THAN: [100000, 100000, 80000, 100000, 100000, 100000, 100000, 100000, 760000, 100000, 100000, 100000],
-      OPT_OTHER_07: [720000, 720000, 80000, 720000, 720000, 720000, 720000, 720000, 80000, 720000, 720000, 720000],
-      OPT_NA: [80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000],
-    },
-    chartPredicates: {
-      OPT_DAN: { op: 'shichen_in', branches: [2] },
-      OPT_THAN: { op: 'shichen_in', branches: [8] },
-      OPT_OTHER_07: { op: 'otherwise' },
-    },
-  },
-  {
-    id: 'Q-08',
-    category: 'SOMATIC_MEDICAL',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Về cơ địa dị ứng hoặc nhạy cảm niêm mạc hàng ngày, bạn hay gặp tình huống nào hơn?',
-    options: [
-      { id: 'OPT_MAO', labelVi: 'Đường ruột nhạy cảm với đồ lạnh hoặc sữa vào buổi sáng sớm' },
-      { id: 'OPT_DAU', labelVi: 'Viêm mũi dị ứng hoặc khô rát họng mỗi khi gió lạnh buổi chiều tối' },
-      { id: 'OPT_OTHER_08', labelVi: 'Không có cơ địa nhạy cảm ở cả hai nhóm trên' },
-      { id: 'OPT_NA', labelVi: 'Không rõ' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_MAO: [100000, 100000, 100000, 760000, 100000, 100000, 100000, 100000, 100000, 80000, 100000, 100000],
-      OPT_DAU: [100000, 100000, 100000, 80000, 100000, 100000, 100000, 100000, 100000, 760000, 100000, 100000],
-      OPT_OTHER_08: [720000, 720000, 720000, 80000, 720000, 720000, 720000, 720000, 720000, 80000, 720000, 720000],
-      OPT_NA: [80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000],
-    },
-    chartPredicates: {
-      OPT_MAO: { op: 'shichen_in', branches: [3] },
-      OPT_DAU: { op: 'shichen_in', branches: [9] },
-      OPT_OTHER_08: { op: 'otherwise' },
-    },
-  },
-  {
-    id: 'Q-09',
-    category: 'SOMATIC_MEDICAL',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Trong nhịp sinh hoạt hàng ngày, vấn đề thể chất nào ảnh hưởng tới bạn rõ rệt hơn?',
-    options: [
-      { id: 'OPT_THIN', labelVi: 'Hễ trễ bữa sáng là đau rát thượng vị hoặc cồn cào dạ dày ngay' },
-      { id: 'OPT_TUAT', labelVi: 'Khó thư giãn vùng cổ vai gáy vào buổi tối khiến khó vào giấc ngủ sớm' },
-      { id: 'OPT_OTHER_09', labelVi: 'Không gặp cả hai vấn đề trên' },
-      { id: 'OPT_NA', labelVi: 'Không rõ' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_THIN: [100000, 100000, 100000, 100000, 760000, 100000, 100000, 100000, 100000, 100000, 80000, 100000],
-      OPT_TUAT: [100000, 100000, 100000, 100000, 80000, 100000, 100000, 100000, 100000, 100000, 760000, 100000],
-      OPT_OTHER_09: [720000, 720000, 720000, 720000, 80000, 720000, 720000, 720000, 720000, 720000, 80000, 720000],
-      OPT_NA: [80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000],
-    },
-    chartPredicates: {
-      OPT_THIN: { op: 'shichen_in', branches: [4] },
-      OPT_TUAT: { op: 'shichen_in', branches: [10] },
-      OPT_OTHER_09: { op: 'otherwise' },
-    },
-  },
-  {
-    id: 'Q-10',
-    category: 'KINSHIP_TOPOLOGY',
-    minAge: 0,
-    maxAge: 120,
-    ageCohort: null,
-    promptVi:
-      'Theo lời kể của mẹ hoặc giấy chứng sinh, ca sinh của bạn diễn ra trong tình huống nào?',
-    options: [
-      { id: 'OPT_TY_SNAKE', labelVi: 'Sinh thường nhanh thuận lợi vào ban ngày trời sáng' },
-      { id: 'OPT_HOI', labelVi: 'Ca sinh vào đêm muộn hoặc có can thiệp sản khoa (sinh khó, sinh mổ, dây rốn quấn cổ)' },
-      { id: 'OPT_OTHER_10', labelVi: 'Ca sinh bình thường nhưng không thuộc hai tình huống trên' },
-      { id: 'OPT_NA', labelVi: 'Không còn thông tin lúc sinh' },
-    ],
-    likelihoodMatrixMicro: {
-      OPT_TY_SNAKE: [100000, 100000, 100000, 100000, 100000, 760000, 100000, 100000, 100000, 100000, 100000, 80000],
-      OPT_HOI: [100000, 100000, 100000, 100000, 100000, 80000, 100000, 100000, 100000, 100000, 100000, 760000],
-      OPT_OTHER_10: [720000, 720000, 720000, 720000, 720000, 80000, 720000, 720000, 720000, 720000, 720000, 80000],
-      OPT_NA: [80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000, 80000],
-    },
-    chartPredicates: {
-      OPT_TY_SNAKE: { op: 'shichen_in', branches: [5] },
-      OPT_HOI: { op: 'shichen_in', branches: [11] },
-      OPT_OTHER_10: { op: 'otherwise' },
-    },
-  },
+  pairQ(
+    'Q-05',
+    'SOMATIC_MEDICAL',
+    'Khi mệt mỏi kéo dài hoặc thời tiết đổi mùa, biểu hiện cơ địa nào xuất hiện rõ hơn ở bạn?',
+    0,
+    ['OPT_TY', 'Dễ lạnh bàn tay bàn chân hoặc đau mỏi vùng thắt lưng'],
+    ['OPT_NGO', 'Dễ bốc nóng mặt, nhiệt miệng hoặc mỏi rát mắt khi thiếu ngủ'],
+    ['OPT_OTHER_05', 'Không có biểu hiện nào trong hai nhóm trên'],
+    'Không rõ',
+  ),
+  pairQ(
+    'Q-06',
+    'SOMATIC_MEDICAL',
+    'Khi ăn uống thất thường hoặc căng thẳng công việc, phản ứng tiêu hóa nào hay gặp nhất ở bạn?',
+    1,
+    ['OPT_SUU', 'Hay căng tức vùng hạ sườn hoặc khó ngủ lại lúc nửa đêm về sáng'],
+    ['OPT_MUI', 'Dễ trào ngược dạ dày hoặc đầy hơi chướng bụng vào đầu giờ chiều'],
+    ['OPT_OTHER_06', 'Hệ tiêu hóa ổn định, không gặp hai dấu hiệu trên'],
+    'Không rõ',
+  ),
+  pairQ(
+    'Q-07',
+    'SOMATIC_MEDICAL',
+    'Khi trời trở lạnh hoặc hanh khô kéo dài, dấu hiệu cơ địa nào xuất hiện rõ hơn?',
+    2,
+    ['OPT_DAN', 'Nhạy cảm đường hô hấp trên, dễ ho khan hoặc nghẹt mũi lúc sáng sớm'],
+    ['OPT_THAN', 'Hay khát nước về chiều, dễ tiểu đêm hoặc mỏi bắp chân khi trời lạnh'],
+    ['OPT_OTHER_07', 'Không có biểu hiện nào trong hai nhóm trên'],
+    'Không rõ',
+  ),
+  pairQ(
+    'Q-08',
+    'SOMATIC_MEDICAL',
+    'Về cơ địa dị ứng hoặc nhạy cảm niêm mạc hàng ngày, bạn hay gặp tình huống nào hơn?',
+    3,
+    ['OPT_MAO', 'Đường ruột nhạy cảm với đồ lạnh hoặc sữa vào buổi sáng sớm'],
+    ['OPT_DAU', 'Viêm mũi dị ứng hoặc khô rát họng mỗi khi gió lạnh buổi chiều tối'],
+    ['OPT_OTHER_08', 'Không có cơ địa nhạy cảm ở cả hai nhóm trên'],
+    'Không rõ',
+  ),
+  pairQ(
+    'Q-09',
+    'SOMATIC_MEDICAL',
+    'Trong nhịp sinh hoạt hàng ngày, vấn đề thể chất nào ảnh hưởng tới bạn rõ rệt hơn?',
+    4,
+    ['OPT_THIN', 'Hễ trễ bữa sáng là đau rát thượng vị hoặc cồn cào dạ dày ngay'],
+    ['OPT_TUAT', 'Khó thư giãn vùng cổ vai gáy vào buổi tối khiến khó vào giấc ngủ sớm'],
+    ['OPT_OTHER_09', 'Không gặp cả hai vấn đề trên'],
+    'Không rõ',
+  ),
+  pairQ(
+    'Q-10',
+    'KINSHIP_TOPOLOGY',
+    'Theo lời kể của mẹ hoặc giấy chứng sinh, ca sinh của bạn diễn ra trong tình huống nào?',
+    5,
+    ['OPT_TY_SNAKE', 'Sinh thường nhanh thuận lợi vào ban ngày trời sáng'],
+    ['OPT_HOI', 'Ca sinh vào đêm muộn hoặc có can thiệp sản khoa (sinh khó, sinh mổ, dây rốn quấn cổ)'],
+    ['OPT_OTHER_10', 'Ca sinh bình thường nhưng không thuộc hai tình huống trên'],
+    'Không còn thông tin lúc sinh',
+  ),
   {
     id: 'Q-11',
     category: 'KINSHIP_TOPOLOGY',
@@ -840,54 +790,28 @@ export function computeInvariantIntersection(
     const filtered = weighted.filter((w) => w.probMicro >= SURVIVING_THRESHOLD_MICRO);
     const chosen = filtered.length > 0 ? filtered : [weighted.reduce((a, b) => (b.probMicro > a.probMicro ? b : a))];
     survivingReports = chosen.map((w) => w.report);
-    survivingBranches = chosen
-      .map((w, idx) => (w.shichenBranch !== undefined ? w.shichenBranch : idx))
-      .sort((a, b) => a - b);
+    survivingBranches = chosen.map((w, idx) => w.shichenBranch ?? idx).sort((a, b) => a - b);
   } else {
-    const plainReports = candidateReports as readonly SolverReportIR[];
+    const plain = candidateReports as readonly SolverReportIR[];
     if (probsOrState === undefined) {
-      survivingReports = [...plainReports];
-      survivingBranches = plainReports.map((_, idx) => idx);
-    } else if (Array.isArray(probsOrState)) {
-      const probs = probsOrState as readonly number[];
-      const indices: number[] = [];
-      for (let i = 0; i < plainReports.length; i++) {
-        if ((probs[i] ?? 0) >= SURVIVING_THRESHOLD_MICRO) {
-          indices.push(i);
-        }
-      }
-      if (indices.length === 0 && plainReports.length > 0) {
-        let bestIdx = 0;
-        for (let i = 1; i < plainReports.length; i++) {
-          if ((probs[i] ?? 0) > (probs[bestIdx] ?? 0)) bestIdx = i;
-        }
-        indices.push(bestIdx);
-      }
-      survivingReports = indices.map((i) => plainReports[i]!);
-      survivingBranches = indices;
+      survivingReports = [...plain];
+      survivingBranches = plain.map((_, idx) => idx);
     } else {
-      const rectState = probsOrState as RectificationState;
+      const isArr = Array.isArray(probsOrState);
+      const probs = isArr ? (probsOrState as readonly number[]) : null;
+      const cands = isArr ? null : (probsOrState as RectificationState).candidates;
+      const len = probs ? plain.length : Math.min(plain.length, cands!.length);
+      const probAt = (i: number): number => (probs ? (probs[i] ?? 0) : cands![i]!.probMicro);
+      const branchAt = (i: number): number => (probs ? i : cands![i]!.shichenBranch);
       const indices: number[] = [];
-      const branches: number[] = [];
-      for (let i = 0; i < plainReports.length && i < rectState.candidates.length; i++) {
-        const cand = rectState.candidates[i]!;
-        if (cand.probMicro >= SURVIVING_THRESHOLD_MICRO) {
-          indices.push(i);
-          branches.push(cand.shichenBranch);
-        }
+      for (let i = 0; i < len; i++) if (probAt(i) >= SURVIVING_THRESHOLD_MICRO) indices.push(i);
+      if (indices.length === 0 && len > 0) {
+        let best = 0;
+        for (let i = 1; i < len; i++) if (probAt(i) > probAt(best)) best = i;
+        indices.push(best);
       }
-      if (indices.length === 0 && plainReports.length > 0 && rectState.candidates.length > 0) {
-        let bestIdx = 0;
-        for (let i = 1; i < Math.min(plainReports.length, rectState.candidates.length); i++) {
-          if (rectState.candidates[i]!.probMicro > rectState.candidates[bestIdx]!.probMicro) {
-            bestIdx = i;
-          }
-        }
-        indices.push(bestIdx);
-        branches.push(rectState.candidates[bestIdx]!.shichenBranch);
-      }
-      survivingReports = indices.map((i) => plainReports[i]!);
-      survivingBranches = branches.sort((a, b) => a - b);
+      survivingReports = indices.map((i) => plain[i]!);
+      survivingBranches = probs ? indices : indices.map(branchAt).sort((a, b) => a - b);
     }
   }
 
@@ -896,35 +820,27 @@ export function computeInvariantIntersection(
 
   if (survivingReports.length > 0) {
     const firstReport = survivingReports[0]!;
-    const commonNodeIds = new Set(firstReport.nodes.map((n) => n.nodeId));
-    for (let i = 1; i < survivingReports.length; i++) {
-      const ids = new Set(survivingReports[i]!.nodes.map((n) => n.nodeId));
-      for (const id of Array.from(commonNodeIds)) {
-        if (!ids.has(id)) commonNodeIds.delete(id);
+    const intersect = (pick: (n: ProvenanceNode) => string): Set<string> => {
+      const s = new Set(firstReport.nodes.map(pick));
+      for (let i = 1; i < survivingReports.length; i++) {
+        const cur = new Set(survivingReports[i]!.nodes.map(pick));
+        for (const x of s) if (!cur.has(x)) s.delete(x);
       }
-    }
-
+      return s;
+    };
+    const commonNodeIds = intersect((n) => n.nodeId);
     invariantNodes = firstReport.nodes
       .filter((n) => commonNodeIds.has(n.nodeId))
       .sort((a, b) => (a.stratum !== b.stratum ? a.stratum - b.stratum : cmpStr(a.nodeId, b.nodeId)));
 
-    const commonClaims = new Set(firstReport.nodes.map((n) => n.claimVi));
-    for (let i = 1; i < survivingReports.length; i++) {
-      const claims = new Set(survivingReports[i]!.nodes.map((n) => n.claimVi));
-      for (const cl of Array.from(commonClaims)) {
-        if (!claims.has(cl)) commonClaims.delete(cl);
-      }
-    }
-
-    const orderedClaims: string[] = [];
+    const commonClaims = intersect((n) => n.claimVi);
     const seenClaims = new Set<string>();
     for (const node of firstReport.nodes) {
       if (commonClaims.has(node.claimVi) && !seenClaims.has(node.claimVi)) {
         seenClaims.add(node.claimVi);
-        orderedClaims.push(node.claimVi);
+        invariantClaimsVi.push(node.claimVi);
       }
     }
-    invariantClaimsVi = orderedClaims;
   }
 
   return {
@@ -947,19 +863,6 @@ const MENH_GROUP_BRANCHES: Readonly<Record<MenhBranchGroup, readonly number[]>> 
   TU_MO: [1, 4, 7, 10],
   TU_SINH: [2, 5, 8, 11],
 };
-
-function normalizePalaceKey(name: string): string {
-  const trimmed = name.trim();
-  return trimmed === 'Giao Hữu' || trimmed === 'Nô Bộc' ? 'Nô Bộc' : trimmed;
-}
-
-function findZiweiPalace(ziwei: ZiweiChartIR, palaceQuery: string): ZiweiPalaceIR | undefined {
-  const target = normalizePalaceKey(palaceQuery);
-  if (target === 'Thân') {
-    return ziwei.palaces.find((p) => p.isThan || p.branchIndex === ziwei.thanBranch);
-  }
-  return ziwei.palaces.find((p) => normalizePalaceKey(p.palaceName) === target);
-}
 
 export function computeCertaintyPriorWeights(
   mode: BirthTimeCertaintyMode,

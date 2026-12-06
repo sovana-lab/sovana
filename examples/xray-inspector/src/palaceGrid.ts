@@ -1,4 +1,10 @@
-import type { ChartIR, ZiweiPalaceIR, ZiweiStarIR } from 'sovana-kernel';
+import {
+  analyzeZiweiMultiLayerSihua,
+  type ChartIR,
+  type ZiweiPalaceIR,
+  type ZiweiSilo,
+  type ZiweiStarIR,
+} from 'sovana-kernel';
 
 function esc(s: string): string {
   return s
@@ -40,9 +46,14 @@ const CLOCKFACE_POS: Record<number, { row: number; col: number }> = {
 
 export function renderDualSiloPalaceBoard(
   chart: ChartIR,
-  activeSilo: 'nam-phai' | 'toan-thu',
+  activeSilo: ZiweiSilo,
 ): string {
-  const primary = activeSilo === 'nam-phai' ? chart.ziweiNamPhai : chart.ziweiToanThu;
+  const primary =
+    activeSilo === 'nam-phai'
+      ? chart.ziweiNamPhai
+      : activeSilo === 'toan-thu'
+        ? chart.ziweiToanThu
+        : (chart.ziweiBacPhaiPhiTinh ?? chart.ziweiToanThu);
   const secondary = activeSilo === 'nam-phai' ? chart.ziweiToanThu : chart.ziweiNamPhai;
 
   const secondaryByBranch = new Map<number, ZiweiPalaceIR>();
@@ -125,6 +136,15 @@ export function renderDualSiloPalaceBoard(
     `;
   };
 
+  const phiTinhNote =
+    activeSilo === 'bac-phai-phi-tinh'
+      ? (() => {
+          const ml = analyzeZiweiMultiLayerSihua(primary, chart.temporal);
+          const thCount = ml.tuHoaByBranch.filter((p) => p.tuHoaClass !== 'NONE').length;
+          return `<div style="font-size:11px;color:var(--accent-cyan);" class="mono">✦ ${esc(ml.laiNhanCung.theDung.summaryVi)} · Tự Hóa: ${thCount} cung</div>`;
+        })()
+      : '';
+
   const forkSummary = chart.empiricalForks.hasSihuaFork
     ? chart.empiricalForks.forkedStars
         .map(
@@ -152,6 +172,7 @@ export function renderDualSiloPalaceBoard(
         </div>
       </div>
       <div style="border-top:1px solid var(--border-subtle);padding-top:6px;">
+        ${phiTinhNote}
         ${forkSummary}
       </div>
     </div>

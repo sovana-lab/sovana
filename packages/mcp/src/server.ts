@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import { SOVANA_MCP_TOOLS, callSovanaTool } from './tools.js';
 
 export const MCP_SERVER_NAME = 'sovana-mcp';
-export const MCP_SERVER_VERSION = '0.2.0';
+export const MCP_SERVER_VERSION = '0.2.1';
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-03-26', '2024-11-05'] as const;
 
 export interface JsonRpcRequest {
@@ -101,10 +101,13 @@ export function handleJsonRpcRequest(raw: unknown): JsonRpcResponse | null {
 
     case 'tools/call': {
       const toolName = typeof params.name === 'string' ? params.name : '';
-      const rawArgs =
-        params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
-          ? (params.arguments as Record<string, unknown>)
-          : {};
+      if (
+        params.arguments !== undefined &&
+        (params.arguments === null || typeof params.arguments !== 'object' || Array.isArray(params.arguments))
+      ) {
+        return makeError(id, -32602, 'Invalid params: arguments must be an object');
+      }
+      const rawArgs = (params.arguments ?? {}) as Record<string, unknown>;
       if (!toolName) {
         return makeError(id, -32602, 'Invalid params: missing tool name');
       }

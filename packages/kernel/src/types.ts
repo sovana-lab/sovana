@@ -6,12 +6,27 @@ import type {
 } from 'sovana-geo-time';
 
 export type Gender = 'male' | 'female';
-export type ZiweiSilo = 'nam-phai' | 'toan-thu';
+export type ZiweiSilo = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh';
 export type SihuaTransform = 'Hóa Lộc' | 'Hóa Quyền' | 'Hóa Khoa' | 'Hóa Kỵ';
 export type ZiweiStarCategory = 'major' | 'auxiliary' | 'sha' | 'ring';
 export type BaziStrengthClass = 'THAN_VUONG' | 'THAN_NHUOC' | 'CAN_BANG';
 export type LiuyaoLineValue = 6 | 7 | 8 | 9;
 export type LiuyaoCastMethod = 'manual-lines' | 'mai-hoa';
+export type ZiweiPalaceGroup = 'LUC_NOI_CUNG' | 'LUC_NGOAI_CUNG';
+export type ZiweiTuHoaDirection = 'LY_TAM' | 'HUONG_TAM';
+export type ZiweiPalaceTuHoaClass = 'NONE' | 'LY_TAM' | 'HUONG_TAM' | 'SONG_TU_HOA';
+export type ZiweiSongTuHoaKind = 'NONE' | 'SONG_LY_TAM' | 'SONG_HUONG_TAM' | 'LY_TAM_VA_HUONG_TAM';
+export type ZiweiFlowRelation = 'SELF_PALACE' | 'OPPOSITE_PALACE' | 'TAM_HOP' | 'OTHER';
+export type ZiweiNhapKhoKind = 'NONE' | 'TU_MO_BRANCH' | 'DIEN_TRACH_KHO' | 'BOTH';
+
+export interface ZiweiPhiTinhMetaSpec {
+  lucNoiCung: string[];
+  lucNgoaiCung: string[];
+  theRoleVi: Record<ZiweiPalaceGroup, string>;
+  palaceDisplayAliases?: Record<string, { phiTinhVi: string; hanZi: string }> | undefined;
+  tuMoBranches?: number[] | undefined;
+  khoPalaceNames?: string[] | undefined;
+}
 
 export interface ZiweiAxiomSpec {
   siloId: ZiweiSilo;
@@ -30,6 +45,7 @@ export interface ZiweiAxiomSpec {
   menhChuByBranch: string[];
   thanChuByBranch: string[];
   trietByStemPair: Record<string, [number, number]>;
+  phiTinhMeta?: ZiweiPhiTinhMetaSpec | undefined;
 }
 
 export interface NapAmEntrySpec {
@@ -316,6 +332,7 @@ export interface CompileChartInput {
   targetYear?: number | undefined;
   liuyaoLines?: readonly LiuyaoLineValue[] | undefined;
   castMaiHoa?: boolean | undefined;
+  includeBacPhaiPhiTinh?: boolean | undefined;
 }
 
 export interface ChartIR {
@@ -324,6 +341,7 @@ export interface ChartIR {
   temporal: NormalizedBirthTemporal;
   ziweiNamPhai: ZiweiChartIR;
   ziweiToanThu: ZiweiChartIR;
+  ziweiBacPhaiPhiTinh?: ZiweiChartIR | undefined;
   empiricalForks: EmpiricalForkIR;
   bazi: BaziChartIR;
   liuyao: LiuyaoChartIR | null;
@@ -351,6 +369,8 @@ export type GengSihuaVariant =
   | 'duong-vu-phu-dong'
   | 'duong-vu-phu-tuong'
   | 'duong-vu-dong-tuong';
+
+export type NhamSihuaVariant = 'default' | 'luong-tu-ta-vu' | 'luong-tu-phu-vu';
 
 export interface ZiweiSihuaPlacementIR {
   transform: SihuaTransform;
@@ -382,10 +402,19 @@ export interface ZiweiDongHanIR {
 export interface ZiweiTuHoaEntryIR {
   transform: SihuaTransform;
   starName: string;
-  kind: 'TU_HOA_BAN_CUNG' | 'HOA_XUAT_DOI_CUNG';
+  kind: 'TU_HOA_BAN_CUNG' | 'HOA_XUAT_DOI_CUNG' | 'TU_HOA_HUONG_TAM';
+  tuHoaDirection: ZiweiTuHoaDirection;
   targetBranchIndex: number;
   targetBranchVi: string;
   targetPalaceName: string;
+}
+
+export interface ZiweiCentripetalTuHoaEntryIR extends ZiweiTuHoaEntryIR {
+  kind: 'TU_HOA_HUONG_TAM';
+  tuHoaDirection: 'HUONG_TAM';
+  sourceBranchIndex: number;
+  sourceBranchVi: string;
+  sourcePalaceName: string;
 }
 
 export interface ZiweiPalaceTuHoaIR {
@@ -396,6 +425,34 @@ export interface ZiweiPalaceTuHoaIR {
   palaceName: string;
   selfTransforms: ZiweiTuHoaEntryIR[];
   oppositeOutwardTransforms: ZiweiTuHoaEntryIR[];
+  centripetalTransforms: ZiweiCentripetalTuHoaEntryIR[];
+  tuHoaClass: ZiweiPalaceTuHoaClass;
+  hasSongTuHoa: boolean;
+  songTuHoaKind: ZiweiSongTuHoaKind;
+}
+
+export interface ZiweiPhiTinhFlightIR {
+  fromBranchIndex: number;
+  fromBranchVi: string;
+  fromStemIndex: number;
+  fromStemVi: string;
+  fromPalaceName: string;
+  transform: SihuaTransform;
+  starName: string;
+  targetBranchIndex: number;
+  targetBranchVi: string;
+  targetPalaceName: string;
+  oppositeBranchIndex: number;
+  oppositeBranchVi: string;
+  oppositePalaceName: string;
+  flowRelation: ZiweiFlowRelation;
+  isSelfTransform: boolean;
+  isXungMenh: boolean;
+  isXungDoiCung: boolean;
+  isNhapMenh: boolean;
+  isNhapKho: boolean;
+  nhapKhoKind: ZiweiNhapKhoKind;
+  isKhoLeaking: boolean;
 }
 
 export interface ZiweiIncomingPhiTinhEntryIR {
@@ -407,6 +464,59 @@ export interface ZiweiIncomingPhiTinhEntryIR {
   transform: SihuaTransform;
   starName: string;
   relation: 'NHAP_CUNG' | 'XUNG_CHIEU';
+  landingBranchIndex: number;
+  landingBranchVi: string;
+  landingPalaceName: string;
+  isXungMenh: boolean;
+  isXungDoiCung: boolean;
+  isNhapKho: boolean;
+}
+
+export interface ZiweiPhiCungMatrixIR {
+  outboundByBranch: ZiweiPhiTinhFlightIR[][];
+  inboundByBranch: ZiweiIncomingPhiTinhEntryIR[][];
+  matrix12x12: ZiweiPhiTinhFlightIR[][][];
+}
+
+export interface ZiweiLaiNhanTheDungTargetIR {
+  transform: SihuaTransform;
+  starName: string;
+  targetBranchIndex: number;
+  targetBranchVi: string;
+  targetPalaceName: string;
+  targetPalaceGroup: ZiweiPalaceGroup;
+  oppositeBranchIndex: number;
+  oppositePalaceName: string;
+  isSelfTransform: boolean;
+  isXungMenh: boolean;
+  isXungDoiCung: boolean;
+  isNhapKho: boolean;
+}
+
+export interface ZiweiLaiNhanTheDungIR {
+  thePalaceName: string;
+  thePalaceGroup: ZiweiPalaceGroup;
+  theRoleVi: string;
+  dungTargets: ZiweiLaiNhanTheDungTargetIR[];
+  noiCungFlightCount: number;
+  ngoaiCungFlightCount: number;
+  summaryVi: string;
+}
+
+export interface ZiweiLaiNhanCungIR {
+  stemIndex: number;
+  stemVi: string;
+  primaryBranchIndex: number;
+  primaryBranchVi: string;
+  primaryPalaceName: string;
+  allMatchingBranches: number[];
+  palaceGroup: ZiweiPalaceGroup;
+  flights: ZiweiPhiTinhFlightIR[];
+  hasLyTamOnLaiNhan: boolean;
+  hasHuongTamOnLaiNhan: boolean;
+  isTuHoaOnLaiNhan: boolean;
+  tuHoaClass: ZiweiPalaceTuHoaClass;
+  theDung: ZiweiLaiNhanTheDungIR;
 }
 
 export interface ZiweiLuuNguyetSihuaIR {
@@ -422,14 +532,8 @@ export interface ZiweiLuuNguyetSihuaIR {
 export interface ZiweiMultiLayerSihuaIR {
   silo: ZiweiSilo;
   gengVariant: GengSihuaVariant;
-  laiNhanCung: {
-    stemIndex: number;
-    stemVi: string;
-    primaryBranchIndex: number;
-    primaryBranchVi: string;
-    primaryPalaceName: string;
-    allMatchingBranches: number[];
-  };
+  nhamVariant: NhamSihuaVariant;
+  laiNhanCung: ZiweiLaiNhanCungIR;
   dongHan: ZiweiDongHanIR;
   banMenhSihua: ZiweiSihuaPlacementIR[];
   daiHanSihua: {
@@ -459,6 +563,8 @@ export interface ZiweiMultiLayerSihuaIR {
   } | null;
   tuHoaByBranch: ZiweiPalaceTuHoaIR[];
   incomingPhiTinhByBranch: ZiweiIncomingPhiTinhEntryIR[][];
+  outboundPhiTinhByBranch: ZiweiPhiTinhFlightIR[][];
+  phiCungMatrix: ZiweiPhiTinhFlightIR[][][];
 }
 
 export type ZiweiPatternLevel =

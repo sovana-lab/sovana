@@ -12,6 +12,7 @@ fs.mkdirSync(dataDir, { recursive: true });
 const filesToCopy = [
   ['specs/axioms/nam-phai.json', 'nam-phai.json'],
   ['specs/axioms/toan-thu.json', 'toan-thu.json'],
+  ['specs/axioms/bac-phai-phi-tinh.json', 'bac-phai-phi-tinh.json'],
   ['specs/axioms/bazi.json', 'bazi.json'],
   ['specs/axioms/liuyao.json', 'liuyao.json'],
   ['specs/axioms/ziwei-patterns.json', 'ziwei-patterns.json'],

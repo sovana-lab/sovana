@@ -1,12 +1,12 @@
 {
   "name": "sovana-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Zero-dependency Model Context Protocol (MCP) stdio server for SOVANA — deterministic NASA JPL DE440s Vietnamese lunar calendar, bi-temporal 63<->34 Vietnam GIS, Zi Wei Dou Shu, Bazi, I-Ching, and Hop Ban tools for AI agents.",
   "license": "MIT",
   "author": "nguyenthanhthe",
   "homepage": "https://vanmenh-tuvi.vercel.app",
   "bugs": {
-    "url": "https://github.com/nguyenthanhthe/sovana/issues"
+    "url": "https://github.com/sovana-lab/sovana/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -42,7 +42,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/nguyenthanhthe/sovana.git",
+    "url": "https://github.com/sovana-lab/sovana.git",
     "directory": "packages/mcp"
   },
   "keywords": [

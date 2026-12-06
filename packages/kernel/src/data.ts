@@ -2,6 +2,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  asBaziSpec,
+  asLiuyaoSpec,
+  asZiweiSpec,
   normalizeBaziAxiom,
   normalizeLiuyaoAxiom,
   normalizeZiweiAxiom,
@@ -18,6 +21,7 @@ import type {
 export interface KernelBrowserInit {
   namPhai?: Record<string, unknown> | ZiweiAxiomSpec | undefined;
   toanThu?: Record<string, unknown> | ZiweiAxiomSpec | undefined;
+  bacPhaiPhiTinh?: Record<string, unknown> | ZiweiAxiomSpec | undefined;
   bazi?: Record<string, unknown> | BaziAxiomSpec | undefined;
   liuyao?: Record<string, unknown> | LiuyaoAxiomSpec | undefined;
   ziweiPatterns?: ZiweiPatternCatalogSpec | undefined;
@@ -26,6 +30,7 @@ export interface KernelBrowserInit {
 export interface KernelAssetUrls {
   namPhaiUrl?: string | undefined;
   toanThuUrl?: string | undefined;
+  bacPhaiPhiTinhUrl?: string | undefined;
   baziUrl?: string | undefined;
   liuyaoUrl?: string | undefined;
   ziweiPatternsUrl?: string | undefined;
@@ -52,42 +57,18 @@ function resolveAxiomFile(fileName: string): string {
   throw new Error(`SOVANA axiom file not found at '${pkgPath}' or '${specPath}'`);
 }
 
-function asZiweiSpec(
-  val: Record<string, unknown> | ZiweiAxiomSpec,
-  silo: ZiweiSilo,
-): ZiweiAxiomSpec {
-  if ('trangSinhStages' in val && Array.isArray(val.trangSinhStages)) {
-    return val as ZiweiAxiomSpec;
-  }
-  return normalizeZiweiAxiom(val as Record<string, unknown>, silo);
-}
-
-function asBaziSpec(val: Record<string, unknown> | BaziAxiomSpec): BaziAxiomSpec {
-  const obj = val as Record<string, unknown>;
-  const seasonal = obj['seasonalMultiplierBps'];
-  if (
-    !Array.isArray(obj['hiddenStemsByBranch']) &&
-    seasonal &&
-    typeof seasonal === 'object' &&
-    !Array.isArray(seasonal) &&
-    'Mộc' in seasonal &&
-    !Array.isArray(obj['cungThongBaoGiamDieuHau'])
-  ) {
-    return val as BaziAxiomSpec;
-  }
-  return normalizeBaziAxiom(obj);
-}
-
-function asLiuyaoSpec(val: Record<string, unknown> | LiuyaoAxiomSpec): LiuyaoAxiomSpec {
-  if ('hexagramsByBits' in val && Array.isArray(val.hexagramsByBits)) {
-    return val as LiuyaoAxiomSpec;
-  }
-  return normalizeLiuyaoAxiom(val as Record<string, unknown>);
-}
+const AXIOM_FILE_BY_SILO: Record<ZiweiSilo, string> = {
+  'nam-phai': 'nam-phai.json',
+  'toan-thu': 'toan-thu.json',
+  'bac-phai-phi-tinh': 'bac-phai-phi-tinh.json',
+};
 
 export function initKernelBrowser(init: KernelBrowserInit): void {
   if (init.namPhai) cachedZiwei['nam-phai'] = asZiweiSpec(init.namPhai, 'nam-phai');
   if (init.toanThu) cachedZiwei['toan-thu'] = asZiweiSpec(init.toanThu, 'toan-thu');
+  if (init.bacPhaiPhiTinh) {
+    cachedZiwei['bac-phai-phi-tinh'] = asZiweiSpec(init.bacPhaiPhiTinh, 'bac-phai-phi-tinh');
+  }
   if (init.bazi) cachedBazi = asBaziSpec(init.bazi);
   if (init.liuyao) cachedLiuyao = asLiuyaoSpec(init.liuyao);
   if (init.ziweiPatterns) cachedPatterns = init.ziweiPatterns;
@@ -96,6 +77,7 @@ export function initKernelBrowser(init: KernelBrowserInit): void {
 export async function preloadKernelData(_urls?: KernelAssetUrls): Promise<void> {
   loadZiweiAxiom('nam-phai');
   loadZiweiAxiom('toan-thu');
+  loadZiweiAxiom('bac-phai-phi-tinh');
   loadBaziAxiom();
   loadLiuyaoAxiom();
   loadZiweiPatternCatalog();
@@ -104,7 +86,10 @@ export async function preloadKernelData(_urls?: KernelAssetUrls): Promise<void> 
 export function loadZiweiAxiom(silo: ZiweiSilo): ZiweiAxiomSpec {
   const existing = cachedZiwei[silo];
   if (existing) return existing;
-  const fileName = silo === 'nam-phai' ? 'nam-phai.json' : 'toan-thu.json';
+  const fileName = AXIOM_FILE_BY_SILO[silo];
+  if (!fileName) {
+    throw new RangeError(`Invalid Ziwei silo: ${String(silo)}`);
+  }
   const raw = JSON.parse(fs.readFileSync(resolveAxiomFile(fileName), 'utf-8')) as Record<
     string,
     unknown

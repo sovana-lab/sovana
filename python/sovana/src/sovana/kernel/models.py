@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from sovana.geo_time.models import NormalizedBirthTemporal, PillarPair, SovanaModel
 
 Gender = Literal["male", "female"]
-ZiweiSilo = Literal["nam-phai", "toan-thu"]
+ZiweiSilo = Literal["nam-phai", "toan-thu", "bac-phai-phi-tinh"]
 SihuaTransform = Literal["Hóa Lộc", "Hóa Quyền", "Hóa Khoa", "Hóa Kỵ"]
 ZiweiStarCategory = Literal["major", "auxiliary", "sha", "ring"]
 BaziStrengthClass = Literal["THAN_VUONG", "THAN_NHUOC", "CAN_BANG"]
@@ -19,8 +19,59 @@ CucNumber = Literal[2, 3, 4, 5, 6]
 Direction = Literal[1, -1]
 BaziPillarPosition = Literal["year", "month", "day", "hour"]
 
+GengSihuaVariant = Literal[
+    "default",
+    "duong-vu-am-dong",
+    "duong-vu-dong-am",
+    "duong-vu-phu-dong",
+    "duong-vu-phu-tuong",
+    "duong-vu-dong-tuong",
+]
+NhamSihuaVariant = Literal["default", "luong-tu-ta-vu", "luong-tu-phu-vu"]
+ZiweiPalaceGroup = Literal["LUC_NOI_CUNG", "LUC_NGOAI_CUNG"]
+ZiweiTuHoaDirection = Literal["LY_TAM", "HUONG_TAM"]
+ZiweiPalaceTuHoaClass = Literal["NONE", "LY_TAM", "HUONG_TAM", "SONG_TU_HOA"]
+ZiweiSongTuHoaKind = Literal[
+    "NONE", "SONG_LY_TAM", "SONG_HUONG_TAM", "LY_TAM_VA_HUONG_TAM"
+]
+ZiweiFlowRelation = Literal["SELF_PALACE", "OPPOSITE_PALACE", "TAM_HOP", "OTHER"]
+ZiweiNhapKhoKind = Literal["NONE", "TU_MO_BRANCH", "DIEN_TRACH_KHO", "BOTH"]
+ZiweiTuHoaEntryKind = Literal[
+    "TU_HOA_BAN_CUNG", "HOA_XUAT_DOI_CUNG", "TU_HOA_HUONG_TAM"
+]
+ZiweiPhiTinhRelation = Literal["NHAP_CUNG", "XUNG_CHIEU"]
+ZiweiSihuaSourceKind = Literal["DAI_HAN", "DONG_HAN"]
+
+ZiweiPatternLevel = Literal[
+    "THUONG_CACH", "CAT_CACH", "TRUNG_CACH", "PHA_CACH", "CANH_BAO"
+]
+ZiweiPatternBaseLevel = Literal["THUONG_CACH", "CAT_CACH", "TRUNG_CACH", "CANH_BAO"]
+ZiweiDinhTapStatus = Literal["verified", "disputed"]
+ZiweiDinhTapUnit = Literal["DAI_HAN", "LUU_NIEN"]
+ZiweiDinhTapPolarity = Literal["CAT", "HUNG", "TRUNG"]
+
 
 # --- Axiom Spec Models (internal normalized structures) ---
+
+
+class ZiweiPhiTinhAliasSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    phi_tinh_vi: str
+    han_zi: str
+
+
+class ZiweiPhiTinhMetaSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    luc_noi_cung: tuple[str, ...]
+    luc_ngoai_cung: tuple[str, ...]
+    the_role_vi: dict[str, str]
+    palace_display_aliases: dict[str, ZiweiPhiTinhAliasSpec] = Field(
+        default_factory=dict
+    )
+    tu_mo_branches: tuple[int, ...] = ()
+    kho_palace_names: tuple[str, ...] = ()
 
 
 class ZiweiAxiomSpec(BaseModel):
@@ -44,6 +95,27 @@ class ZiweiAxiomSpec(BaseModel):
     menh_chu_by_branch: tuple[str, ...]
     than_chu_by_branch: tuple[str, ...]
     triet_by_stem_pair: dict[str, tuple[int, int]]
+    phi_tinh_meta: ZiweiPhiTinhMetaSpec | None = None
+
+
+class ZiweiPatternCatalogSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    schema_version: str
+    patterns: dict[str, tuple[str, str, ZiweiPatternBaseLevel, str, str, str]]
+    dinh_tap: dict[
+        str,
+        tuple[
+            int,
+            str,
+            str,
+            str,
+            ZiweiDinhTapStatus,
+            ZiweiDinhTapPolarity,
+            str,
+            str,
+        ],
+    ]
 
 
 class NapAmEntrySpec(BaseModel):
@@ -345,9 +417,16 @@ class ChartIR(SovanaModel):
     temporal: NormalizedBirthTemporal
     ziwei_nam_phai: ZiweiChartIR
     ziwei_toan_thu: ZiweiChartIR
+    ziwei_bac_phai_phi_tinh: ZiweiChartIR | None = None
     empirical_forks: EmpiricalForkIR
     bazi: BaziChartIR
     liuyao: LiuyaoChartIR | None = None
+
+    def to_canonical_dict(self) -> dict[str, Any]:
+        data = super().to_canonical_dict()
+        if data.get("ziweiBacPhaiPhiTinh") is None:
+            data.pop("ziweiBacPhaiPhiTinh", None)
+        return data
 
 
 class InquiryDivinationIR(SovanaModel):
@@ -356,3 +435,252 @@ class InquiryDivinationIR(SovanaModel):
     inquiry_time_label_vi: str
     inquiry_temporal: NormalizedBirthTemporal
     liuyao: LiuyaoChartIR
+
+
+# --- Multi-Layer Si Hua, Phi Cung Matrix, & Classical Pattern IR Models ---
+
+
+class ZiweiSihuaPlacementIR(SovanaModel):
+    transform: SihuaTransform
+    star_name: str
+    branch_index: int
+    branch_vi: str
+    palace_name: str
+
+
+class ZiweiDongHanEntryIR(SovanaModel):
+    nominal_age: int
+    year: int
+    branch_index: int
+    branch_vi: str
+    palace_name: str
+    stem_index: int
+    stem_vi: str
+
+
+class ZiweiDongHanIR(SovanaModel):
+    has_dong_han: bool
+    start_age: int
+    end_age: int
+    entries: list[ZiweiDongHanEntryIR]
+    is_target_year_in_dong_han: bool
+    active_entry: ZiweiDongHanEntryIR | None = None
+
+
+class ZiweiTuHoaEntryIR(SovanaModel):
+    transform: SihuaTransform
+    star_name: str
+    kind: ZiweiTuHoaEntryKind
+    tu_hoa_direction: ZiweiTuHoaDirection
+    target_branch_index: int
+    target_branch_vi: str
+    target_palace_name: str
+
+
+class ZiweiCentripetalTuHoaEntryIR(ZiweiTuHoaEntryIR):
+    source_branch_index: int
+    source_branch_vi: str
+    source_palace_name: str
+
+
+class ZiweiPalaceTuHoaIR(SovanaModel):
+    branch_index: int
+    branch_vi: str
+    stem_index: int
+    stem_vi: str
+    palace_name: str
+    self_transforms: list[ZiweiTuHoaEntryIR]
+    opposite_outward_transforms: list[ZiweiTuHoaEntryIR]
+    centripetal_transforms: list[ZiweiCentripetalTuHoaEntryIR]
+    tu_hoa_class: ZiweiPalaceTuHoaClass
+    has_song_tu_hoa: bool
+    song_tu_hoa_kind: ZiweiSongTuHoaKind
+
+
+class ZiweiPhiTinhFlightIR(SovanaModel):
+    from_branch_index: int
+    from_branch_vi: str
+    from_stem_index: int
+    from_stem_vi: str
+    from_palace_name: str
+    transform: SihuaTransform
+    star_name: str
+    target_branch_index: int
+    target_branch_vi: str
+    target_palace_name: str
+    opposite_branch_index: int
+    opposite_branch_vi: str
+    opposite_palace_name: str
+    flow_relation: ZiweiFlowRelation
+    is_self_transform: bool
+    is_xung_menh: bool
+    is_xung_doi_cung: bool
+    is_nhap_menh: bool
+    is_nhap_kho: bool
+    nhap_kho_kind: ZiweiNhapKhoKind
+    is_kho_leaking: bool
+
+
+class ZiweiIncomingPhiTinhEntryIR(SovanaModel):
+    from_branch_index: int
+    from_branch_vi: str
+    from_stem_index: int
+    from_stem_vi: str
+    from_palace_name: str
+    transform: SihuaTransform
+    star_name: str
+    relation: ZiweiPhiTinhRelation
+    landing_branch_index: int
+    landing_branch_vi: str
+    landing_palace_name: str
+    is_xung_menh: bool
+    is_xung_doi_cung: bool
+    is_nhap_kho: bool
+
+
+class ZiweiPhiCungMatrixIR(SovanaModel):
+    outbound_by_branch: list[list[ZiweiPhiTinhFlightIR]]
+    inbound_by_branch: list[list[ZiweiIncomingPhiTinhEntryIR]]
+    matrix12x12: list[list[list[ZiweiPhiTinhFlightIR]]]
+
+
+class ZiweiLaiNhanTheDungTargetIR(SovanaModel):
+    transform: SihuaTransform
+    star_name: str
+    target_branch_index: int
+    target_branch_vi: str
+    target_palace_name: str
+    target_palace_group: ZiweiPalaceGroup
+    opposite_branch_index: int
+    opposite_palace_name: str
+    is_self_transform: bool
+    is_xung_menh: bool
+    is_xung_doi_cung: bool
+    is_nhap_kho: bool
+
+
+class ZiweiLaiNhanTheDungIR(SovanaModel):
+    the_palace_name: str
+    the_palace_group: ZiweiPalaceGroup
+    the_role_vi: str
+    dung_targets: list[ZiweiLaiNhanTheDungTargetIR]
+    noi_cung_flight_count: int
+    ngoai_cung_flight_count: int
+    summary_vi: str
+
+
+class ZiweiLaiNhanCungIR(SovanaModel):
+    stem_index: int
+    stem_vi: str
+    primary_branch_index: int
+    primary_branch_vi: str
+    primary_palace_name: str
+    all_matching_branches: list[int]
+    palace_group: ZiweiPalaceGroup
+    flights: list[ZiweiPhiTinhFlightIR]
+    has_ly_tam_on_lai_nhan: bool
+    has_huong_tam_on_lai_nhan: bool
+    is_tu_hoa_on_lai_nhan: bool
+    tu_hoa_class: ZiweiPalaceTuHoaClass
+    the_dung: ZiweiLaiNhanTheDungIR
+
+
+class ZiweiDaiHanSihuaIR(SovanaModel):
+    source_kind: ZiweiSihuaSourceKind
+    palace_branch_index: int
+    palace_branch_vi: str
+    palace_name: str
+    stem_index: int
+    stem_vi: str
+    start_age: int
+    end_age: int
+    transforms: list[ZiweiSihuaPlacementIR]
+
+
+class ZiweiLuuNguyetSihuaIR(SovanaModel):
+    lunar_month: int
+    stem_index: int
+    stem_vi: str
+    nguyet_han_branch_index: int
+    nguyet_han_branch_vi: str
+    nguyet_han_palace_name: str
+    transforms: list[ZiweiSihuaPlacementIR]
+
+
+class ZiweiLuuNhatSihuaIR(SovanaModel):
+    stem_index: int
+    stem_vi: str
+    transforms: list[ZiweiSihuaPlacementIR]
+
+
+class ZiweiLuuThoiSihuaIR(SovanaModel):
+    stem_index: int
+    stem_vi: str
+    hour_branch: int
+    hour_branch_vi: str
+    transforms: list[ZiweiSihuaPlacementIR]
+
+
+class ZiweiMultiLayerSihuaIR(SovanaModel):
+    silo: ZiweiSilo
+    geng_variant: GengSihuaVariant
+    nham_variant: NhamSihuaVariant
+    lai_nhan_cung: ZiweiLaiNhanCungIR
+    dong_han: ZiweiDongHanIR
+    ban_menh_sihua: list[ZiweiSihuaPlacementIR]
+    dai_han_sihua: ZiweiDaiHanSihuaIR | None = None
+    luu_nien_sihua: list[ZiweiSihuaPlacementIR]
+    luu_nguyet_sihua: list[ZiweiLuuNguyetSihuaIR]
+    luu_nhat_sihua: ZiweiLuuNhatSihuaIR | None = None
+    luu_thoi_sihua: ZiweiLuuThoiSihuaIR | None = None
+    tu_hoa_by_branch: list[ZiweiPalaceTuHoaIR]
+    incoming_phi_tinh_by_branch: list[list[ZiweiIncomingPhiTinhEntryIR]]
+    outbound_phi_tinh_by_branch: list[list[ZiweiPhiTinhFlightIR]]
+    phi_cung_matrix: list[list[list[ZiweiPhiTinhFlightIR]]]
+
+
+class ZiweiPatternConditionsIR(SovanaModel):
+    required: list[str]
+    bonus: list[str]
+    breaking: list[str]
+
+
+class ZiweiStructuredPatternIR(SovanaModel):
+    id: str
+    name_vi: str
+    hanzi_original: str
+    base_level: ZiweiPatternBaseLevel
+    effective_level: ZiweiPatternLevel
+    is_broken: bool
+    palaces: list[str]
+    classical_source: str
+    conditions: ZiweiPatternConditionsIR
+    description_vi: str
+    advice_vi: str
+
+
+class ZiweiDinhTapHitIR(SovanaModel):
+    id: str
+    no: int
+    name_vi: str
+    hanzi_original: str
+    classical_note: str
+    status: ZiweiDinhTapStatus
+    unit: ZiweiDinhTapUnit
+    polarity: ZiweiDinhTapPolarity
+    start_age: int
+    end_age: int
+    start_year: int
+    end_year: int
+    palace_branch: int
+    palace_branch_vi: str
+    palace_name: str
+    detail_vi: str
+    advice_vi: str
+
+
+class ZiweiDinhTapReportIR(SovanaModel):
+    target_year: int | None = None
+    target_age: int | None = None
+    all_hits: list[ZiweiDinhTapHitIR]
+    active_hits: list[ZiweiDinhTapHitIR]

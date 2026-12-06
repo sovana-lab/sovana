@@ -1,4 +1,7 @@
 import {
+  asBaziSpec,
+  asLiuyaoSpec,
+  asZiweiSpec,
   normalizeBaziAxiom,
   normalizeLiuyaoAxiom,
   normalizeZiweiAxiom,
@@ -15,6 +18,7 @@ import type {
 export interface KernelBrowserInit {
   namPhai?: Record<string, unknown> | ZiweiAxiomSpec | undefined;
   toanThu?: Record<string, unknown> | ZiweiAxiomSpec | undefined;
+  bacPhaiPhiTinh?: Record<string, unknown> | ZiweiAxiomSpec | undefined;
   bazi?: Record<string, unknown> | BaziAxiomSpec | undefined;
   liuyao?: Record<string, unknown> | LiuyaoAxiomSpec | undefined;
   ziweiPatterns?: ZiweiPatternCatalogSpec | undefined;
@@ -23,6 +27,7 @@ export interface KernelBrowserInit {
 export interface KernelAssetUrls {
   namPhaiUrl?: string | undefined;
   toanThuUrl?: string | undefined;
+  bacPhaiPhiTinhUrl?: string | undefined;
   baziUrl?: string | undefined;
   liuyaoUrl?: string | undefined;
   ziweiPatternsUrl?: string | undefined;
@@ -44,42 +49,12 @@ async function fetchJson(url: string, label: string): Promise<Record<string, unk
   return (await res.json()) as Record<string, unknown>;
 }
 
-function asZiweiSpec(
-  val: Record<string, unknown> | ZiweiAxiomSpec,
-  silo: ZiweiSilo,
-): ZiweiAxiomSpec {
-  if ('trangSinhStages' in val && Array.isArray(val.trangSinhStages)) {
-    return val as ZiweiAxiomSpec;
-  }
-  return normalizeZiweiAxiom(val as Record<string, unknown>, silo);
-}
-
-function asBaziSpec(val: Record<string, unknown> | BaziAxiomSpec): BaziAxiomSpec {
-  const obj = val as Record<string, unknown>;
-  const seasonal = obj['seasonalMultiplierBps'];
-  if (
-    !Array.isArray(obj['hiddenStemsByBranch']) &&
-    seasonal &&
-    typeof seasonal === 'object' &&
-    !Array.isArray(seasonal) &&
-    'Mộc' in seasonal &&
-    !Array.isArray(obj['cungThongBaoGiamDieuHau'])
-  ) {
-    return val as BaziAxiomSpec;
-  }
-  return normalizeBaziAxiom(obj);
-}
-
-function asLiuyaoSpec(val: Record<string, unknown> | LiuyaoAxiomSpec): LiuyaoAxiomSpec {
-  if ('hexagramsByBits' in val && Array.isArray(val.hexagramsByBits)) {
-    return val as LiuyaoAxiomSpec;
-  }
-  return normalizeLiuyaoAxiom(val as Record<string, unknown>);
-}
-
 export function initKernelBrowser(init: KernelBrowserInit): void {
   if (init.namPhai) cachedZiwei['nam-phai'] = asZiweiSpec(init.namPhai, 'nam-phai');
   if (init.toanThu) cachedZiwei['toan-thu'] = asZiweiSpec(init.toanThu, 'toan-thu');
+  if (init.bacPhaiPhiTinh) {
+    cachedZiwei['bac-phai-phi-tinh'] = asZiweiSpec(init.bacPhaiPhiTinh, 'bac-phai-phi-tinh');
+  }
   if (init.bazi) cachedBazi = asBaziSpec(init.bazi);
   if (init.liuyao) cachedLiuyao = asLiuyaoSpec(init.liuyao);
   if (init.ziweiPatterns) cachedPatterns = init.ziweiPatterns;
@@ -90,6 +65,7 @@ export async function preloadKernelData(urls?: KernelAssetUrls): Promise<void> {
     !urls &&
     cachedZiwei['nam-phai'] &&
     cachedZiwei['toan-thu'] &&
+    cachedZiwei['bac-phai-phi-tinh'] &&
     cachedBazi &&
     cachedLiuyao &&
     cachedPatterns
@@ -101,27 +77,20 @@ export async function preloadKernelData(urls?: KernelAssetUrls): Promise<void> {
   }
 
   const run = async (): Promise<void> => {
-    const namPhaiUrl = urls?.namPhaiUrl ?? new URL('../data/nam-phai.json', import.meta.url).href;
-    const toanThuUrl = urls?.toanThuUrl ?? new URL('../data/toan-thu.json', import.meta.url).href;
-    const baziUrl = urls?.baziUrl ?? new URL('../data/bazi.json', import.meta.url).href;
-    const liuyaoUrl = urls?.liuyaoUrl ?? new URL('../data/liuyao.json', import.meta.url).href;
-    const patUrl =
-      urls?.ziweiPatternsUrl ?? new URL('../data/ziwei-patterns.json', import.meta.url).href;
-
-    const [npRaw, ttRaw, bzRaw, lyRaw, patRaw] = await Promise.all([
-      cachedZiwei['nam-phai'] && !urls?.namPhaiUrl
-        ? Promise.resolve(null)
-        : fetchJson(namPhaiUrl, 'nam-phai'),
-      cachedZiwei['toan-thu'] && !urls?.toanThuUrl
-        ? Promise.resolve(null)
-        : fetchJson(toanThuUrl, 'toan-thu'),
-      cachedBazi && !urls?.baziUrl ? Promise.resolve(null) : fetchJson(baziUrl, 'bazi'),
-      cachedLiuyao && !urls?.liuyaoUrl ? Promise.resolve(null) : fetchJson(liuyaoUrl, 'liuyao'),
-      cachedPatterns && !urls?.ziweiPatternsUrl ? Promise.resolve(null) : fetchJson(patUrl, 'patterns'),
+    const get = async (u: string | undefined, file: string, skip: boolean) =>
+      skip && !u ? null : fetchJson(u ?? new URL(`../data/${file}.json`, import.meta.url).href, file);
+    const [npRaw, ttRaw, bpRaw, bzRaw, lyRaw, patRaw] = await Promise.all([
+      get(urls?.namPhaiUrl, 'nam-phai', Boolean(cachedZiwei['nam-phai'])),
+      get(urls?.toanThuUrl, 'toan-thu', Boolean(cachedZiwei['toan-thu'])),
+      get(urls?.bacPhaiPhiTinhUrl, 'bac-phai-phi-tinh', Boolean(cachedZiwei['bac-phai-phi-tinh'])),
+      get(urls?.baziUrl, 'bazi', Boolean(cachedBazi)),
+      get(urls?.liuyaoUrl, 'liuyao', Boolean(cachedLiuyao)),
+      get(urls?.ziweiPatternsUrl, 'ziwei-patterns', Boolean(cachedPatterns)),
     ]);
 
     if (npRaw) cachedZiwei['nam-phai'] = normalizeZiweiAxiom(npRaw, 'nam-phai');
     if (ttRaw) cachedZiwei['toan-thu'] = normalizeZiweiAxiom(ttRaw, 'toan-thu');
+    if (bpRaw) cachedZiwei['bac-phai-phi-tinh'] = normalizeZiweiAxiom(bpRaw, 'bac-phai-phi-tinh');
     if (bzRaw) cachedBazi = normalizeBaziAxiom(bzRaw);
     if (lyRaw) cachedLiuyao = normalizeLiuyaoAxiom(lyRaw);
     if (patRaw) cachedPatterns = patRaw as unknown as ZiweiPatternCatalogSpec;

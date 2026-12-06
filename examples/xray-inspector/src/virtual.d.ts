@@ -8,6 +8,7 @@ declare module 'virtual:sovana-brand' {
     tzRegimes: import('sovana-geo-time').TzRegimesSpec;
     namPhai: Record<string, unknown>;
     toanThu: Record<string, unknown>;
+    bacPhaiPhiTinh: Record<string, unknown>;
     bazi: Record<string, unknown>;
     liuyao: Record<string, unknown>;
     terminologyVi: Record<string, unknown>;

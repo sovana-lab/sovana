@@ -21,7 +21,12 @@ import {
   sha256Canonical,
   validateQuestionBank,
 } from '../src/index.js';
-import type { BirthTimeWindow, RectificationQuestion, RuleIR } from '../src/index.js';
+import type {
+  BirthTimeWindow,
+  IsomorphicContextFilter,
+  RectificationQuestion,
+  RuleIR,
+} from '../src/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -1174,5 +1179,327 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
       }).trim(),
     ) as string[];
     expect(tsSessionShas).toEqual(pyShas);
+  });
+
+  it('evaluates bac-phai-phi-tinh silo and all 3 Phi Tinh AST ops in TS <-> Python lockstep', () => {
+    const temporal = normalizeBirthTemporal({
+      year: 1992,
+      month: 6,
+      day: 15,
+      hour: 10,
+      minute: 0,
+      location: 'Hà Nội',
+    });
+    const chartLazy = compileChartIR({ temporal, gender: 'female', targetYear: 2026 });
+    const chartExplicit = compileChartIR({
+      temporal,
+      gender: 'female',
+      targetYear: 2026,
+      includeBacPhaiPhiTinh: true,
+    });
+
+    const bpRules: RuleIR[] = [
+      {
+        id: 'PT-FLIES-MENH-ANY',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: {
+          op: 'palace_flies_sihua_to',
+          fromPalace: 'Mệnh',
+          toPalace: 'Tài Bạch',
+          transform: 'Hóa Lộc',
+          mode: 'ANY',
+        },
+        claimVi: 'Mệnh phi Lộc tới Tài',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+      {
+        id: 'PT-TUHOA-ANY',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'palace_has_tu_hoa', palace: 'Mệnh', direction: 'ANY' },
+        claimVi: 'Mệnh có Tự Hóa',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+      {
+        id: 'PT-LAINHAN-NOI',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'lai_nhan_cung_in', palaceGroup: 'LUC_NOI_CUNG' },
+        claimVi: 'Lai Nhân nhập Lục Nội',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+      {
+        id: 'PT-LAINHAN-NGOAI',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'lai_nhan_cung_in', palaceGroup: 'LUC_NGOAI_CUNG' },
+        claimVi: 'Lai Nhân nhập Lục Ngoại',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+      {
+        id: 'PT-FLIES-ALL-OPS',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'CAT',
+        when: {
+          op: 'or',
+          args: [
+            { op: 'palace_flies_sihua_to', fromPalace: 'Tài Bạch', toPalace: 'Mệnh', transform: 'Hóa Lộc', mode: 'NHAP_CUNG' },
+            { op: 'palace_flies_sihua_to', fromPalace: 'Tài Bạch', toPalace: 'Mệnh', transform: 'Hóa Kỵ', mode: 'XUNG_CHIEU' },
+            { op: 'palace_has_tu_hoa', palace: 'Giao Hữu', direction: 'HUONG_TAM' },
+            { op: 'palace_has_tu_hoa', palace: 'Phu Thê', direction: 'LY_TAM' },
+            { op: 'palace_has_tu_hoa', palace: 'Quan Lộc', direction: 'SONG_TU_HOA' },
+            { op: 'lai_nhan_cung_in', palaces: ['Mệnh', 'Tài Bạch', 'Quan Lộc', 'Phúc Đức', 'Điền Trạch', 'Tật Ách', 'Phụ Mẫu', 'Huynh Đệ', 'Phu Thê', 'Tử Tức', 'Thiên Di', 'Giao Hữu'] },
+          ],
+        },
+        claimVi: 'Kiểm định tổng hợp Phi Tinh AST',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+    ];
+
+    const repLazy = evaluateRulesDAG(chartLazy, bpRules);
+    const repExplicit = evaluateRulesDAG(chartExplicit, bpRules);
+    expect(sha256Canonical(repLazy)).toBe(sha256Canonical(repExplicit));
+    expect(repExplicit.nodes.some((n) => n.nodeId === 'PT-FLIES-ALL-OPS')).toBe(true);
+    expect(
+      repExplicit.nodes.some((n) => n.nodeId === 'PT-LAINHAN-NOI' || n.nodeId === 'PT-LAINHAN-NGOAI'),
+    ).toBe(true);
+
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import sha256_canonical',
+      'from sovana.solver import evaluate_rules_dag',
+      'payload = json.load(sys.stdin)',
+      'r_lazy = evaluate_rules_dag(payload["lazy"], payload["rules"])',
+      'r_exp = evaluate_rules_dag(payload["explicit"], payload["rules"])',
+      'print(json.dumps([sha256_canonical(r_lazy), sha256_canonical(r_exp)]))',
+    ].join('\n');
+    const pyShas = JSON.parse(
+      execFileSync('uv', ['run', 'python', '-c', pyScript], {
+        cwd: repoRoot,
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+        input: JSON.stringify({ lazy: chartLazy, explicit: chartExplicit, rules: bpRules }),
+        encoding: 'utf-8',
+      }).trim(),
+    ) as string[];
+    expect(pyShas).toEqual([sha256Canonical(repLazy), sha256Canonical(repExplicit)]);
+  });
+
+  it('maintains TS <-> Python parity on empty-string optional ConditionAST fields and case/diacritic palace aliases', () => {
+    const temporal = normalizeBirthTemporal({
+      year: 1980,
+      month: 4,
+      day: 12,
+      hour: 0,
+      minute: 0,
+      location: 'Hà Nội',
+    });
+    const chart = compileChartIR({ temporal, gender: 'male', includeBacPhaiPhiTinh: true });
+
+    const edgeRules: RuleIR[] = [];
+    const palaces = chart.ziweiBacPhaiPhiTinh!.palaces.map((p) => p.palaceName);
+    for (const fromP of palaces) {
+      for (const toP of palaces) {
+        edgeRules.push({
+          id: `EDGE-FLY-${fromP}-${toP}`,
+          silo: 'bac-phai-phi-tinh',
+          stratum: 1,
+          domain: 'menh',
+          polarity: 'CAT',
+          when: {
+            op: 'palace_flies_sihua_to',
+            fromPalace: fromP,
+            toPalace: toP,
+            transform: 'Hóa Lộc',
+            mode: '' as unknown as 'NHAP_CUNG',
+          },
+          claimVi: 'Empty mode defaults to NHAP_CUNG',
+          classicalSource: 'Test',
+        });
+      }
+    }
+    edgeRules.push(
+      {
+        id: 'EDGE-TH-EMPTY',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'TRUNG',
+        when: {
+          op: 'palace_has_tu_hoa',
+          palace: 'Tài Bạch',
+          direction: '' as unknown as 'ANY',
+          transform: '',
+        },
+        claimVi: 'Empty direction/transform defaults to ANY/*',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-GIAOHUU-LOWER',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'noboc',
+        polarity: 'TRUNG',
+        when: { op: 'palace_has_tu_hoa', palace: 'giao hữu', direction: 'ANY' },
+        claimVi: 'Lowercase alias',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-GIAOHUU-UPPER',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'noboc',
+        polarity: 'TRUNG',
+        when: { op: 'palace_has_tu_hoa', palace: 'GIAO HỮU', direction: 'ANY' },
+        claimVi: 'Uppercase alias',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-GIAOHUU-ASCII',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'noboc',
+        polarity: 'TRUNG',
+        when: { op: 'palace_has_tu_hoa', palace: 'Giao Huu', direction: 'ANY' },
+        claimVi: 'ASCII alias',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-MENH-LOWER',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'palace_major_count', palace: 'mệnh', min: 0 },
+        claimVi: 'Lowercase menh',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'EDGE-ALIAS-THAN-LOWER',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'palace_major_count', palace: 'thân', min: 0 },
+        claimVi: 'Lowercase than',
+        classicalSource: 'Test',
+      },
+    );
+
+    const tsRep = evaluateRulesDAG(chart, edgeRules);
+    const byId = new Map(tsRep.nodes.map((n) => [n.nodeId, n]));
+    for (const n of tsRep.nodes) {
+      if (n.nodeId.startsWith('EDGE-FLY-')) {
+        expect(n.matchedFacts[0]).toMatch(/:NHAP_CUNG$/);
+      }
+    }
+    expect(byId.get('EDGE-TH-EMPTY')?.matchedFacts).toEqual([
+      'ziwei:bac-phai-phi-tinh:palace_has_tu_hoa:Tài Bạch:ANY:*',
+    ]);
+    expect(byId.has('EDGE-ALIAS-GIAOHUU-LOWER')).toBe(true);
+    expect(byId.has('EDGE-ALIAS-GIAOHUU-UPPER')).toBe(true);
+    expect(byId.has('EDGE-ALIAS-GIAOHUU-ASCII')).toBe(true);
+    expect(byId.has('EDGE-ALIAS-MENH-LOWER')).toBe(true);
+    expect(byId.has('EDGE-ALIAS-THAN-LOWER')).toBe(true);
+
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import sha256_canonical',
+      'from sovana.solver import evaluate_rules_dag',
+      'payload = json.load(sys.stdin)',
+      'print(sha256_canonical(evaluate_rules_dag(payload["chart"], payload["rules"])))',
+    ].join('\n');
+    const pySha = execFileSync('uv', ['run', 'python', '-c', pyScript], {
+      cwd: repoRoot,
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+      input: JSON.stringify({ chart, rules: edgeRules }),
+      encoding: 'utf-8',
+    }).trim();
+    expect(sha256Canonical(tsRep)).toBe(pySha);
+  });
+
+  it('handles nullable star_brightness_in palace and null contextFilter in TS <-> Python lockstep', () => {
+    const temporal = normalizeBirthTemporal({
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 30,
+      location: 'Hà Nội',
+    });
+    const chart = compileChartIR({ temporal, gender: 'male' });
+    const tuViBrightness = chart.ziweiNamPhai.palaces
+      .flatMap((p) => p.majorStars)
+      .find((s) => s.name === 'Tử Vi')!.brightness!;
+
+    const nullPalaceRules: RuleIR[] = [
+      {
+        id: 'NULL-PALACE-BRIGHTNESS',
+        silo: 'nam-phai',
+        stratum: 1,
+        domain: 'su_nghiep',
+        polarity: 'CAT',
+        when: {
+          op: 'star_brightness_in',
+          palace: null as unknown as string,
+          star: 'Tử Vi',
+          levels: ['Miếu', 'Vượng', 'Đắc', 'Bình', 'Hãm'],
+        },
+        claimVi: 'Null palace brightness test',
+        classicalSource: 'Test',
+      },
+    ];
+
+    const tsNullPalRep = evaluateRulesDAG(chart, nullPalaceRules);
+    expect(tsNullPalRep.nodes).toHaveLength(1);
+    expect(tsNullPalRep.nodes[0]!.matchedFacts).toEqual([
+      `ziwei:nam-phai:star_brightness_in:*:Tử Vi:${tuViBrightness}`,
+    ]);
+
+    const tsNullCtxRep = evaluateRulesDAG(
+      chart,
+      undefined,
+      null as unknown as IsomorphicContextFilter,
+    );
+    expect(tsNullCtxRep.contextFilter).toBeNull();
+    expect(sha256Canonical(tsNullCtxRep)).toBe(sha256Canonical(evaluateRulesDAG(chart)));
+
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import sha256_canonical',
+      'from sovana.solver import evaluate_rules_dag',
+      'payload = json.load(sys.stdin)',
+      'r_pal = evaluate_rules_dag(payload["chart"], payload["rules"])',
+      'r_ctx = evaluate_rules_dag(payload["chart"], None, None)',
+      'print(json.dumps({',
+      '    "palSha": sha256_canonical(r_pal),',
+      '    "palFacts": r_pal.nodes[0].matched_facts,',
+      '    "ctxSha": sha256_canonical(r_ctx),',
+      '    "ctxVal": r_ctx.context_filter,',
+      '}))',
+    ].join('\n');
+    const pyOut = JSON.parse(
+      execFileSync('uv', ['run', 'python', '-c', pyScript], {
+        cwd: repoRoot,
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+        input: JSON.stringify({ chart, rules: nullPalaceRules }),
+        encoding: 'utf-8',
+      }).trim(),
+    ) as { palSha: string; palFacts: string[]; ctxSha: string; ctxVal: unknown };
+
+    expect(pyOut.palFacts).toEqual(tsNullPalRep.nodes[0]!.matchedFacts);
+    expect(sha256Canonical(tsNullPalRep)).toBe(pyOut.palSha);
+    expect(pyOut.ctxVal).toBeNull();
+    expect(sha256Canonical(tsNullCtxRep)).toBe(pyOut.ctxSha);
   });
 });

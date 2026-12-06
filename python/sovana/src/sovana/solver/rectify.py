@@ -8,6 +8,7 @@ from typing import Any, cast
 
 from sovana.geo_time.ephemeris import BRANCHES_VI, floor_mod, js_round
 from sovana.geo_time.models import PillarPair, SovanaModel
+from sovana.kernel.sihua import normalize_palace_key
 from sovana.solver.models import (
     BirthTimeCertaintyMode,
     BirthTimeWindow,
@@ -1317,10 +1318,7 @@ def _as_dict(obj: SovanaModel | Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _normalize_palace_key(name: str) -> str:
-    trimmed = name.strip()
-    if trimmed in ("Giao Hữu", "Nô Bộc"):
-        return "Nô Bộc"
-    return trimmed
+    return normalize_palace_key(name)
 
 
 def _find_ziwei_palace(ziwei: Mapping[str, Any], palace_query: str) -> Mapping[str, Any] | None:

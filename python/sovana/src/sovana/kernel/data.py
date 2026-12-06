@@ -17,6 +17,12 @@ from sovana.kernel.models import (
     LiuyaoHexagramSpec,
     NapAmEntrySpec,
     ZiweiAxiomSpec,
+    ZiweiDinhTapPolarity,
+    ZiweiDinhTapStatus,
+    ZiweiPatternBaseLevel,
+    ZiweiPatternCatalogSpec,
+    ZiweiPhiTinhAliasSpec,
+    ZiweiPhiTinhMetaSpec,
     ZiweiSilo,
 )
 
@@ -118,6 +124,29 @@ def _normalize_ziwei_axiom(raw: dict[str, Any], expected_silo: ZiweiSilo) -> Ziw
         for star, row in raw_minor_br.items()
     }
 
+    raw_meta = raw.get("phiTinhMeta")
+    phi_tinh_meta: ZiweiPhiTinhMetaSpec | None = None
+    if isinstance(raw_meta, dict):
+        raw_aliases = raw_meta.get("palaceDisplayAliases") or {}
+        aliases = {
+            str(k): ZiweiPhiTinhAliasSpec(
+                phi_tinh_vi=str(v["phiTinhVi"]),
+                han_zi=str(v["hanZi"]),
+            )
+            for k, v in raw_aliases.items()
+            if isinstance(v, dict)
+        }
+        phi_tinh_meta = ZiweiPhiTinhMetaSpec(
+            luc_noi_cung=tuple(str(x) for x in raw_meta.get("lucNoiCung", ())),
+            luc_ngoai_cung=tuple(str(x) for x in raw_meta.get("lucNgoaiCung", ())),
+            the_role_vi={
+                str(k): str(v) for k, v in (raw_meta.get("theRoleVi") or {}).items()
+            },
+            palace_display_aliases=aliases,
+            tu_mo_branches=tuple(int(x) for x in raw_meta.get("tuMoBranches", ())),
+            kho_palace_names=tuple(str(x) for x in raw_meta.get("khoPalaceNames", ())),
+        )
+
     silo_val = cast(ZiweiSilo, raw.get("siloId") or expected_silo)
     return ZiweiAxiomSpec(
         silo_id=silo_val,
@@ -136,6 +165,7 @@ def _normalize_ziwei_axiom(raw: dict[str, Any], expected_silo: ZiweiSilo) -> Ziw
         menh_chu_by_branch=tuple(str(x) for x in raw["menhChuByBranch"]),
         than_chu_by_branch=tuple(str(x) for x in raw["thanChuByBranch"]),
         triet_by_stem_pair=triet_by_stem_pair,
+        phi_tinh_meta=phi_tinh_meta,
     )
 
 
@@ -307,11 +337,18 @@ def _normalize_liuyao_axiom(raw: dict[str, Any]) -> LiuyaoAxiomSpec:
     )
 
 
-@lru_cache(maxsize=2)
+_AXIOM_FILE_BY_SILO: dict[ZiweiSilo, str] = {
+    "nam-phai": "nam-phai.json",
+    "toan-thu": "toan-thu.json",
+    "bac-phai-phi-tinh": "bac-phai-phi-tinh.json",
+}
+
+
+@lru_cache(maxsize=3)
 def load_ziwei_axiom(silo: ZiweiSilo) -> ZiweiAxiomSpec:
-    if silo not in ("nam-phai", "toan-thu"):
+    if silo not in _AXIOM_FILE_BY_SILO:
         raise ValueError(f"Invalid Ziwei silo: {silo!r}")
-    file_name = "nam-phai.json" if silo == "nam-phai" else "toan-thu.json"
+    file_name = _AXIOM_FILE_BY_SILO[silo]
     raw = json.loads(_resolve_axiom_path(file_name).read_text(encoding="utf-8"))
     return _normalize_ziwei_axiom(raw, silo)
 
@@ -326,3 +363,37 @@ def load_bazi_axiom() -> BaziAxiomSpec:
 def load_liuyao_axiom() -> LiuyaoAxiomSpec:
     raw = json.loads(_resolve_axiom_path("liuyao.json").read_text(encoding="utf-8"))
     return _normalize_liuyao_axiom(raw)
+
+
+@lru_cache(maxsize=1)
+def load_ziwei_pattern_catalog() -> ZiweiPatternCatalogSpec:
+    raw = json.loads(_resolve_axiom_path("ziwei-patterns.json").read_text(encoding="utf-8"))
+    patterns = {
+        str(k): (
+            str(v[0]),
+            str(v[1]),
+            cast(ZiweiPatternBaseLevel, str(v[2])),
+            str(v[3]),
+            str(v[4]),
+            str(v[5]),
+        )
+        for k, v in raw["patterns"].items()
+    }
+    dinh_tap = {
+        str(k): (
+            int(v[0]),
+            str(v[1]),
+            str(v[2]),
+            str(v[3]),
+            cast(ZiweiDinhTapStatus, str(v[4])),
+            cast(ZiweiDinhTapPolarity, str(v[5])),
+            str(v[6]),
+            str(v[7]),
+        )
+        for k, v in raw["dinhTap"].items()
+    }
+    return ZiweiPatternCatalogSpec(
+        schema_version=str(raw["schemaVersion"]),
+        patterns=patterns,
+        dinh_tap=dinh_tap,
+    )

@@ -1,0 +1,399 @@
+{
+  "schemaVersion": "1.0.0",
+  "siloId": "bac-phai-phi-tinh",
+  "nameVi": "Tử Vi Bắc Phái Phi Tinh Tứ Hóa",
+  "palaceOrderCounterClockwise": [
+    "Mệnh",
+    "Huynh Đệ",
+    "Phu Thê",
+    "Tử Tức",
+    "Tài Bạch",
+    "Tật Ách",
+    "Thiên Di",
+    "Nô Bộc",
+    "Quan Lộc",
+    "Điền Trạch",
+    "Phúc Đức",
+    "Phụ Mẫu"
+  ],
+  "sihuaByStem": {
+    "0": ["Liêm Trinh", "Phá Quân", "Vũ Khúc", "Thái Dương"],
+    "1": ["Thiên Cơ", "Thiên Lương", "Tử Vi", "Thái Âm"],
+    "2": ["Thiên Đồng", "Thiên Cơ", "Văn Xương", "Liêm Trinh"],
+    "3": ["Thái Âm", "Thiên Đồng", "Thiên Cơ", "Cự Môn"],
+    "4": ["Tham Lang", "Thái Âm", "Hữu Bật", "Thiên Cơ"],
+    "5": ["Vũ Khúc", "Tham Lang", "Thiên Lương", "Văn Khúc"],
+    "6": ["Thái Dương", "Vũ Khúc", "Thái Âm", "Thiên Đồng"],
+    "7": ["Cự Môn", "Thái Dương", "Văn Khúc", "Văn Xương"],
+    "8": ["Thiên Lương", "Tử Vi", "Tả Phụ", "Vũ Khúc"],
+    "9": ["Phá Quân", "Cự Môn", "Thái Âm", "Tham Lang"]
+  },
+  "brightnessLevels": [
+    "Miếu",
+    "Vượng",
+    "Đắc",
+    "Lợi",
+    "Bình",
+    "Bất",
+    "Hãm"
+  ],
+  "majorStarBrightnessByBranch": {
+    "Tử Vi": ["Bình", "Miếu", "Miếu", "Vượng", "Đắc", "Vượng", "Miếu", "Miếu", "Vượng", "Vượng", "Đắc", "Vượng"],
+    "Thiên Cơ": ["Miếu", "Hãm", "Đắc", "Vượng", "Miếu", "Bình", "Miếu", "Hãm", "Đắc", "Vượng", "Miếu", "Bình"],
+    "Thái Dương": ["Hãm", "Bất", "Vượng", "Miếu", "Vượng", "Vượng", "Miếu", "Đắc", "Đắc", "Hãm", "Bất", "Hãm"],
+    "Vũ Khúc": ["Vượng", "Miếu", "Đắc", "Lợi", "Miếu", "Bình", "Vượng", "Miếu", "Đắc", "Lợi", "Miếu", "Bình"],
+    "Thiên Đồng": ["Vượng", "Bất", "Vượng", "Bình", "Bình", "Miếu", "Bất", "Bất", "Vượng", "Bình", "Bình", "Miếu"],
+    "Liêm Trinh": ["Bình", "Lợi", "Miếu", "Bình", "Lợi", "Hãm", "Bình", "Lợi", "Miếu", "Bình", "Lợi", "Hãm"],
+    "Thiên Phủ": ["Miếu", "Miếu", "Miếu", "Đắc", "Vượng", "Đắc", "Vượng", "Miếu", "Đắc", "Vượng", "Vượng", "Đắc"],
+    "Thái Âm": ["Miếu", "Miếu", "Hãm", "Hãm", "Hãm", "Hãm", "Hãm", "Bất", "Lợi", "Vượng", "Vượng", "Miếu"],
+    "Tham Lang": ["Bình", "Miếu", "Bất", "Bình", "Đắc", "Bình", "Bình", "Miếu", "Bất", "Bình", "Đắc", "Lợi"],
+    "Cự Môn": ["Vượng", "Bất", "Miếu", "Miếu", "Hãm", "Vượng", "Vượng", "Bất", "Miếu", "Miếu", "Hãm", "Vượng"],
+    "Thiên Tướng": ["Miếu", "Miếu", "Miếu", "Bình", "Đắc", "Đắc", "Miếu", "Đắc", "Miếu", "Bình", "Đắc", "Đắc"],
+    "Thiên Lương": ["Miếu", "Vượng", "Miếu", "Đắc", "Miếu", "Hãm", "Miếu", "Vượng", "Hãm", "Đắc", "Đắc", "Hãm"],
+    "Thất Sát": ["Vượng", "Miếu", "Miếu", "Vượng", "Miếu", "Bình", "Vượng", "Miếu", "Miếu", "Vượng", "Miếu", "Bình"],
+    "Phá Quân": ["Miếu", "Vượng", "Đắc", "Hãm", "Vượng", "Bình", "Miếu", "Vượng", "Đắc", "Hãm", "Vượng", "Bình"]
+  },
+  "thaiTueRing": [
+    "Thái Tuế",
+    "Thiếu Dương",
+    "Tang Môn",
+    "Thiếu Âm",
+    "Quan Phù",
+    "Tử Phù",
+    "Tuế Phá",
+    "Long Đức",
+    "Bạch Hổ",
+    "Phúc Đức",
+    "Điếu Khách",
+    "Trực Phù"
+  ],
+  "trangSinhRing": {
+    "names": [
+      "Tràng Sinh",
+      "Mộc Dục",
+      "Quan Đới",
+      "Lâm Quan",
+      "Đế Vượng",
+      "Suy",
+      "Bệnh",
+      "Tử",
+      "Mộ",
+      "Tuyệt",
+      "Thai",
+      "Dưỡng"
+    ],
+    "startBranchByCuc": {
+      "2": 8,
+      "3": 11,
+      "4": 5,
+      "5": 8,
+      "6": 2
+    }
+  },
+  "bacSyRing": [
+    "Bác Sỹ",
+    "Lực Sĩ",
+    "Thanh Long",
+    "Tiểu Hao",
+    "Tướng Quân",
+    "Tấu Thư",
+    "Phi Liêm",
+    "Hỷ Thần",
+    "Bệnh Phù",
+    "Đại Hao",
+    "Phục Binh",
+    "Quan Phủ"
+  ],
+  "locTonByStem": [2, 3, 5, 6, 5, 6, 8, 9, 11, 0],
+  "thienKhoiVietByStem": [
+    [1, 7],
+    [0, 8],
+    [11, 9],
+    [9, 11],
+    [7, 1],
+    [0, 8],
+    [7, 1],
+    [6, 2],
+    [5, 3],
+    [3, 5]
+  ],
+  "menhChuByBranch": [
+    "Tham Lang",
+    "Cự Môn",
+    "Lộc Tồn",
+    "Văn Khúc",
+    "Liêm Trinh",
+    "Vũ Khúc",
+    "Phá Quân",
+    "Vũ Khúc",
+    "Liêm Trinh",
+    "Văn Khúc",
+    "Lộc Tồn",
+    "Cự Môn"
+  ],
+  "thanChuByBranch": [
+    "Linh Tinh",
+    "Thiên Tướng",
+    "Thiên Lương",
+    "Thiên Đồng",
+    "Văn Xương",
+    "Thiên Cơ",
+    "Hỏa Tinh",
+    "Thiên Tướng",
+    "Thiên Lương",
+    "Thiên Đồng",
+    "Văn Xương",
+    "Thiên Cơ"
+  ],
+  "trietByStemPair": {
+    "0": [8, 9],
+    "1": [6, 7],
+    "2": [4, 5],
+    "3": [2, 3],
+    "4": [0, 1]
+  },
+  "minorStarBrightnessByBranch": {
+    "Hỏa Tinh": ["Hãm", "Đắc", "Miếu", "Lợi", "Hãm", "Đắc", "Miếu", "Lợi", "Hãm", "Đắc", "Miếu", "Lợi"],
+    "Linh Tinh": ["Hãm", "Đắc", "Miếu", "Lợi", "Hãm", "Đắc", "Miếu", "Lợi", "Hãm", "Đắc", "Miếu", "Lợi"],
+    "Kình Dương": ["Hãm", "Miếu", "Bình", "Hãm", "Miếu", "Bình", "Hãm", "Miếu", "Bình", "Hãm", "Miếu", "Bình"],
+    "Đà La": ["Bình", "Miếu", "Hãm", "Bình", "Miếu", "Hãm", "Bình", "Miếu", "Hãm", "Bình", "Miếu", "Hãm"],
+    "Địa Không": ["Bình", "Hãm", "Hãm", "Bình", "Hãm", "Miếu", "Miếu", "Bình", "Miếu", "Miếu", "Hãm", "Hãm"],
+    "Địa Kiếp": ["Hãm", "Hãm", "Bình", "Bình", "Hãm", "Bất", "Miếu", "Bình", "Miếu", "Bình", "Bình", "Hãm"],
+    "Văn Xương": ["Đắc", "Miếu", "Hãm", "Vượng", "Đắc", "Miếu", "Hãm", "Lợi", "Đắc", "Miếu", "Hãm", "Lợi"],
+    "Văn Khúc": ["Đắc", "Miếu", "Bình", "Vượng", "Đắc", "Miếu", "Hãm", "Vượng", "Đắc", "Miếu", "Hãm", "Vượng"],
+    "Lộc Tồn": ["Miếu", "Bình", "Miếu", "Miếu", "Bình", "Miếu", "Miếu", "Bình", "Miếu", "Miếu", "Bình", "Miếu"],
+    "Thiên Mã": ["Bình", "Bình", "Vượng", "Bình", "Bình", "Bình", "Bình", "Bình", "Vượng", "Bình", "Bình", "Bình"]
+  },
+  "provenance": {
+    "license": "MIT",
+    "classicalTitleZh": "紫微斗數全書",
+    "classicalTitleVi": "Tử Vi Đẩu Số Toàn Thư",
+    "sourceMarkdown": "knowledge/public-domain-classics/markdown/zh_ziwei_doushu_quanshu.md",
+    "classicalAnchors": {
+      "tenStemSihuaVerse": "zh_ziwei_doushu_quanshu.md:1698-1706 (安祿權科忌四星變化訣)",
+      "theDungDoiCung": "zh_ziwei_doushu_quanshu.md:611 (分對宮之體用，定三合之源流)",
+      "sihuaRoles": "zh_ziwei_doushu_quanshu.md:511-522,1881-1884,2857-2929 (問化祿/權/科/忌所主)",
+      "eighteenActiveStars": "zh_ziwei_doushu_quanshu.md:1871 (紫微至輔弼一十八星)",
+      "tuMoKhoRule": "zh_ziwei_doushu_quanshu.md:668,890,1597 (化祿還為好，休向墓中藏)",
+      "nguHoDonPalaceStems": "zh_ziwei_doushu_quanshu.md:1640-1642 (起五行寅例)",
+      "locPhungXungPha": "zh_ziwei_doushu_quanshu.md:134,1544 (祿逢沖破，吉處藏凶)",
+      "brightnessTable": "zh_ziwei_doushu_quanshu.md:2138-2188 (七等廟旺陷表)"
+    }
+  },
+  "phiTinhMeta": {
+    "lucNoiCung": ["Mệnh", "Tài Bạch", "Tật Ách", "Quan Lộc", "Điền Trạch", "Phúc Đức"],
+    "lucNgoaiCung": ["Phụ Mẫu", "Huynh Đệ", "Phu Thê", "Tử Tức", "Thiên Di", "Nô Bộc"],
+    "theRoleVi": {
+      "LUC_NOI_CUNG": "Tự lập nội lực (Lục Nội / Ngã Cung)",
+      "LUC_NGOAI_CUNG": "Nhân duyên ngoại cảnh (Lục Ngoại / Tha Cung)"
+    },
+    "palaceDisplayAliases": {
+      "Nô Bộc": {
+        "phiTinhVi": "Giao Hữu",
+        "hanZi": "交友宮"
+      }
+    },
+    "tuMoBranches": [1, 4, 7, 10],
+    "khoPalaceNames": ["Điền Trạch"]
+  },
+  "phiTinhRules": {
+    "siloBase": "toan-thu",
+    "omitThienKhong": true,
+    "nguyetDucMode": "yBranch",
+    "brightnessPolicy": "SECONDARY_TO_SIHUA",
+    "brightnessPolicyNoteVi": "Bắc Phái Phi Tinh lấy sinh khắc – phi cung – tự hóa làm trọng tâm; giữ bảng sáng 7 bậc Toàn Thư để đối chiếu liên phái.",
+    "activeSihuaStars": [
+      "Tử Vi",
+      "Thiên Cơ",
+      "Thái Dương",
+      "Vũ Khúc",
+      "Thiên Đồng",
+      "Liêm Trinh",
+      "Thái Âm",
+      "Tham Lang",
+      "Cự Môn",
+      "Thiên Lương",
+      "Phá Quân",
+      "Tả Phụ",
+      "Hữu Bật",
+      "Văn Xương",
+      "Văn Khúc"
+    ],
+    "palaceDisplayAliases": {
+      "Nô Bộc": {
+        "phiTinhVi": "Giao Hữu",
+        "hanZi": "交友宮"
+      }
+    },
+    "lucNoiCung": ["Mệnh", "Tài Bạch", "Tật Ách", "Quan Lộc", "Điền Trạch", "Phúc Đức"],
+    "lucNgoaiCung": ["Phụ Mẫu", "Huynh Đệ", "Phu Thê", "Tử Tức", "Thiên Di", "Nô Bộc"],
+    "palaceGroupingNoteVi": "Chuẩn Bắc Phái Phi Tinh phân Lục Nội Cung (Ngã Cung: Mệnh, Tài Bạch, Tật Ách, Quan Lộc, Điền Trạch, Phúc Đức) và Lục Ngoại Cung (Tha Cung: Phụ Mẫu, Huynh Đệ, Phu Thê, Tử Tức, Thiên Di, Nô Bộc/Giao Hữu); khác với cách gom lục thân cận gia (Mệnh-Huynh-Phu-Tử-Tài-Điền).",
+    "tuMoBranches": [1, 4, 7, 10],
+    "khoPalaceNames": ["Điền Trạch"],
+    "cashVaultPalaceName": "Huynh Đệ",
+    "laiNhanPrimaryBranchByYearStem": [10, 9, 8, 7, 6, 5, 4, 3, 2, 11],
+    "sihuaVariants": {
+      "canh": {
+        "duong-vu-am-dong": {
+          "tuple": ["Thái Dương", "Vũ Khúc", "Thái Âm", "Thiên Đồng"],
+          "classicalSource": "zh_ziwei_doushu_quanshu.md:1702 (庚日武陰同為首)",
+          "noteVi": "Chuẩn mặc định Toàn Thư & Bắc Phái Phi Tinh: Thái Âm Hóa Khoa, Thiên Đồng Hóa Kỵ."
+        },
+        "duong-vu-dong-am": {
+          "tuple": ["Thái Dương", "Vũ Khúc", "Thiên Đồng", "Thái Âm"],
+          "classicalSource": "nam-phai.json",
+          "noteVi": "Biến thể Thiên Đồng Hóa Khoa, Thái Âm Hóa Kỵ (đồng bộ Nam Phái)."
+        },
+        "duong-vu-phu-dong": {
+          "tuple": ["Thái Dương", "Vũ Khúc", "Thiên Phủ", "Thiên Đồng"],
+          "classicalSource": "Phi Tinh Canh biến thể",
+          "noteVi": "Biến thể Thiên Phủ Hóa Khoa, Thiên Đồng Hóa Kỵ."
+        },
+        "duong-vu-phu-tuong": {
+          "tuple": ["Thái Dương", "Vũ Khúc", "Thiên Phủ", "Thiên Tướng"],
+          "classicalSource": "Khâm Thiên Canh biến thể",
+          "noteVi": "Biến thể Thiên Phủ Hóa Khoa, Thiên Tướng Hóa Kỵ."
+        },
+        "duong-vu-dong-tuong": {
+          "tuple": ["Thái Dương", "Vũ Khúc", "Thiên Đồng", "Thiên Tướng"],
+          "classicalSource": "Cổ chú Canh biến thể",
+          "noteVi": "Biến thể Thiên Đồng Hóa Khoa, Thiên Tướng Hóa Kỵ."
+        }
+      },
+      "nham": {
+        "luong-tu-ta-vu": {
+          "tuple": ["Thiên Lương", "Tử Vi", "Tả Phụ", "Vũ Khúc"],
+          "classicalSource": "toan-thu.json & Bắc Phái Tả Hữu đối xứng",
+          "noteVi": "Chuẩn mặc định Bắc Phái Phi Tinh: Tả Phụ Hóa Khoa (đối xứng với Mậu Hữu Bật, giữ Phủ Tướng tĩnh)."
+        },
+        "luong-tu-phu-vu": {
+          "tuple": ["Thiên Lương", "Tử Vi", "Thiên Phủ", "Vũ Khúc"],
+          "classicalSource": "zh_ziwei_doushu_quanshu.md:1704 (壬梁紫府武宿是)",
+          "noteVi": "Nguyên văn Toàn Thư Quyển 2 (Thiên Phủ Hóa Khoa)."
+        }
+      }
+    }
+  },
+  "interpretationCatalog": {
+    "transforms": {
+      "Hóa Lộc": {
+        "symbol": "A",
+        "elementToanThu": "Thổ",
+        "oppositeEffect": "CHIEU",
+        "coreMeaningVi": "Khởi nguồn sinh cơ, tài lộc, nhân duyên thuận và sự mở rộng tự nhiên.",
+        "xungChiNoteVi": "Hóa Lộc nhập bản cung thì tụ duyên ở đó, đồng thời chiếu sáng đối cung."
+      },
+      "Hóa Quyền": {
+        "symbol": "B",
+        "elementToanThu": "Mộc",
+        "oppositeEffect": "CHIEU",
+        "coreMeaningVi": "Năng lực thực thi, tự chủ, cạnh tranh, chuyên môn sắc bén và nắm quyền kiểm soát.",
+        "xungChiNoteVi": "Hóa Quyền nhập bản cung tạo thế chủ động quyết đoán và chiếu sang đối cung."
+      },
+      "Hóa Khoa": {
+        "symbol": "C",
+        "elementToanThu": "Thủy",
+        "oppositeEffect": "CHIEU",
+        "coreMeaningVi": "Thanh danh, quý nhân, tri thức hệ thống, giải ách và ổn định biến động.",
+        "xungChiNoteVi": "Hóa Khoa nhập bản cung giúp điều hòa, hóa giải xung kích và chiếu quý nhân sang đối cung."
+      },
+      "Hóa Kỵ": {
+        "symbol": "D",
+        "elementToanThu": "Thủy",
+        "oppositeEffect": "XUNG",
+        "coreMeaningVi": "Điểm thu liễm, cố chấp, thử thách, tắc nghẽn hoặc nợ duyên buộc phải đối diện.",
+        "xungChiNoteVi": "Hóa Kỵ nhập bản cung thì tụ/chốt ở bản cung, nhưng trực xung gây dao động mạnh sang đối cung."
+      }
+    },
+    "tuHoaKinds": {
+      "LY_TAM": {
+        "nameVi": "Tự Hóa Ly Tâm (Tự Hóa Xuất)",
+        "directionVi": "Bản cung → Chính nó",
+        "meaningVi": "Cung can tự hóa sao ngay tại bản cung: năng lượng tỏa ra ngoài, khó giữ nguyên trạng; cát hóa dễ cho đi hoặc đổi mới nhanh, Kỵ tự hóa dễ tự phá rào hoặc cắt đứt dứt khoát."
+      },
+      "HUONG_TAM": {
+        "nameVi": "Tự Hóa Hướng Tâm",
+        "directionVi": "Đối cung → Bản cung",
+        "meaningVi": "Đối cung phát hóa xuyên tâm trục nhập về bản cung: ngoại cảnh hoặc đối tượng đối ứng kích hoạt trực tiếp vào bản cung (Lộc/Quyền/Khoa mang lực kéo vào, Kỵ là áp lực trực diện)."
+      },
+      "SONG_TU_HOA": {
+        "nameVi": "Song Tự Hóa",
+        "directionVi": "Đồng cung đa tự hóa hoặc Ly Tâm + Hướng Tâm cùng trục",
+        "subKinds": {
+          "LY_TAM_VA_HUONG_TAM": "Xuất và Nhập giao chiến trên cùng một trục đối cung, tạo biến động đảo chiều mạnh.",
+          "DA_LY_TAM_DONG_CUNG": "Hai sao trong cùng một cung đồng thời Tự Hóa Ly Tâm, biểu thị biến chuyển kép (như Khoa-Kỵ hoặc Lộc-Quyền đồng phát)."
+        }
+      }
+    },
+    "laiNhanTheDung": {
+      "THE_NOI_CUNG": {
+        "labelVi": "Lai Nhân Cung nhập Lục Nội (Ngã Cung Thể)",
+        "meaningVi": "Căn nguyên Tiên Thiên đặt tại Ngã Cung: tự lực lập thân, chủ động kiến tạo thành quả và tự chịu trách nhiệm với lựa chọn."
+      },
+      "THE_NGOAI_CUNG": {
+        "labelVi": "Lai Nhân Cung nhập Lục Ngoại (Tha Cung Thể)",
+        "meaningVi": "Căn nguyên Tiên Thiên đặt tại Tha Cung: vận trình gắn chặt với nhân duyên, gia đạo, đối tác hoặc môi trường xã hội."
+      },
+      "TU_HOA_ON_LAI_NHAN_LY_TAM": {
+        "labelVi": "Sinh Niên Tứ Hóa tọa Lai Nhân Cung (Tự Hóa Ly Tâm tại Thể)",
+        "meaningVi": "Thể và Dụng đồng cung: gốc Tiên Thiên tự phóng thích năng lượng ngay tại điểm khởi phát, đời người thường tự tay chuyển hóa hoặc bứt ra khỏi khuôn cũ."
+      },
+      "TU_HOA_ON_LAI_NHAN_HUONG_TAM": {
+        "labelVi": "Đối cung Hướng Tâm nhập Lai Nhân Cung",
+        "meaningVi": "Đối cung phản hồi trực tiếp về gốc Lai Nhân, tạo vòng tương tác nhân quả liên tục giữa Thể và trục đối ứng."
+      },
+      "TIEN_THIEN_HAU_THIEN": {
+        "labelVi": "Tiên Thiên vi Thể · Hậu Thiên vi Dụng",
+        "meaningVi": "Sinh Niên Tứ Hóa và Phi Cung bản mệnh là Thể (tiềm năng gốc); Đại Hạn và Lưu Niên là Dụng (thời điểm kích hoạt)."
+      }
+    },
+    "collisionTags": {
+      "XUNG_MENH": {
+        "labelVi": "Phi Kỵ Xung Mệnh",
+        "meaningVi": "Hóa Kỵ bay nhập Thiên Di trực xung cung Mệnh: áp lực trực diện vào bản thân, cần tránh quyết định nóng vội ở lĩnh vực xuất phát."
+      },
+      "XUNG_DOI_CUNG": {
+        "labelVi": "Phi Kỵ Nhập Đối Cung Phản Xung",
+        "meaningVi": "Cung gốc phi Hóa Kỵ sang đúng đối cung, phản xung ngược lại chính cung gốc: tự tạo lực cản cho chính lĩnh vực phát hóa."
+      },
+      "NHAP_MENH": {
+        "labelVi": "Phi Kỵ Nhập Mệnh",
+        "meaningVi": "Hóa Kỵ bay thẳng vào cung Mệnh: tâm trí tập trung cao độ, nặng trăn trở hoặc gánh trách nhiệm vào mình (xung sang Thiên Di)."
+      },
+      "NHAP_KHO": {
+        "labelVi": "Nhập Mộ Khố",
+        "meaningVi": "Hóa khí đi vào cung Tứ Mộ (Thìn, Tuất, Sửu, Mùi) hoặc kho Điền Trạch: nếu không bị Tự Hóa Ly Tâm tiết xuất thì có tính tích lũy, khóa giữ nguồn lực."
+      },
+      "LOC_TUY_KY_TAU": {
+        "labelVi": "Lộc Kỵ Giao Chiến (Lộc Tùy Kỵ Tẩu)",
+        "meaningVi": "Hóa Lộc và Hóa Kỵ đồng cung hoặc cùng trục: cát xứ tàng hung (Toàn Thư L134), có cơ hội song hành rủi ro hao tổn nếu thiếu chốt chặn."
+      },
+      "SONG_LOC": {
+        "labelVi": "Song Lộc Trùng Phùng",
+        "meaningVi": "Hai tầng Hóa Lộc (hoặc Lộc Tồn + Hóa Lộc) hội tụ không gặp Kỵ phá: khuếch đại cơ duyên và nguồn thu."
+      },
+      "SONG_KY": {
+        "labelVi": "Song Kỵ Trùng Điệp",
+        "meaningVi": "Hai tầng Hóa Kỵ cùng nhập hoặc cùng xung một cung: điểm nghẽn cộng hưởng đòi hỏi kỷ luật và phòng ngừa rủi ro."
+      },
+      "TAM_CAT_CHIEU": {
+        "labelVi": "Tam Cát Hóa Hội Chiếu",
+        "meaningVi": "Khoa – Quyền – Lộc hội tụ hoặc tiếp nối mạch phát hóa thuận lợi."
+      }
+    },
+    "palaceRolesVi": {
+      "Mệnh": "Bản thân, ý chí, cốt cách lập thân",
+      "Huynh Đệ": "Anh chị em, đồng trang lứa, tiền mặt lưu động",
+      "Phu Thê": "Bạn đời, hôn nhân, đối tác cam kết",
+      "Tử Tức": "Con cái, hậu bối, hợp tác đầu tư chung",
+      "Tài Bạch": "Dòng tiền thu nhập, cách kiếm tiền",
+      "Tật Ách": "Cơ thể vật lý, sức khỏe, nơi làm việc",
+      "Thiên Di": "Môi trường ngoài, xuất hành, ấn tượng xã hội",
+      "Nô Bộc": "Bạn bè, nhân sự, khách hàng, cộng đồng (Giao Hữu)",
+      "Quan Lộc": "Sự nghiệp, công việc, năng lực hành động",
+      "Điền Trạch": "Gia đạo, bất động sản, tổng kho tài sản",
+      "Phúc Đức": "Tinh thần, phúc ấm, hưởng thụ và nhân quả",
+      "Phụ Mẫu": "Cha mẹ, cấp trên, văn bằng, pháp lý"
+    }
+  }
+}

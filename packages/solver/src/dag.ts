@@ -1,5 +1,17 @@
 import { floorMod } from 'sovana-geo-time';
-import type { ChartIR, ZiweiChartIR, ZiweiPalaceIR } from 'sovana-kernel';
+import {
+  castZiweiChart,
+  detectPalaceTuHoa,
+  findZiweiPalace,
+  getPalaceGroup,
+  normalizePalaceKey,
+  resolveLaiNhanCung,
+  resolveSihuaPlacements,
+  type ChartIR,
+  type ZiweiChartIR,
+  type ZiweiPalaceIR,
+  type ZiweiSilo,
+} from 'sovana-kernel';
 import { loadSampleRules } from './store.js';
 import type {
   ConditionAST,
@@ -13,14 +25,10 @@ import type {
   SolverReportIR,
 } from './types.js';
 
-function cmpStr(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
+const cmpStr = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 function sortedUnique(items: readonly string[]): string[] {
-  if (items.length === 0) return [];
-  const set = new Set(items);
-  return Array.from(set).sort(cmpStr);
+  return items.length === 0 ? [] : Array.from(new Set(items)).sort(cmpStr);
 }
 
 const ELEMENT_INDEX: Readonly<Record<string, number>> = {
@@ -31,21 +39,7 @@ const ELEMENT_INDEX: Readonly<Record<string, number>> = {
   Thủy: 4,
 };
 
-// Branch 0=Tý .. 11=Hợi -> Five Element index (Mộc=0, Hỏa=1, Thổ=2, Kim=3, Thủy=4)
-const BRANCH_ELEMENT_INDEX: readonly number[] = [
-  4, // 0 Tý: Thủy
-  2, // 1 Sửu: Thổ
-  0, // 2 Dần: Mộc
-  0, // 3 Mão: Mộc
-  2, // 4 Thìn: Thổ
-  1, // 5 Tỵ: Hỏa
-  1, // 6 Ngọ: Hỏa
-  2, // 7 Mùi: Thổ
-  3, // 8 Thân: Kim
-  3, // 9 Dậu: Kim
-  2, // 10 Tuất: Thổ
-  4, // 11 Hợi: Thủy
-];
+const BRANCH_ELEMENT_INDEX: readonly number[] = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];
 
 const TIEN_THAN_PAIRS: ReadonlySet<string> = new Set([
   '11->0',
@@ -67,24 +61,10 @@ const THOAI_THAN_PAIRS: ReadonlySet<string> = new Set([
   '10->7',
 ]);
 
-function normalizePalaceKey(name: string): string {
-  const trimmed = name.trim();
-  if (trimmed === 'Giao Hữu' || trimmed === 'Nô Bộc') return 'Nô Bộc';
-  return trimmed;
-}
-
-function findPalace(ziwei: ZiweiChartIR, palaceQuery: string): ZiweiPalaceIR | undefined {
-  const target = normalizePalaceKey(palaceQuery);
-  if (target === 'Thân') {
-    return ziwei.palaces.find((p) => p.isThan || p.branchIndex === ziwei.thanBranch);
-  }
-  return ziwei.palaces.find((p) => normalizePalaceKey(p.palaceName) === target);
-}
-
-function findPalaceByBranch(ziwei: ZiweiChartIR, branchIndex: number): ZiweiPalaceIR | undefined {
+const findPalaceByBranch = (ziwei: ZiweiChartIR, branchIndex: number): ZiweiPalaceIR | undefined => {
   const b = floorMod(branchIndex, 12);
   return ziwei.palaces.find((p) => p.branchIndex === b);
-}
+};
 
 function palaceHasStarOrTransform(palace: ZiweiPalaceIR, starOrTransform: string): boolean {
   for (const s of palace.majorStars) {
@@ -93,48 +73,55 @@ function palaceHasStarOrTransform(palace: ZiweiPalaceIR, starOrTransform: string
   for (const s of palace.minorStars) {
     if (s.name === starOrTransform || s.sihuaTransform === starOrTransform) return true;
   }
-  if (
+  return (
     palace.thaiTueStar === starOrTransform ||
     palace.trangSinhStar === starOrTransform ||
     palace.bacSyStar === starOrTransform
-  ) {
-    return true;
-  }
-  return false;
+  );
 }
+
+const bacPhaiCache = new WeakMap<ChartIR, ZiweiChartIR>();
 
 function selectZiweiChart(
   chart: ChartIR,
   ruleSilo: RuleSilo,
-  explicitSilo?: 'nam-phai' | 'toan-thu' | undefined,
-): { siloId: 'nam-phai' | 'toan-thu'; ziwei: ZiweiChartIR } {
-  const siloId: 'nam-phai' | 'toan-thu' =
-    explicitSilo !== undefined ? explicitSilo : ruleSilo === 'toan-thu' ? 'toan-thu' : 'nam-phai';
-  return {
-    siloId,
-    ziwei: siloId === 'toan-thu' ? chart.ziweiToanThu : chart.ziweiNamPhai,
-  };
+  explicitSilo?: ZiweiSilo | undefined,
+): { siloId: ZiweiSilo; ziwei: ZiweiChartIR } {
+  const siloId: ZiweiSilo =
+    explicitSilo ||
+    (ruleSilo === 'toan-thu' || ruleSilo === 'bac-phai-phi-tinh' ? ruleSilo : 'nam-phai');
+  if (siloId === 'toan-thu') return { siloId, ziwei: chart.ziweiToanThu };
+  if (siloId === 'bac-phai-phi-tinh') {
+    let ziwei = chart.ziweiBacPhaiPhiTinh ?? bacPhaiCache.get(chart);
+    if (!ziwei) {
+      ziwei = castZiweiChart(
+        chart.temporal,
+        chart.gender,
+        'bac-phai-phi-tinh',
+        chart.ziweiNamPhai.luuNien?.targetYear,
+      );
+      bacPhaiCache.set(chart, ziwei);
+    }
+    return { siloId, ziwei };
+  }
+  return { siloId, ziwei: chart.ziweiNamPhai };
 }
 
 function baziHasTenGod(chart: ChartIR, tenGod: string): boolean {
-  const pillars = [
-    chart.bazi.yearPillar,
-    chart.bazi.monthPillar,
-    chart.bazi.dayPillar,
-    chart.bazi.hourPillar,
-  ];
-  for (const p of pillars) {
-    if (p.position !== 'day' && p.stemTenGod === tenGod) {
-      return true;
-    }
-    for (const hs of p.hiddenStems) {
-      if (hs.tenGod === tenGod) {
-        return true;
-      }
-    }
+  const { yearPillar, monthPillar, dayPillar, hourPillar } = chart.bazi;
+  for (const p of [yearPillar, monthPillar, dayPillar, hourPillar]) {
+    if (p.position !== 'day' && p.stemTenGod === tenGod) return true;
+    if (p.hiddenStems.some((hs) => hs.tenGod === tenGod)) return true;
   }
   return false;
 }
+
+const elStep = (fromEl: string | null | undefined, toEl: string | null | undefined, step: number): boolean => {
+  if (!fromEl || !toEl) return false;
+  const a = ELEMENT_INDEX[fromEl];
+  const b = ELEMENT_INDEX[toEl];
+  return a !== undefined && b !== undefined && (a + step) % 5 === b;
+};
 
 function computeTheUngRelation(chart: ChartIR): LiuyaoTheUngRelation | null {
   const ly = chart.liuyao;
@@ -157,6 +144,12 @@ function evalLiuyaoFlag(chart: ChartIR, flag: LiuyaoStateFlag): boolean {
   if (!ly) return false;
   const theLine = ly.lines.find((l) => l.isThe);
   const ungLine = ly.lines.find((l) => l.isUng);
+  const isTheVT = (): boolean => {
+    if (!theLine) return false;
+    const eThe = ELEMENT_INDEX[theLine.elementVi];
+    const eMonth = BRANCH_ELEMENT_INDEX[floorMod(ly.monthBranchIndex, 12)];
+    return eThe !== undefined && eMonth !== undefined && (eThe === eMonth || (eMonth + 1) % 5 === eThe);
+  };
 
   switch (flag) {
     case 'theTuanKhong':
@@ -172,69 +165,38 @@ function evalLiuyaoFlag(chart: ChartIR, flag: LiuyaoStateFlag): boolean {
     case 'ungDong':
       return Boolean(ungLine?.isMoving);
     case 'hoaTienThan':
+    case 'hoaThoaiThan': {
+      const pairs = flag === 'hoaTienThan' ? TIEN_THAN_PAIRS : THOAI_THAN_PAIRS;
       return ly.lines.some(
-        (l) =>
-          l.isMoving &&
-          l.transformedBranchIndex !== null &&
-          TIEN_THAN_PAIRS.has(`${l.branchIndex}->${l.transformedBranchIndex}`),
+        (l) => l.isMoving && l.transformedBranchIndex !== null && pairs.has(`${l.branchIndex}->${l.transformedBranchIndex}`),
       );
-    case 'hoaThoaiThan':
-      return ly.lines.some(
-        (l) =>
-          l.isMoving &&
-          l.transformedBranchIndex !== null &&
-          THOAI_THAN_PAIRS.has(`${l.branchIndex}->${l.transformedBranchIndex}`),
-      );
+    }
     case 'hoaHoiDauSinh':
-      return ly.lines.some((l) => {
-        if (!l.isMoving || l.transformedElementVi === null) return false;
-        const ePrim = ELEMENT_INDEX[l.elementVi];
-        const eTrans = ELEMENT_INDEX[l.transformedElementVi];
-        return ePrim !== undefined && eTrans !== undefined && (eTrans + 1) % 5 === ePrim;
-      });
-    case 'hoaHoiDauKhac':
-      return ly.lines.some((l) => {
-        if (!l.isMoving || l.transformedElementVi === null) return false;
-        const ePrim = ELEMENT_INDEX[l.elementVi];
-        const eTrans = ELEMENT_INDEX[l.transformedElementVi];
-        return ePrim !== undefined && eTrans !== undefined && (eTrans + 2) % 5 === ePrim;
-      });
+    case 'hoaHoiDauKhac': {
+      const step = flag === 'hoaHoiDauSinh' ? 1 : 2;
+      return ly.lines.some((l) => l.isMoving && elStep(l.transformedElementVi, l.elementVi, step));
+    }
     case 'theVuongTuong':
+      return Boolean(theLine && isTheVT());
     case 'theHuuTu': {
       if (!theLine) return false;
       const eThe = ELEMENT_INDEX[theLine.elementVi];
       const eMonth = BRANCH_ELEMENT_INDEX[floorMod(ly.monthBranchIndex, 12)];
-      if (eThe === undefined || eMonth === undefined) return false;
-      const isVT = eThe === eMonth || (eMonth + 1) % 5 === eThe;
-      return flag === 'theVuongTuong' ? isVT : !isVT;
+      return eThe !== undefined && eMonth !== undefined && !(eThe === eMonth || (eMonth + 1) % 5 === eThe);
     }
     case 'hasPhucThan':
       return ly.phucThan.length > 0;
     case 'phiSinhPhuc':
-      return ly.phucThan.some((p) => {
-        const a = ELEMENT_INDEX[p.phiThanElementVi];
-        const b = ELEMENT_INDEX[p.elementVi];
-        return a !== undefined && b !== undefined && (a + 1) % 5 === b;
-      });
+      return ly.phucThan.some((p) => elStep(p.phiThanElementVi, p.elementVi, 1));
     case 'phiKhacPhuc':
-      return ly.phucThan.some((p) => {
-        const a = ELEMENT_INDEX[p.phiThanElementVi];
-        const b = ELEMENT_INDEX[p.elementVi];
-        return a !== undefined && b !== undefined && (a + 2) % 5 === b;
-      });
+      return ly.phucThan.some((p) => elStep(p.phiThanElementVi, p.elementVi, 2));
     case 'phiLamKhongPha':
       return ly.phucThan.some((p) => {
         const line = ly.lines[p.lineNumber - 1];
         return line !== undefined && (line.isTuanKhong || line.isNguyetPha);
       });
-    case 'theAmDong': {
-      if (!theLine || theLine.isMoving) return false;
-      const eThe = ELEMENT_INDEX[theLine.elementVi];
-      const eMonth = BRANCH_ELEMENT_INDEX[floorMod(ly.monthBranchIndex, 12)];
-      if (eThe === undefined || eMonth === undefined) return false;
-      const isVT = eThe === eMonth || (eMonth + 1) % 5 === eThe;
-      return isVT && floorMod(ly.nhatThanBranch + 6, 12) === theLine.branchIndex;
-    }
+    case 'theAmDong':
+      return Boolean(theLine && !theLine.isMoving && isTheVT() && floorMod(ly.nhatThanBranch + 6, 12) === theLine.branchIndex);
   }
 }
 
@@ -245,12 +207,13 @@ interface EvalOutcome {
   facts: string[];
 }
 
-const UNMATCHED: EvalOutcome = {
-  matched: false,
-  cost: 0,
-  parents: [],
-  facts: [],
-};
+const UNMATCHED: EvalOutcome = { matched: false, cost: 0, parents: [], facts: [] };
+const ok = (fact: string, cost = 0, parents: string[] = []): EvalOutcome => ({
+  matched: true,
+  cost,
+  parents,
+  facts: [fact],
+});
 
 function evaluateCondition(
   cond: ConditionAST,
@@ -259,332 +222,41 @@ function evaluateCondition(
   derivedMap: ReadonlyMap<string, ProvenanceNode>,
 ): EvalOutcome {
   switch (cond.op) {
-    case 'star_in_palace': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const p = findPalace(ziwei, cond.palace);
-      if (!p || !palaceHasStarOrTransform(p, cond.star)) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:star_in_palace:${cond.palace}:${cond.star}`],
-      };
-    }
-    case 'star_in_tam_phuong': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const basePalace = findPalace(ziwei, cond.palace);
-      if (!basePalace) return UNMATCHED;
-      const b = basePalace.branchIndex;
-      const branches = [b, (b + 4) % 12, (b + 8) % 12, (b + 6) % 12];
-      const hit = branches.some((br) => {
-        const pal = findPalaceByBranch(ziwei, br);
-        return pal !== undefined && palaceHasStarOrTransform(pal, cond.star);
-      });
-      if (!hit) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:star_in_tam_phuong:${cond.palace}:${cond.star}`],
-      };
-    }
-    case 'star_brightness_in': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const searchPalaces: ZiweiPalaceIR[] =
-        cond.palace !== undefined && cond.palace.length > 0
-          ? (() => {
-              const p = findPalace(ziwei, cond.palace);
-              return p ? [p] : [];
-            })()
-          : ziwei.palaces;
-      for (const p of searchPalaces) {
-        const allStars = [...p.majorStars, ...p.minorStars];
-        for (const s of allStars) {
-          if (s.name === cond.star || s.sihuaTransform === cond.star) {
-            if (s.brightness !== null && cond.levels.includes(s.brightness)) {
-              const palLabel = cond.palace !== undefined && cond.palace.length > 0 ? cond.palace : '*';
-              return {
-                matched: true,
-                cost: 0,
-                parents: [],
-                facts: [`ziwei:${siloId}:star_brightness_in:${palLabel}:${cond.star}:${s.brightness}`],
-              };
-            }
-          }
-        }
-      }
-      return UNMATCHED;
-    }
-    case 'sihua_in_palace': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const p = findPalace(ziwei, cond.palace);
-      if (!p || !palaceHasStarOrTransform(p, cond.transform)) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:sihua_in_palace:${cond.palace}:${cond.transform}`],
-      };
-    }
-    case 'palace_has_flag': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const p = findPalace(ziwei, cond.palace);
-      if (!p) return UNMATCHED;
-      const flagVal = cond.flag === 'tuanTrung' ? p.tuanTrung : p.trietLo;
-      if (!flagVal) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:palace_has_flag:${cond.palace}:${cond.flag}`],
-      };
-    }
-    case 'palace_branch_in': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const p = findPalace(ziwei, cond.palace);
-      if (!p || !cond.branches.includes(p.branchIndex)) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:palace_branch_in:${cond.palace}:${p.branchIndex}`],
-      };
-    }
-    case 'star_in_relative_palace': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const basePalace = findPalace(ziwei, cond.palace);
-      if (!basePalace) return UNMATCHED;
-      const b = basePalace.branchIndex;
-      let targetBranch: number;
-      switch (cond.relation) {
-        case 'opposite':
-          targetBranch = (b + 6) % 12;
-          break;
-        case 'prev':
-          targetBranch = (b + 11) % 12;
-          break;
-        case 'next':
-          targetBranch = (b + 1) % 12;
-          break;
-        case 'nhi_hop':
-          targetBranch = (13 - b) % 12;
-          break;
-      }
-      const targetPalace = findPalaceByBranch(ziwei, targetBranch);
-      if (!targetPalace || !palaceHasStarOrTransform(targetPalace, cond.star)) {
-        return UNMATCHED;
-      }
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:star_in_relative_palace:${cond.palace}:${cond.relation}:${cond.star}`],
-      };
-    }
-    case 'palace_major_count': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const p = findPalace(ziwei, cond.palace);
-      if (!p) return UNMATCHED;
-      const count = p.majorStars.length;
-      if (
-        (cond.exact != null && count !== cond.exact) ||
-        (cond.min != null && count < cond.min) ||
-        (cond.max != null && count > cond.max)
-      ) {
-        return UNMATCHED;
-      }
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:palace_major_count:${cond.palace}:${count}`],
-      };
-    }
-    case 'palace_star_count_in': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const p = findPalace(ziwei, cond.palace);
-      if (!p) return UNMATCHED;
-      let count = 0;
-      for (const s of new Set(cond.stars)) {
-        if (palaceHasStarOrTransform(p, s)) count++;
-      }
-      if (count < cond.min || (cond.max != null && count > cond.max)) {
-        return UNMATCHED;
-      }
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:palace_star_count_in:${cond.palace}:${count}`],
-      };
-    }
-    case 'star_co_located': {
-      const uniq = sortedUnique(cond.stars);
-      if (uniq.length === 0) return UNMATCHED;
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const sortedJoined = uniq.join('+');
-      if (cond.palace != null && cond.palace.length > 0) {
-        const p = findPalace(ziwei, cond.palace);
-        if (!p || !uniq.every((s) => palaceHasStarOrTransform(p, s))) return UNMATCHED;
-        return {
-          matched: true,
-          cost: 0,
-          parents: [],
-          facts: [`ziwei:${siloId}:star_co_located:${cond.palace}:${sortedJoined}`],
-        };
-      }
-      const sortedPalaces = [...ziwei.palaces].sort((a, b) => a.branchIndex - b.branchIndex);
-      const hit = sortedPalaces.find((p) => uniq.every((s) => palaceHasStarOrTransform(p, s)));
-      if (!hit) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:star_co_located:palace_${hit.branchIndex}:${sortedJoined}`],
-      };
-    }
-    case 'vo_chinh_dieu': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const p = findPalace(ziwei, cond.palace);
-      if (!p || p.voChinhDieu !== cond.value) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:vo_chinh_dieu:${cond.palace}:${String(cond.value)}`],
-      };
-    }
-    case 'tam_khong_in_tam_phuong': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const basePalace = findPalace(ziwei, cond.palace);
-      if (!basePalace) return UNMATCHED;
-      const b = basePalace.branchIndex;
-      const found = new Set<string>();
-      for (const br of [b, (b + 4) % 12, (b + 8) % 12, (b + 6) % 12]) {
-        const pal = findPalaceByBranch(ziwei, br);
-        if (pal) {
-          for (const tok of pal.tamKhongTypes) {
-            found.add(tok);
-          }
-        }
-      }
-      const count = found.size;
-      if (count < cond.minCount) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:tam_khong_in_tam_phuong:${cond.palace}:${count}`],
-      };
-    }
-    case 'thai_tue_tu_linh': {
-      const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
-      const tt = ziwei.thaiTueTamHopTuLinh;
-      const hasTuLinh =
-        cond.scope === 'tam_hop' ? tt.hasFullTuLinhInMenhTamHop : tt.hasFullTuLinhInMenhTamPhuong;
-      if (!tt.menhInThaiTueTamHop || !hasTuLinh) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`ziwei:${siloId}:thai_tue_tu_linh:${cond.scope}`],
-      };
-    }
     case 'year_stem_in': {
       const yStem =
         ruleSilo === 'bazi'
           ? chart.temporal.pillars.baziYearPillar.stemIndex
           : chart.temporal.pillars.lunarYearPillar.stemIndex;
-      if (!cond.stems.includes(yStem)) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`stem:year:${yStem}`],
-      };
+      return cond.stems.includes(yStem) ? ok(`stem:year:${yStem}`) : UNMATCHED;
     }
-    case 'bazi_strength_is': {
-      if (chart.bazi.strengthClass !== cond.value) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`bazi:strength:${cond.value}`],
-      };
-    }
+    case 'bazi_strength_is':
+      return chart.bazi.strengthClass === cond.value ? ok(`bazi:strength:${cond.value}`) : UNMATCHED;
     case 'day_stem_in': {
       const dStem = chart.temporal.pillars.dayPillar.stemIndex;
-      if (!cond.stems.includes(dStem)) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`bazi:day_stem:${dStem}`],
-      };
+      return cond.stems.includes(dStem) ? ok(`bazi:day_stem:${dStem}`) : UNMATCHED;
     }
     case 'month_branch_in': {
       const mBranch = chart.temporal.pillars.baziMonthPillar.branchIndex;
-      if (!cond.branches.includes(mBranch)) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`bazi:month_branch:${mBranch}`],
-      };
+      return cond.branches.includes(mBranch) ? ok(`bazi:month_branch:${mBranch}`) : UNMATCHED;
     }
-    case 'bazi_has_ten_god': {
-      if (!baziHasTenGod(chart, cond.tenGod)) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`bazi:ten_god:${cond.tenGod}`],
-      };
-    }
-    case 'liuyao_has_moving': {
-      if (!chart.liuyao) return UNMATCHED;
-      const hasMoving = chart.liuyao.movingLines.length > 0;
-      if (hasMoving !== cond.value) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`liuyao:has_moving:${String(cond.value)}`],
-      };
-    }
-    case 'liuyao_the_ung_relation': {
-      const rel = computeTheUngRelation(chart);
-      if (rel !== cond.relation) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`liuyao:the_ung:${cond.relation}`],
-      };
-    }
-    case 'liuyao_state_flag': {
-      if (!evalLiuyaoFlag(chart, cond.flag)) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`liuyao:flag:${cond.flag}`],
-      };
-    }
+    case 'bazi_has_ten_god':
+      return baziHasTenGod(chart, cond.tenGod) ? ok(`bazi:ten_god:${cond.tenGod}`) : UNMATCHED;
+    case 'liuyao_has_moving':
+      return chart.liuyao && (chart.liuyao.movingLines.length > 0) === cond.value
+        ? ok(`liuyao:has_moving:${String(cond.value)}`)
+        : UNMATCHED;
+    case 'liuyao_the_ung_relation':
+      return computeTheUngRelation(chart) === cond.relation
+        ? ok(`liuyao:the_ung:${cond.relation}`)
+        : UNMATCHED;
+    case 'liuyao_state_flag':
+      return evalLiuyaoFlag(chart, cond.flag) ? ok(`liuyao:flag:${cond.flag}`) : UNMATCHED;
     case 'derived_node': {
       const parent = derivedMap.get(cond.nodeId);
-      if (!parent) return UNMATCHED;
-      return {
-        matched: true,
-        cost: parent.proofDepth,
-        parents: [cond.nodeId],
-        facts: [`derived:${cond.nodeId}`],
-      };
+      return parent ? ok(`derived:${cond.nodeId}`, parent.proofDepth, [cond.nodeId]) : UNMATCHED;
     }
     case 'and': {
-      if (cond.args.length === 0) {
-        return { matched: true, cost: 0, parents: [], facts: [] };
-      }
+      if (cond.args.length === 0) return { matched: true, cost: 0, parents: [], facts: [] };
       let maxCost = 0;
       const allParents: string[] = [];
       const allFacts: string[] = [];
@@ -595,12 +267,7 @@ function evaluateCondition(
         allParents.push(...sub.parents);
         allFacts.push(...sub.facts);
       }
-      return {
-        matched: true,
-        cost: maxCost,
-        parents: sortedUnique(allParents),
-        facts: sortedUnique(allFacts),
-      };
+      return { matched: true, cost: maxCost, parents: sortedUnique(allParents), facts: sortedUnique(allFacts) };
     }
     case 'or': {
       const matchedSubs: EvalOutcome[] = [];
@@ -610,9 +277,7 @@ function evaluateCondition(
       }
       if (matchedSubs.length === 0) return UNMATCHED;
       let minCost = matchedSubs[0]!.cost;
-      for (const sub of matchedSubs) {
-        if (sub.cost < minCost) minCost = sub.cost;
-      }
+      for (const sub of matchedSubs) if (sub.cost < minCost) minCost = sub.cost;
       const bestParents: string[] = [];
       const bestFacts: string[] = [];
       for (const sub of matchedSubs) {
@@ -621,57 +286,203 @@ function evaluateCondition(
           bestFacts.push(...sub.facts);
         }
       }
-      return {
-        matched: true,
-        cost: minCost,
-        parents: sortedUnique(bestParents),
-        facts: sortedUnique(bestFacts),
-      };
+      return { matched: true, cost: minCost, parents: sortedUnique(bestParents), facts: sortedUnique(bestFacts) };
     }
-    case 'not': {
-      const sub = evaluateCondition(cond.arg, chart, ruleSilo, derivedMap);
-      if (sub.matched) return UNMATCHED;
-      return {
-        matched: true,
-        cost: 0,
-        parents: [],
-        facts: [`not:${cond.arg.op}`],
-      };
+    case 'not':
+      return evaluateCondition(cond.arg, chart, ruleSilo, derivedMap).matched
+        ? UNMATCHED
+        : ok(`not:${cond.arg.op}`);
+  }
+
+  const { siloId, ziwei } = selectZiweiChart(chart, ruleSilo, cond.silo);
+  switch (cond.op) {
+    case 'palace_flies_sihua_to': {
+      const src = findZiweiPalace(ziwei, cond.fromPalace);
+      const dst = findZiweiPalace(ziwei, cond.toPalace);
+      const hit = src && dst ? resolveSihuaPlacements(ziwei, src.stemIndex).find((p) => p.transform === cond.transform) : undefined;
+      if (!hit || !dst) return UNMATCHED;
+      const mode = cond.mode || 'NHAP_CUNG';
+      const isNhap = hit.branchIndex === dst.branchIndex;
+      const isXung = (hit.branchIndex + 6) % 12 === dst.branchIndex;
+      return (mode === 'NHAP_CUNG' ? isNhap : mode === 'XUNG_CHIEU' ? isXung : isNhap || isXung)
+        ? ok(`ziwei:${siloId}:${cond.op}:${cond.fromPalace}:${cond.toPalace}:${cond.transform}:${mode}`)
+        : UNMATCHED;
+    }
+    case 'palace_has_tu_hoa': {
+      const pal = findZiweiPalace(ziwei, cond.palace);
+      if (!pal) return UNMATCHED;
+      const th = detectPalaceTuHoa(ziwei, pal.branchIndex);
+      const dir = cond.direction || 'ANY';
+      const tr = cond.transform;
+      const hit = (es: readonly { transform: string }[]) => es.some((e) => !tr || e.transform === tr);
+      const matched =
+        dir === 'LY_TAM'
+          ? hit(th.selfTransforms)
+          : dir === 'HUONG_TAM'
+            ? hit(th.centripetalTransforms)
+            : dir === 'SONG_TU_HOA'
+              ? th.hasSongTuHoa && (!tr || hit(th.selfTransforms) || hit(th.centripetalTransforms))
+              : hit(th.selfTransforms) || hit(th.centripetalTransforms);
+      return matched ? ok(`ziwei:${siloId}:${cond.op}:${cond.palace}:${dir}:${tr || '*'}`) : UNMATCHED;
+    }
+    case 'lai_nhan_cung_in': {
+      const ln = resolveLaiNhanCung(ziwei, chart.temporal.pillars.lunarYearPillar.stemIndex);
+      const pal = ziwei.palaces[ln.primaryBranchIndex]!;
+      const group = getPalaceGroup(pal.palaceName);
+      if (cond.palaceGroup != null && group !== cond.palaceGroup) return UNMATCHED;
+      if (
+        cond.palaces != null &&
+        !cond.palaces.some((q) =>
+          normalizePalaceKey(q) === 'Thân' ? pal.isThan : normalizePalaceKey(q) === normalizePalaceKey(pal.palaceName),
+        )
+      ) {
+        return UNMATCHED;
+      }
+      return ok(`ziwei:${siloId}:${cond.op}:${pal.palaceName}:${group}`);
+    }
+    case 'star_in_palace': {
+      const p = findZiweiPalace(ziwei, cond.palace);
+      return p && palaceHasStarOrTransform(p, cond.star)
+        ? ok(`ziwei:${siloId}:star_in_palace:${cond.palace}:${cond.star}`)
+        : UNMATCHED;
+    }
+    case 'star_in_tam_phuong': {
+      const base = findZiweiPalace(ziwei, cond.palace);
+      if (!base) return UNMATCHED;
+      const b = base.branchIndex;
+      const hit = [b, (b + 4) % 12, (b + 8) % 12, (b + 6) % 12].some((br) => {
+        const pal = findPalaceByBranch(ziwei, br);
+        return pal !== undefined && palaceHasStarOrTransform(pal, cond.star);
+      });
+      return hit ? ok(`ziwei:${siloId}:star_in_tam_phuong:${cond.palace}:${cond.star}`) : UNMATCHED;
+    }
+    case 'star_brightness_in': {
+      const pal = cond.palace != null && cond.palace.length > 0 ? cond.palace : null;
+      const searchPalaces = pal
+        ? (() => {
+            const p = findZiweiPalace(ziwei, pal);
+            return p ? [p] : [];
+          })()
+        : ziwei.palaces;
+      for (const p of searchPalaces) {
+        for (const s of [...p.majorStars, ...p.minorStars]) {
+          if ((s.name === cond.star || s.sihuaTransform === cond.star) && s.brightness !== null && cond.levels.includes(s.brightness)) {
+            return ok(`ziwei:${siloId}:star_brightness_in:${pal ?? '*'}:${cond.star}:${s.brightness}`);
+          }
+        }
+      }
+      return UNMATCHED;
+    }
+    case 'sihua_in_palace': {
+      const p = findZiweiPalace(ziwei, cond.palace);
+      return p && palaceHasStarOrTransform(p, cond.transform)
+        ? ok(`ziwei:${siloId}:sihua_in_palace:${cond.palace}:${cond.transform}`)
+        : UNMATCHED;
+    }
+    case 'palace_has_flag': {
+      const p = findZiweiPalace(ziwei, cond.palace);
+      return p && (cond.flag === 'tuanTrung' ? p.tuanTrung : p.trietLo)
+        ? ok(`ziwei:${siloId}:palace_has_flag:${cond.palace}:${cond.flag}`)
+        : UNMATCHED;
+    }
+    case 'palace_branch_in': {
+      const p = findZiweiPalace(ziwei, cond.palace);
+      return p && cond.branches.includes(p.branchIndex)
+        ? ok(`ziwei:${siloId}:palace_branch_in:${cond.palace}:${p.branchIndex}`)
+        : UNMATCHED;
+    }
+    case 'star_in_relative_palace': {
+      const base = findZiweiPalace(ziwei, cond.palace);
+      if (!base) return UNMATCHED;
+      const b = base.branchIndex;
+      const off = { opposite: b + 6, prev: b + 11, next: b + 1, nhi_hop: 13 - b }[cond.relation];
+      const target = findPalaceByBranch(ziwei, off % 12);
+      return target && palaceHasStarOrTransform(target, cond.star)
+        ? ok(`ziwei:${siloId}:star_in_relative_palace:${cond.palace}:${cond.relation}:${cond.star}`)
+        : UNMATCHED;
+    }
+    case 'palace_major_count': {
+      const p = findZiweiPalace(ziwei, cond.palace);
+      if (!p) return UNMATCHED;
+      const count = p.majorStars.length;
+      if (
+        (cond.exact != null && count !== cond.exact) ||
+        (cond.min != null && count < cond.min) ||
+        (cond.max != null && count > cond.max)
+      ) {
+        return UNMATCHED;
+      }
+      return ok(`ziwei:${siloId}:palace_major_count:${cond.palace}:${count}`);
+    }
+    case 'palace_star_count_in': {
+      const p = findZiweiPalace(ziwei, cond.palace);
+      if (!p) return UNMATCHED;
+      let count = 0;
+      for (const s of new Set(cond.stars)) if (palaceHasStarOrTransform(p, s)) count++;
+      return count < cond.min || (cond.max != null && count > cond.max)
+        ? UNMATCHED
+        : ok(`ziwei:${siloId}:palace_star_count_in:${cond.palace}:${count}`);
+    }
+    case 'star_co_located': {
+      const uniq = sortedUnique(cond.stars);
+      if (uniq.length === 0) return UNMATCHED;
+      const joined = uniq.join('+');
+      if (cond.palace != null && cond.palace.length > 0) {
+        const p = findZiweiPalace(ziwei, cond.palace);
+        return p && uniq.every((s) => palaceHasStarOrTransform(p, s))
+          ? ok(`ziwei:${siloId}:star_co_located:${cond.palace}:${joined}`)
+          : UNMATCHED;
+      }
+      const hit = [...ziwei.palaces]
+        .sort((a, b) => a.branchIndex - b.branchIndex)
+        .find((p) => uniq.every((s) => palaceHasStarOrTransform(p, s)));
+      return hit ? ok(`ziwei:${siloId}:star_co_located:palace_${hit.branchIndex}:${joined}`) : UNMATCHED;
+    }
+    case 'vo_chinh_dieu': {
+      const p = findZiweiPalace(ziwei, cond.palace);
+      return p && p.voChinhDieu === cond.value
+        ? ok(`ziwei:${siloId}:vo_chinh_dieu:${cond.palace}:${String(cond.value)}`)
+        : UNMATCHED;
+    }
+    case 'tam_khong_in_tam_phuong': {
+      const base = findZiweiPalace(ziwei, cond.palace);
+      if (!base) return UNMATCHED;
+      const b = base.branchIndex;
+      const found = new Set<string>();
+      for (const br of [b, (b + 4) % 12, (b + 8) % 12, (b + 6) % 12]) {
+        const pal = findPalaceByBranch(ziwei, br);
+        if (pal) for (const tok of pal.tamKhongTypes) found.add(tok);
+      }
+      return found.size < cond.minCount
+        ? UNMATCHED
+        : ok(`ziwei:${siloId}:tam_khong_in_tam_phuong:${cond.palace}:${found.size}`);
+    }
+    case 'thai_tue_tu_linh': {
+      const tt = ziwei.thaiTueTamHopTuLinh;
+      const hasTuLinh =
+        cond.scope === 'tam_hop' ? tt.hasFullTuLinhInMenhTamHop : tt.hasFullTuLinhInMenhTamPhuong;
+      return tt.menhInThaiTueTamHop && hasTuLinh
+        ? ok(`ziwei:${siloId}:thai_tue_tu_linh:${cond.scope}`)
+        : UNMATCHED;
     }
   }
 }
 
 function passesContextFilter(rule: RuleIR, filter?: IsomorphicContextFilter | undefined): boolean {
   if (!filter) return true;
-
-  if (filter.careerCategory !== undefined && filter.careerCategory !== null) {
-    if (rule.careerCategory !== undefined && rule.careerCategory !== null) {
-      if (rule.careerCategory !== filter.careerCategory) return false;
-    }
-    if (rule.careerCategories !== undefined && rule.careerCategories !== null && rule.careerCategories.length > 0) {
-      if (!rule.careerCategories.includes(filter.careerCategory)) return false;
-    }
+  if (filter.careerCategory != null) {
+    if (rule.careerCategory != null && rule.careerCategory !== filter.careerCategory) return false;
+    if (rule.careerCategories?.length && !rule.careerCategories.includes(filter.careerCategory)) return false;
   }
-
-  if (filter.setting !== undefined && filter.setting !== null) {
-    if (rule.setting !== undefined && rule.setting !== null) {
-      if (rule.setting !== filter.setting) return false;
-    }
-    if (rule.settings !== undefined && rule.settings !== null && rule.settings.length > 0) {
-      if (!rule.settings.includes(filter.setting)) return false;
-    }
-  }
-
-  return true;
-}
-
-function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false;
+  if (filter.setting != null) {
+    if (rule.setting != null && rule.setting !== filter.setting) return false;
+    if (rule.settings?.length && !rule.settings.includes(filter.setting)) return false;
   }
   return true;
 }
+
+const arraysEqual = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
 
 function detectParaconsistentConflicts(nodes: readonly ProvenanceNode[]): ParaconsistentConflict[] {
   const domains = sortedUnique(nodes.map((n) => n.domain));
@@ -679,8 +490,6 @@ function detectParaconsistentConflicts(nodes: readonly ProvenanceNode[]): Paraco
 
   for (const domain of domains) {
     const domNodes = nodes.filter((n) => n.domain === domain);
-
-    // 1. Cross-Silo opposition (opposing polarities CAT vs HUNG across distinct silos, or nam-phai vs toan-thu fork)
     const crossPosSet = new Set<string>();
     const crossNegSet = new Set<string>();
     let hasNamPhaiToanThuPair = false;
@@ -713,17 +522,9 @@ function detectParaconsistentConflicts(nodes: readonly ProvenanceNode[]): Paraco
       });
     }
 
-    // 2. Intra-Silo paraconsistent coexistence (CAT and HUNG within the same silo & domain)
-    const silos = sortedUnique(domNodes.map((n) => n.silo));
-    for (const silo of silos) {
-      const posIds = domNodes
-        .filter((n) => n.silo === silo && n.polarity === 'CAT')
-        .map((n) => n.nodeId)
-        .sort(cmpStr);
-      const negIds = domNodes
-        .filter((n) => n.silo === silo && n.polarity === 'HUNG')
-        .map((n) => n.nodeId)
-        .sort(cmpStr);
+    for (const silo of sortedUnique(domNodes.map((n) => n.silo))) {
+      const posIds = domNodes.filter((n) => n.silo === silo && n.polarity === 'CAT').map((n) => n.nodeId).sort(cmpStr);
+      const negIds = domNodes.filter((n) => n.silo === silo && n.polarity === 'HUNG').map((n) => n.nodeId).sort(cmpStr);
       if (posIds.length > 0 && negIds.length > 0) {
         conflicts.push({
           conflictId: `conflict:${domain}:INTRA_SILO_PARACONSISTENT:${silo}`,
@@ -749,27 +550,18 @@ export function evaluateRulesDAG(
   const sourceRules = rules ?? loadSampleRules();
   const activeRules = sourceRules.filter((r) => passesContextFilter(r, contextFilter));
 
-  // Deduplicate by rule.id deterministically and group by topological stratum
   const byId = new Map<string, RuleIR>();
   for (const r of activeRules) {
     if (!Number.isInteger(r.stratum) || r.stratum < 1) {
       throw new Error(`Invalid rule stratum for '${r.id}': ${r.stratum} (must be integer >= 1)`);
     }
-    if (!byId.has(r.id)) {
-      byId.set(r.id, r);
-    }
+    if (!byId.has(r.id)) byId.set(r.id, r);
   }
 
   const canonicalRules = Array.from(byId.values()).sort((a, b) =>
     a.stratum !== b.stratum ? a.stratum - b.stratum : cmpStr(a.id, b.id),
   );
-
-  const strataSet = new Set<number>();
-  for (const r of canonicalRules) {
-    strataSet.add(r.stratum);
-  }
-  const strataEvaluated = Array.from(strataSet).sort((a, b) => a - b);
-
+  const strataEvaluated = Array.from(new Set(canonicalRules.map((r) => r.stratum))).sort((a, b) => a - b);
   const derivedMap = new Map<string, ProvenanceNode>();
 
   for (const stratum of strataEvaluated) {
@@ -780,7 +572,6 @@ export function evaluateRulesDAG(
       for (const rule of stratumRules) {
         const outcome = evaluateCondition(rule.when, chart, rule.silo, derivedMap);
         if (!outcome.matched) continue;
-
         const candidateDepth = 1 + outcome.cost;
         const existing = derivedMap.get(rule.id);
 
@@ -834,15 +625,9 @@ export function evaluateRulesDAG(
   const nodes = Array.from(derivedMap.values()).sort((a, b) =>
     a.stratum !== b.stratum ? a.stratum - b.stratum : cmpStr(a.nodeId, b.nodeId),
   );
-
-  const conflicts = detectParaconsistentConflicts(nodes);
-
   const normalizedContextFilter =
-    contextFilter !== undefined
-      ? {
-          careerCategory: contextFilter.careerCategory ?? null,
-          setting: contextFilter.setting ?? null,
-        }
+    contextFilter != null
+      ? { careerCategory: contextFilter.careerCategory ?? null, setting: contextFilter.setting ?? null }
       : null;
 
   return {
@@ -851,6 +636,6 @@ export function evaluateRulesDAG(
     strataEvaluated,
     contextFilter: normalizedContextFilter,
     nodes,
-    conflicts,
+    conflicts: detectParaconsistentConflicts(nodes),
   };
 }
