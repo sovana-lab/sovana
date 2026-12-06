@@ -1,0 +1,208 @@
+name: "Community Discussion Publisher"
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Operation mode: create, comment, or update_category"
+        type: choice
+        required: true
+        default: create
+        options:
+          - create
+          - comment
+          - update_category
+      category_slug:
+        description: "Target GitHub Discussions category slug"
+        type: choice
+        required: false
+        default: announcements
+        options:
+          - announcements
+          - general
+          - q-a
+          - ideas
+          - show-and-tell
+      discussion_number:
+        description: "Target Discussion number (for comment / update_category)"
+        type: string
+        required: false
+        default: ""
+      title:
+        description: "Discussion title (for create)"
+        type: string
+        required: false
+        default: ""
+      body_b64:
+        description: "Base64-encoded UTF-8 markdown body (for create / comment)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  discussions: write
+
+jobs:
+  publish-discussion:
+    name: Publish Community Discussion / Reply
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Execute Discussion GraphQL Action
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_CATEGORY_SLUG: ${{ inputs.category_slug }}
+          INPUT_DISCUSSION_NUMBER: ${{ inputs.discussion_number }}
+          INPUT_TITLE: ${{ inputs.title }}
+          INPUT_BODY_B64: ${{ inputs.body_b64 }}
+        run: |
+          node <<'EOF'
+          "use strict";
+
+          async function graphqlRequest(token, query, variables) {
+            const response = await fetch("https://api.github.com/graphql", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "sovana-community-discussion-publisher",
+                "X-GitHub-Api-Version": "2022-11-28",
+              },
+              body: JSON.stringify({ query, variables }),
+            });
+            const rawText = await response.text();
+            const payload = JSON.parse(rawText);
+            if (!response.ok || (Array.isArray(payload.errors) && payload.errors.length > 0)) {
+              throw new Error(
+                `GitHub GraphQL failed (${response.status}): ${JSON.stringify(payload.errors ?? payload)}`,
+              );
+            }
+            return payload.data;
+          }
+
+          function decodeBase64Utf8(rawBase64) {
+            const cleaned = rawBase64.replace(/\s+/g, "");
+            if (!cleaned) throw new Error("INPUT_BODY_B64 is empty.");
+            const decoded = Buffer.from(cleaned, "base64").toString("utf8");
+            if (!decoded.trim()) throw new Error("Decoded INPUT_BODY_B64 markdown body is empty.");
+            return decoded;
+          }
+
+          async function main() {
+            const token = (process.env.GH_TOKEN ?? "").trim();
+            if (!token) throw new Error("Missing GH_TOKEN");
+            const [owner, name] = (process.env.GITHUB_REPOSITORY ?? "").split("/");
+            if (!owner || !name) throw new Error("Invalid GITHUB_REPOSITORY");
+
+            const mode = (process.env.INPUT_MODE ?? "create").trim();
+            const categorySlug = (process.env.INPUT_CATEGORY_SLUG ?? "announcements").trim();
+            const discNumberRaw = (process.env.INPUT_DISCUSSION_NUMBER ?? "").trim();
+
+            const repoQuery = `
+              query ($owner: String!, $name: String!) {
+                repository(owner: $owner, name: $name) {
+                  id
+                  hasDiscussionsEnabled
+                  discussionCategories(first: 25) {
+                    nodes { id name slug }
+                  }
+                }
+              }
+            `;
+            const repoData = await graphqlRequest(token, repoQuery, { owner, name });
+            const repository = repoData?.repository;
+            if (!repository?.id || !repository.hasDiscussionsEnabled) {
+              throw new Error(`Discussions unavailable on ${owner}/${name}`);
+            }
+
+            if (mode === "create") {
+              const title = (process.env.INPUT_TITLE ?? "").trim();
+              if (!title) throw new Error("INPUT_TITLE is required for mode=create");
+              const body = decodeBase64Utf8(process.env.INPUT_BODY_B64 ?? "");
+              const categories = repository.discussionCategories?.nodes ?? [];
+              const targetCat = categories.find((c) => c.slug === categorySlug);
+              if (!targetCat) {
+                throw new Error(`Category "${categorySlug}" not found. Available: ${categories.map((c) => c.slug).join(", ")}`);
+              }
+              const createMutation = `
+                mutation ($repositoryId: ID!, $categoryId: ID!, $title: String!, $body: String!) {
+                  createDiscussion(input: { repositoryId: $repositoryId, categoryId: $categoryId, title: $title, body: $body }) {
+                    discussion { id number url title category { name slug } }
+                  }
+                }
+              `;
+              const res = await graphqlRequest(token, createMutation, {
+                repositoryId: repository.id,
+                categoryId: targetCat.id,
+                title,
+                body,
+              });
+              console.log("Created Discussion:", JSON.stringify(res.createDiscussion.discussion, null, 2));
+            } else if (mode === "comment") {
+              const num = Number(discNumberRaw);
+              if (!Number.isInteger(num) || num <= 0) throw new Error(`Invalid discussion_number: "${discNumberRaw}"`);
+              const body = decodeBase64Utf8(process.env.INPUT_BODY_B64 ?? "");
+              const lookupQuery = `
+                query ($owner: String!, $name: String!, $num: Int!) {
+                  repository(owner: $owner, name: $name) {
+                    discussion(number: $num) { id number url title }
+                  }
+                }
+              `;
+              const disc = (await graphqlRequest(token, lookupQuery, { owner, name, num }))?.repository?.discussion;
+              if (!disc?.id) throw new Error(`Discussion #${num} not found in ${owner}/${name}`);
+              const commentMutation = `
+                mutation ($discussionId: ID!, $body: String!) {
+                  addDiscussionComment(input: { discussionId: $discussionId, body: $body }) {
+                    comment { id url }
+                  }
+                }
+              `;
+              const res = await graphqlRequest(token, commentMutation, { discussionId: disc.id, body });
+              console.log("Added Comment:", JSON.stringify(res.addDiscussionComment.comment, null, 2));
+            } else if (mode === "update_category") {
+              const num = Number(discNumberRaw);
+              if (!Number.isInteger(num) || num <= 0) throw new Error(`Invalid discussion_number: "${discNumberRaw}"`);
+              const categories = repository.discussionCategories?.nodes ?? [];
+              const targetCat = categories.find((c) => c.slug === categorySlug);
+              if (!targetCat) {
+                throw new Error(`Category "${categorySlug}" not found`);
+              }
+              const lookupQuery = `
+                query ($owner: String!, $name: String!, $num: Int!) {
+                  repository(owner: $owner, name: $name) {
+                    discussion(number: $num) { id number url title }
+                  }
+                }
+              `;
+              const disc = (await graphqlRequest(token, lookupQuery, { owner, name, num }))?.repository?.discussion;
+              if (!disc?.id) throw new Error(`Discussion #${num} not found in ${owner}/${name}`);
+              const updateMutation = `
+                mutation ($discussionId: ID!, $categoryId: ID!) {
+                  updateDiscussion(input: { discussionId: $discussionId, categoryId: $categoryId }) {
+                    discussion { id number url category { name slug } }
+                  }
+                }
+              `;
+              const res = await graphqlRequest(token, updateMutation, {
+                discussionId: disc.id,
+                categoryId: targetCat.id,
+              });
+              console.log("Updated Discussion Category:", JSON.stringify(res.updateDiscussion.discussion, null, 2));
+            } else {
+              throw new Error(`Unsupported mode: ${mode}`);
+            }
+          }
+
+          main().catch((err) => {
+            console.error(err instanceof Error ? err.stack || err.message : String(err));
+            process.exitCode = 1;
+          });
+          EOF
