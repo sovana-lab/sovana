@@ -59,7 +59,7 @@ for (const p of pkgFiles) {
   assert(pkg.version === expectedVersion, `Version mismatch in ${p}: ${pkg.version} !== ${expectedVersion}`);
   assert(pkg.publishConfig?.access === 'public', `Missing publishConfig.access="public" in ${p}`);
   assert(pkg.license === 'MIT', `Expected MIT license in ${p}`);
-  assert(pkg.funding === 'https://ko-fi.com/vanmenhtuvi', `Missing Ko-fi funding URL in ${p}`);
+  assert(pkg.funding === undefined, `Pure-MIT policy forbids funding field in ${p}`);
   assert(Array.isArray(pkg.files) && pkg.files.includes('README.md'), `Missing "README.md" in files of ${p}`);
   const pkgReadmeRel = p.replace(/package\.json$/, 'README.md');
   assert(existsSync(join(ROOT, pkgReadmeRel)), `Missing package README: ${pkgReadmeRel}`);

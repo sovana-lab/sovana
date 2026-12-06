@@ -5,7 +5,6 @@ Zero-dependency TypeScript/ESM library (`Node.js >= 22` & Browser) for determini
 - **Source Repository:** [https://github.com/sovana-lab/sovana](https://github.com/sovana-lab/sovana)
 - **Live Reference App:** [https://vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
 - **MCP Server:** `npx -y sovana-mcp@0.2.2`
-- **Support Free Open-Source MIT Work:** [https://ko-fi.com/vanmenhtuvi](https://ko-fi.com/vanmenhtuvi)
 
 ---
 

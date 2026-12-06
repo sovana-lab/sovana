@@ -4,7 +4,6 @@ Zero-dependency **Model Context Protocol (MCP)** stdio server (`Node.js >= 22`) 
 
 - **Source Repository:** [https://github.com/sovana-lab/sovana](https://github.com/sovana-lab/sovana)
 - **Live Free Community App (Paper UI):** [https://vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
-- **Support on Ko-fi:** [https://ko-fi.com/vanmenhtuvi](https://ko-fi.com/vanmenhtuvi)
 
 ---
 

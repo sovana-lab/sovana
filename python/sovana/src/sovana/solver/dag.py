@@ -942,8 +942,12 @@ def _evaluate_condition(
         ly = chart.get("liuyao")
         if not ly:
             return _UNMATCHED
-        tgt = str(cond["target"])
-        diag = str(cond["diagnostic"])
+        raw_tgt = cond.get("target")
+        raw_diag = cond.get("diagnostic")
+        if not isinstance(raw_tgt, str) or not isinstance(raw_diag, str):
+            return _UNMATCHED
+        tgt = raw_tgt
+        diag = raw_diag
         d_line = ly["dungThanAnalysis"].get("primaryDungThanLine")
         lines = ly["lines"]
         if tgt == "THE":
@@ -1029,7 +1033,10 @@ def _evaluate_condition(
         ly = chart.get("liuyao")
         if not ly:
             return _UNMATCHED
-        flag_str = str(cond["flag"])
+        raw_flag = cond.get("flag")
+        if not isinstance(raw_flag, str):
+            return _UNMATCHED
+        flag_str = raw_flag
         if flag_str not in ly.get("hexagramDiagnostics", {}).get("summaryTags", ()):
             return _UNMATCHED
         return _EvalOutcome(

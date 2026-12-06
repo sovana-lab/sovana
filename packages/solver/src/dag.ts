@@ -318,20 +318,23 @@ function evaluateCondition(
     case 'liuyao_line_diagnostic': {
       const ly = chart.liuyao;
       if (!ly) return UNMATCHED;
+      const rawTarget = (cond as { target?: unknown }).target;
+      const rawDiag = (cond as { diagnostic?: unknown }).diagnostic;
+      if (typeof rawTarget !== 'string' || typeof rawDiag !== 'string') return UNMATCHED;
       const dLine = ly.dungThanAnalysis.primaryDungThanLine;
       const targets = ly.lines.filter((l) =>
-        cond.target === 'THE'
+        rawTarget === 'THE'
           ? l.isThe
-          : cond.target === 'UNG'
+          : rawTarget === 'UNG'
             ? l.isUng
-            : cond.target === 'DUNG_THAN'
+            : rawTarget === 'DUNG_THAN'
               ? dLine !== null && l.lineNumber === dLine
-              : cond.target === 'MOVING'
+              : rawTarget === 'MOVING'
                 ? l.isMoving
                 : true,
       );
       const hit = targets.some((l) => {
-        switch (cond.diagnostic) {
+        switch (rawDiag) {
           case 'TUAN_KHONG_CHAN':
             return l.tuanKhongKind === 'CHAN_KHONG';
           case 'TUAN_KHONG_GIA':
@@ -347,12 +350,12 @@ function evaluateCondition(
           case 'DONG_TAN':
             return l.isDongTan;
           default: {
-            const tag = TAG_BY_DIAG.get(cond.diagnostic);
+            const tag = TAG_BY_DIAG.get(rawDiag);
             return tag !== undefined && l.transformationTags.includes(tag);
           }
         }
       });
-      return hit ? ok(`liuyao:diag:${cond.target}:${cond.diagnostic}`) : UNMATCHED;
+      return hit ? ok(`liuyao:diag:${rawTarget}:${rawDiag}`) : UNMATCHED;
     }
     case 'liuyao_dung_than_status': {
       const ly = chart.liuyao;
@@ -375,10 +378,13 @@ function evaluateCondition(
         `liuyao:dung_than:${dt.dungThanSource}:${dt.effectiveTargetVi}${phucSt !== null ? `:${phucSt}` : ''}`,
       );
     }
-    case 'liuyao_hexagram_flag':
-      return chart.liuyao?.hexagramDiagnostics.summaryTags.includes(cond.flag)
-        ? ok(`liuyao:hex_flag:${cond.flag}`)
+    case 'liuyao_hexagram_flag': {
+      const rawFlag = (cond as { flag?: unknown }).flag;
+      if (typeof rawFlag !== 'string') return UNMATCHED;
+      return chart.liuyao?.hexagramDiagnostics.summaryTags.includes(rawFlag)
+        ? ok(`liuyao:hex_flag:${rawFlag}`)
         : UNMATCHED;
+    }
     case 'derived_node': {
       const parent = derivedMap.get(cond.nodeId);
       return parent ? ok(`derived:${cond.nodeId}`, parent.proofDepth, [cond.nodeId]) : UNMATCHED;
