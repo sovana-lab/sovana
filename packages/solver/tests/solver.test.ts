@@ -1175,4 +1175,118 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
     ) as string[];
     expect(tsSessionShas).toEqual(pyShas);
   });
+
+  it('evaluates bac-phai-phi-tinh silo and all 3 Phi Tinh AST ops in TS <-> Python lockstep', () => {
+    const temporal = normalizeBirthTemporal({
+      year: 1992,
+      month: 6,
+      day: 15,
+      hour: 10,
+      minute: 0,
+      location: 'Hà Nội',
+    });
+    const chartLazy = compileChartIR({ temporal, gender: 'female', targetYear: 2026 });
+    const chartExplicit = compileChartIR({
+      temporal,
+      gender: 'female',
+      targetYear: 2026,
+      includeBacPhaiPhiTinh: true,
+    });
+
+    const bpRules: RuleIR[] = [
+      {
+        id: 'PT-FLIES-MENH-ANY',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: {
+          op: 'palace_flies_sihua_to',
+          fromPalace: 'Mệnh',
+          toPalace: 'Tài Bạch',
+          transform: 'Hóa Lộc',
+          mode: 'ANY',
+        },
+        claimVi: 'Mệnh phi Lộc tới Tài',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+      {
+        id: 'PT-TUHOA-ANY',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'palace_has_tu_hoa', palace: 'Mệnh', direction: 'ANY' },
+        claimVi: 'Mệnh có Tự Hóa',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+      {
+        id: 'PT-LAINHAN-NOI',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'lai_nhan_cung_in', palaceGroup: 'LUC_NOI_CUNG' },
+        claimVi: 'Lai Nhân nhập Lục Nội',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+      {
+        id: 'PT-LAINHAN-NGOAI',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'lai_nhan_cung_in', palaceGroup: 'LUC_NGOAI_CUNG' },
+        claimVi: 'Lai Nhân nhập Lục Ngoại',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+      {
+        id: 'PT-FLIES-ALL-OPS',
+        silo: 'bac-phai-phi-tinh',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'CAT',
+        when: {
+          op: 'or',
+          args: [
+            { op: 'palace_flies_sihua_to', fromPalace: 'Tài Bạch', toPalace: 'Mệnh', transform: 'Hóa Lộc', mode: 'NHAP_CUNG' },
+            { op: 'palace_flies_sihua_to', fromPalace: 'Tài Bạch', toPalace: 'Mệnh', transform: 'Hóa Kỵ', mode: 'XUNG_CHIEU' },
+            { op: 'palace_has_tu_hoa', palace: 'Giao Hữu', direction: 'HUONG_TAM' },
+            { op: 'palace_has_tu_hoa', palace: 'Phu Thê', direction: 'LY_TAM' },
+            { op: 'palace_has_tu_hoa', palace: 'Quan Lộc', direction: 'SONG_TU_HOA' },
+            { op: 'lai_nhan_cung_in', palaces: ['Mệnh', 'Tài Bạch', 'Quan Lộc', 'Phúc Đức', 'Điền Trạch', 'Tật Ách', 'Phụ Mẫu', 'Huynh Đệ', 'Phu Thê', 'Tử Tức', 'Thiên Di', 'Giao Hữu'] },
+          ],
+        },
+        claimVi: 'Kiểm định tổng hợp Phi Tinh AST',
+        classicalSource: 'Tử Vi Đẩu Số Toàn Thư',
+      },
+    ];
+
+    const repLazy = evaluateRulesDAG(chartLazy, bpRules);
+    const repExplicit = evaluateRulesDAG(chartExplicit, bpRules);
+    expect(sha256Canonical(repLazy)).toBe(sha256Canonical(repExplicit));
+    expect(repExplicit.nodes.some((n) => n.nodeId === 'PT-FLIES-ALL-OPS')).toBe(true);
+    expect(
+      repExplicit.nodes.some((n) => n.nodeId === 'PT-LAINHAN-NOI' || n.nodeId === 'PT-LAINHAN-NGOAI'),
+    ).toBe(true);
+
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import sha256_canonical',
+      'from sovana.solver import evaluate_rules_dag',
+      'payload = json.load(sys.stdin)',
+      'r_lazy = evaluate_rules_dag(payload["lazy"], payload["rules"])',
+      'r_exp = evaluate_rules_dag(payload["explicit"], payload["rules"])',
+      'print(json.dumps([sha256_canonical(r_lazy), sha256_canonical(r_exp)]))',
+    ].join('\n');
+    const pyShas = JSON.parse(
+      execFileSync('uv', ['run', 'python', '-c', pyScript], {
+        cwd: repoRoot,
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+        input: JSON.stringify({ lazy: chartLazy, explicit: chartExplicit, rules: bpRules }),
+        encoding: 'utf-8',
+      }).trim(),
+    ) as string[];
+    expect(pyShas).toEqual([sha256Canonical(repLazy), sha256Canonical(repExplicit)]);
+  });
 });

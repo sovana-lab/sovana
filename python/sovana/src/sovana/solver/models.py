@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from sovana.geo_time.models import PillarPair, SovanaModel
 
-RuleSilo = Literal["nam-phai", "toan-thu", "bazi", "liuyao", "cross"]
+RuleSilo = Literal["nam-phai", "toan-thu", "bac-phai-phi-tinh", "bazi", "liuyao", "cross"]
 RulePolarity = Literal["CAT", "HUNG", "TRUNG"]
 ConflictKind = Literal["CROSS_SILO", "INTRA_SILO_PARACONSISTENT"]
 RectificationCategory = Literal[

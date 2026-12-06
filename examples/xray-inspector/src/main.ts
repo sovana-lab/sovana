@@ -8,7 +8,7 @@ import {
   sha256Canonical,
 } from 'sovana-geo-time';
 import { initGeoTimeBrowser } from 'sovana-geo-time/data';
-import { type ChartIR, compileChartIR } from 'sovana-kernel';
+import { type ChartIR, type ZiweiSilo, compileChartIR } from 'sovana-kernel';
 import { initKernelBrowser } from 'sovana-kernel/data';
 import {
   type InvariantIntersectionReport,
@@ -135,6 +135,7 @@ function ensureXrayDataInitialized(): void {
   initKernelBrowser({
     namPhai: SOVANA_SHOWCASE_SPECS.namPhai,
     toanThu: SOVANA_SHOWCASE_SPECS.toanThu,
+    bacPhaiPhiTinh: SOVANA_SHOWCASE_SPECS.bacPhaiPhiTinh,
     bazi: SOVANA_SHOWCASE_SPECS.bazi,
     liuyao: SOVANA_SHOWCASE_SPECS.liuyao,
   });
@@ -201,6 +202,7 @@ export function mountXrayApp(root: HTMLElement): void {
         temporal,
         gender: form.gender,
         castMaiHoa: true,
+        includeBacPhaiPhiTinh: true,
       });
     } catch (err) {
       errorBanner = err instanceof Error ? err.message : String(err);
@@ -212,7 +214,12 @@ export function mountXrayApp(root: HTMLElement): void {
         minute: 30,
         location: 'Hà Nội',
       });
-      chart = compileChartIR({ temporal: fallbackTemp, gender: 'male', castMaiHoa: true });
+      chart = compileChartIR({
+        temporal: fallbackTemp,
+        gender: 'male',
+        castMaiHoa: true,
+        includeBacPhaiPhiTinh: true,
+      });
     }
 
     const dagReport = evaluateDag(chart);
@@ -506,6 +513,7 @@ export function mountXrayApp(root: HTMLElement): void {
               <div class="silo-tabs">
                 <button type="button" class="silo-tab ${form.activeSilo === 'nam-phai' ? 'active' : ''}" data-silo="nam-phai">NAM PHÁI (VN)</button>
                 <button type="button" class="silo-tab ${form.activeSilo === 'toan-thu' ? 'active' : ''}" data-silo="toan-thu">TOÀN THƯ (CỔ ĐIỂN)</button>
+                <button type="button" class="silo-tab ${form.activeSilo === 'bac-phai-phi-tinh' ? 'active' : ''}" data-silo="bac-phai-phi-tinh">BẮC PHÁI PHI TINH</button>
               </div>
             </div>
 
@@ -746,7 +754,9 @@ export function mountXrayApp(root: HTMLElement): void {
 
     root.querySelectorAll<HTMLButtonElement>('[data-silo]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const s = btn.getAttribute('data-silo') === 'toan-thu' ? 'toan-thu' : 'nam-phai';
+        const raw = btn.getAttribute('data-silo');
+        const s: ZiweiSilo =
+          raw === 'toan-thu' || raw === 'bac-phai-phi-tinh' ? raw : 'nam-phai';
         form = { ...form, activeSilo: s };
         render();
       });

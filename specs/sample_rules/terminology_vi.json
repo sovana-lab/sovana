@@ -227,9 +227,19 @@
     "NguyetPha": "Nguyệt Phá: hào bị Địa Chi của tháng kiến trực xung."
   },
   "solverTerms": {
-    "AxiomaticSilo": "Hệ tiên đề đóng kín (nam-phai, toan-thu, bazi, liuyao), cấm trộn lẫn hằng số trái phái.",
+    "AxiomaticSilo": "Hệ tiên đề đóng kín (nam-phai, toan-thu, bac-phai-phi-tinh, bazi, liuyao), cấm trộn lẫn hằng số trái phái.",
     "ParaconsistentConflict": "Lưỡng thuyết bảo toàn mâu thuẫn: giữ nguyên cả hai nhánh suy diễn đối lập kèm truy vết thay vì ghi đè.",
     "AntiBarnumRectification": "Định bàn Entropy Shannon chỉ dùng mốc biến cố khách quan, cơ địa y sinh và cấu trúc anh chị em.",
     "InvariantIntersection": "Giao thoa bất biến: chỉ xuất kết luận đúng đồng thời trên mọi ứng viên giờ sinh khi hậu nghiệm chưa đạt ngưỡng khóa."
+  },
+  "phiTinhTerms": {
+    "BacPhaiPhiTinh": "Hệ phái Bắc Phái Phi Tinh Tứ Hóa: lấy Thập Can tứ hóa phi cung giữa 12 cung, phân biệt Ngã Cung/Tha Cung và Thể/Dụng thay vì chỉ xem Miếu/Hãm tĩnh.",
+    "LaiNhanCung": "Lai Nhân Cung (Thể Tiên Thiên): cung vị từ Dần..Hợi có Thiên Can trùng với Thiên Can năm sinh, là gốc phát xuất Tứ Hóa bản mệnh.",
+    "LucNoiLucNgoai": "Lục Nội (Ngã Cung: Mệnh, Tài, Tật, Quan, Điền, Phúc) và Lục Ngoại (Tha Cung: Phụ, Huynh, Phu, Tử, Di, Nô/Giao Hữu).",
+    "TuHoaLyTam": "Tự Hóa Ly Tâm (Ly Tâm Xuất): cung can tự hóa sao nằm ngay tại bản cung, chủ khuynh hướng tán xuất hoặc tự biến chuyển.",
+    "TuHoaHuongTam": "Tự Hóa Hướng Tâm: đối cung phát hóa xuyên tâm trục nhập thẳng về bản cung.",
+    "SongTuHoa": "Song Tự Hóa: bản cung vừa có Ly Tâm vừa nhận Hướng Tâm trên cùng trục, hoặc có từ hai Tự Hóa đồng cung.",
+    "XungMenhXungDoiCung": "Phi Kỵ nhập cung nào thì tụ ở cung đó và trực xung đối cung; Kỵ nhập Thiên Di tức trực xung Mệnh.",
+    "NhapKho": "Nhập Mộ Khố: hóa khí nhập bốn cung Tứ Mộ (Thìn, Tuất, Sửu, Mùi) hoặc cung Điền Trạch mà không bị Tự Hóa Ly Tâm tiết xuất."
   }
 }

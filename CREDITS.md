@@ -1,6 +1,6 @@
 # Credits, Attributions & Clean-Room Provenance
 
-All code and compiled data specifications in `nguyenthanhthe/sovana` are original clean-room implementations released under the **MIT License** (`LICENSE`).
+All code and compiled data specifications in `sovana-lab/sovana` are original clean-room implementations released under the **MIT License** (`LICENSE`).
 
 ## 1. Astronomical & Mathematical Foundations
 
@@ -22,7 +22,7 @@ All code and compiled data specifications in `nguyenthanhthe/sovana` are origina
 ## 3. Classical Texts & Open-Source Reference Inspiration (MIT / Public Domain)
 
 * **Public-Domain Classical Corpora (Ming / Qing / Early-20th-Century Public Domain):**
-  * *Tử Vi Đẩu Số Toàn Thư* (《紫微斗數全書》 — incl. Quyển 1 *Đẩu Số Cách Cục*, *Đẩu Số Cốt Tủy Phú*, *Thái Vi Phú*)
+  * *Tử Vi Đẩu Số Toàn Thư* (《紫微斗數全書》 — incl. Quyển 1 *Đẩu Số Cách Cục*, *Đẩu Số Cốt Tủy Phú*, *Thái Vi Phú*, and *Bắc Phái Phi Tinh Tứ Hóa* rules anchored in *An Lộc Quyền Khoa Kỵ Tứ Tinh Biến Hóa Quyết*, *Phân Đối Cung Chi Thể Dụng*, *Lục Nội / Lục Ngoại*, *Tứ Mộ Khố*, and *Ngũ Hổ Độn*)
   * *Trích Thiên Tủy* (《滴天髓》)
   * *Uyên Hải Tử Bình* (《淵海子平》)
   * *Tử Bình Chân Thuyên* (《子平真詮》)
@@ -44,4 +44,4 @@ All code and compiled data specifications in `nguyenthanhthe/sovana` are origina
 
 ## 4. Non-Contamination Pledge (`CC BY-NC-SA 4.0` Exclusion)
 
-`nguyenthanhthe/sovana` strictly maintains **clean-room MIT licensing**. No source code, rules, corpora, or non-commercial datasets licensed under `CC BY-NC-SA 4.0` (such as `nihai-*`, `nihai-tianji-corpus`, `nihai-diji-corpus`, `ni-haixia-reasoning-chain`, or `tianji-ziwei/`) or non-commercial GIS dumps (such as `GADM`) are read, copied, embedded, cited, or derived in this repository.
+`sovana-lab/sovana` strictly maintains **clean-room MIT licensing**. No source code, rules, corpora, or non-commercial datasets licensed under `CC BY-NC-SA 4.0` (such as `nihai-*`, `nihai-tianji-corpus`, `nihai-diji-corpus`, `ni-haixia-reasoning-chain`, or `tianji-ziwei/`) or non-commercial GIS dumps (such as `GADM`) are read, copied, embedded, cited, or derived in this repository.

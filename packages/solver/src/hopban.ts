@@ -1,6 +1,7 @@
 // ponytail: compact prose & lookup tables keep sovana-solver < 25 KB gzipped without external JSON plumbing
 import { BRANCHES_VI, STEMS_VI, floorMod } from 'sovana-geo-time';
 import {
+  castZiweiChart,
   getSihuaTupleByStem,
   type BaziChartIR,
   type ChartIR,
@@ -361,8 +362,15 @@ function evalMode(
 
 export function evaluateHopBan(chartA: ChartIR, chartB: ChartIR, options?: HopBanOptions): HopBanReportIR {
   const silo: ZiweiSilo = options?.silo ?? 'nam-phai';
-  const zA = silo === 'nam-phai' ? chartA.ziweiNamPhai : chartA.ziweiToanThu;
-  const zB = silo === 'nam-phai' ? chartB.ziweiNamPhai : chartB.ziweiToanThu;
+  const pickZw = (c: ChartIR): ZiweiChartIR =>
+    silo === 'nam-phai'
+      ? c.ziweiNamPhai
+      : silo === 'toan-thu'
+        ? c.ziweiToanThu
+        : (c.ziweiBacPhaiPhiTinh ??
+          castZiweiChart(c.temporal, c.gender, 'bac-phai-phi-tinh', c.ziweiNamPhai.luuNien?.targetYear));
+  const zA = pickZw(chartA);
+  const zB = pickZw(chartB);
   const targetYear = options?.targetYear ?? zA.luuNien?.targetYear ?? zB.luuNien?.targetYear ?? new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
   const labelA = options?.labelA?.trim() || 'Người thứ nhất (A)';
   const labelB = options?.labelB?.trim() || 'Người thứ hai (B)';

@@ -87,5 +87,6 @@ describe('X-Ray Inspector Presets & Stratified SVG DAG Renderer', () => {
     expect(fakeRoot.innerHTML).toContain('Sài Gòn 01:15 Sáng');
     expect(fakeRoot.innerHTML).toContain('Can Canh Fork');
     expect(fakeRoot.innerHTML).toContain('SHANNON ENTROPY');
+    expect(fakeRoot.innerHTML).toContain('BẮC PHÁI PHI TINH');
   });
 });

@@ -1,12 +1,12 @@
 {
   "name": "sovana-kernel",
-  "version": "0.2.0",
-  "description": "Deterministic Finite-Ring (Z10 x Z12) multi-dialect symbolic kernel for Ziwei (Nam Phai & Toan Thu), Bazi, and Liuyao ChartIR.",
+  "version": "0.2.1",
+  "description": "Deterministic Finite-Ring (Z10 x Z12) multi-dialect symbolic kernel for Ziwei (Nam Phai, Toan Thu, & Bac Phai Phi Tinh), Bazi, and Liuyao ChartIR.",
   "license": "MIT",
   "author": "nguyenthanhthe",
   "homepage": "https://vanmenh-tuvi.vercel.app",
   "bugs": {
-    "url": "https://github.com/nguyenthanhthe/sovana/issues"
+    "url": "https://github.com/sovana-lab/sovana/issues"
   },
   "publishConfig": {
     "access": "public"
@@ -57,7 +57,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/nguyenthanhthe/sovana.git",
+    "url": "https://github.com/sovana-lab/sovana.git",
     "directory": "packages/kernel"
   },
   "keywords": [

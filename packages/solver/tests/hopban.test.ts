@@ -57,5 +57,14 @@ describe('evaluateHopBan — Deterministic 2-Chart Synastry (Hôn nhân & Hợp 
     const rawStr = JSON.stringify(rep1);
     expect(rawStr).not.toContain('ni_quote');
     expect(/[\u4E00-\u9FFF\uAC00-\uD7AF]/u.test(rawStr)).toBe(false);
+
+    const repBp = evaluateHopBan(chartA, chartB, {
+      silo: 'bac-phai-phi-tinh',
+      targetYear: 2026,
+      labelA: 'Nguyễn Minh Quân',
+      labelB: 'Trần Thu Hà',
+    });
+    expect(repBp.silo).toBe('bac-phai-phi-tinh');
+    expect(repBp.crossPhiHoaFlights).toHaveLength(8);
   });
 });

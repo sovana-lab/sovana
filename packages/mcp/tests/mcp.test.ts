@@ -146,6 +146,51 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     }) as { report: { honNhan: { totalScore: number }; hopTac: { totalScore: number } } };
     expect(hopban.report.honNhan.totalScore).toBeGreaterThanOrEqual(0);
     expect(hopban.report.hopTac.totalScore).toBeGreaterThanOrEqual(0);
+
+    // Bắc Phái Phi Tinh & silo="all" + nhamVariant + inquiry day/hour layers
+    const bpRes = callSovanaTool('compile_ziwei_chart', {
+      year: 1992,
+      month: 6,
+      day: 15,
+      hour: 10,
+      gender: 'female',
+      location: 'Hà Nội',
+      silo: 'all',
+      targetYear: 2026,
+      nhamVariant: 'luong-tu-phu-vu',
+      inquiryDayStemIndex: 2,
+      inquiryHourBranch: 4,
+    }) as {
+      ziwei: { namPhai: unknown; toanThu: unknown; bacPhaiPhiTinh: { silo: string } };
+      multiLayerSihua: {
+        silo: string;
+        nhamVariant: string;
+        phiCungMatrix: unknown[][][];
+        luuThoiSihua: { hourBranch: number };
+      };
+      phiTinhSummary: {
+        silo: string;
+        laiNhanCung: { primaryPalaceName: string; summaryVi: string };
+        tuHoaPalaces: unknown[];
+        xungMenhFlights: string[];
+        nhapKhoFlights: unknown[];
+      };
+    };
+    expect(bpRes.ziwei.bacPhaiPhiTinh.silo).toBe('bac-phai-phi-tinh');
+    expect(bpRes.multiLayerSihua.silo).toBe('bac-phai-phi-tinh');
+    expect(bpRes.multiLayerSihua.nhamVariant).toBe('luong-tu-phu-vu');
+    expect(bpRes.multiLayerSihua.phiCungMatrix.flat(2)).toHaveLength(48);
+    expect(bpRes.multiLayerSihua.luuThoiSihua.hourBranch).toBe(4);
+    expect(bpRes.phiTinhSummary.silo).toBe('bac-phai-phi-tinh');
+    expect(bpRes.phiTinhSummary.laiNhanCung.summaryVi).toContain('Lai Nhân Cung');
+
+    const bpHopban = callSovanaTool('compare_charts_hopban', {
+      personA: { year: 1992, month: 3, day: 9, hour: 10, gender: 'male', location: 'Hà Nội' },
+      personB: { year: 1994, month: 9, day: 21, hour: 16, gender: 'female', location: 'Đà Nẵng' },
+      silo: 'bac-phai-phi-tinh',
+      targetYear: 2026,
+    }) as { report: { silo: string } };
+    expect(bpHopban.report.silo).toBe('bac-phai-phi-tinh');
   });
 
   it('returns MCP isError=true on invalid tool inputs instead of crashing', () => {
@@ -158,6 +203,19 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     const payload = res?.result as { isError: boolean; content: Array<{ text: string }> };
     expect(payload.isError).toBe(true);
     expect(payload.content[0]?.text).toContain('[1900, 2100]');
+
+    const badHourRes = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 100,
+      method: 'tools/call',
+      params: {
+        name: 'compile_ziwei_chart',
+        arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryHourBranch: 4 },
+      },
+    });
+    const badHourPayload = badHourRes?.result as { isError: boolean; content: Array<{ text: string }> };
+    expect(badHourPayload.isError).toBe(true);
+    expect(badHourPayload.content[0]?.text).toContain('inquiryDayStemIndex');
   });
 
   it('speaks valid newline-delimited JSON-RPC 2.0 over real stdio subprocess', async () => {

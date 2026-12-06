@@ -31,7 +31,7 @@ LLMs cannot reliably compute lunisolar dates, solar terms, historical timezones,
 | **VN `UTC+7` (`Quyết định 121-CP`) vs CN `UTC+8` lunar divergences** (`1968`, `1985`, `2007`, `2030`) | Treats Beijing lunar calendar as Vietnam lunar calendar | Dual-calendar NASA JPL **`DE440s`** ephemeris (`58.9 KB` binary, `1900–2100`), automatically flags divergences |
 | **Vietnam 2025 Administrative Merger** (`Nghị quyết 202/2025/QH15`: `63 → 34` provinces) | Unmapped or stale province list | Bidirectional GIS: **63 legacy provinces (~705 districts) ↔ 34 post-2025 provinces** + historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`) |
 | **True Solar Time & Geodesics** | Uses civil clock time directly | Meeus Equation of Time + longitude meridian offset + WGS-84 Vincenty geodesic azimuth |
-| **Cross-School Integrity** | Mixes Vietnamese *Nam Phái* and *Toàn Thư* rules silently | Compiles isolated `nam-phai` (109 stars) & `toan-thu` charts side-by-side with explicit `empiricalForks` |
+| **Cross-School Integrity** | Mixes Vietnamese *Nam Phái*, *Toàn Thư*, and *Phi Tinh* rules silently | Compiles isolated `nam-phai` (109 stars), `toan-thu`, & **`bac-phai-phi-tinh`** (12×12 *Phi Cung*, *Tự Hóa Ly Tâm/Hướng Tâm*, *Lai Nhân Cung Thể/Dụng*) with explicit `empiricalForks` |
 | **AI Agents & Hallucination Control** | Prompts ask LLM to calculate dates/stars | First-class zero-dependency **MCP server (`npx -y sovana-mcp`)**, **5 Thầy Số Agent Skills**, **5 Slash Commands**, **2 Specialist Subagents** & RFC 8785 SHA-256 digests |
 
 ---
@@ -42,9 +42,9 @@ SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **S
 
 | Harness | Install / Connect Command | Native Manifest |
 |---|---|---|
-| **Claude Code** | `/plugin marketplace add nguyenthanhthe/sovana` then `/plugin install sovana` | `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.mcp.json` |
-| **Any Agent (`skills.sh`)** | `npx skills add nguyenthanhthe/sovana` | `skills/*/SKILL.md` |
-| **Gemini CLI** | `gemini extensions install https://github.com/nguyenthanhthe/sovana` | `gemini-extension.json`, `GEMINI.md` |
+| **Claude Code** | `/plugin marketplace add sovana-lab/sovana` then `/plugin install sovana` | `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.mcp.json` |
+| **Any Agent (`skills.sh`)** | `npx skills add sovana-lab/sovana` | `skills/*/SKILL.md` |
+| **Gemini CLI** | `gemini extensions install https://github.com/sovana-lab/sovana` | `gemini-extension.json`, `GEMINI.md` |
 | **Antigravity** | Install plugin from repository URL or configure `mcp_config.json` | `plugin.json`, `mcp_config.json`, `rules/AGENTS.md` |
 | **Cursor** | Install plugin from `.cursor-plugin/plugin.json` or use `.mcp.json` | `.cursor-plugin/plugin.json`, `.mcp.json` |
 | **OpenCode** | Clone/open repo (auto-loads `opencode.json` + `AGENTS.md`) | `opencode.json`, `AGENTS.md` |
@@ -87,7 +87,7 @@ args = ["-y", "sovana-mcp"]
 <summary><strong>Run From Local Source (Without npm Registry)</strong></summary>
 
 ```bash
-git clone https://github.com/nguyenthanhthe/sovana.git
+git clone https://github.com/sovana-lab/sovana.git
 cd sovana
 pnpm install && pnpm build
 node packages/mcp/dist/cli.js --version
@@ -100,7 +100,7 @@ Point your MCP client `command` to `node` and `args` to `["/absolute/path/to/sov
 
 | Layer | Included Components |
 |---|---|
-| **5 Specialist Skills (`skills/`)** | `thay-tu-vi` (Nam Phái 109 stars & Toàn Thư) · `thay-dinh-gio` (Blind Birth-Hour Rectification) · `thay-bat-tu` (Four Pillars & *Cùng Thông Bảo Giám* Điều Hậu) · `thay-gieo-que` (64-hexagram Chu Dịch & Lục Hào) · `thay-hop-ban` (2-chart Synastry for Marriage & Co-Founders) |
+| **5 Specialist Skills (`skills/`)** | `thay-tu-vi` (Nam Phái 109 stars, Toàn Thư & Bắc Phái Phi Tinh) · `thay-dinh-gio` (Blind Birth-Hour Rectification) · `thay-bat-tu` (Four Pillars & *Cùng Thông Bảo Giám* Điều Hậu) · `thay-gieo-que` (64-hexagram Chu Dịch & Lục Hào) · `thay-hop-ban` (2-chart Synastry for Marriage & Co-Founders) |
 | **5 Slash Commands (`commands/`)** | `/tu-vi` · `/dinh-gio` · `/bat-tu` · `/gieo-que` · `/hop-ban` |
 | **2 Specialist Subagents (`agents/`)** | `sovana-diviner` (multi-system chart reading) · `sovana-rectifier` (ambiguous shichen & pre-1975 timezone rectification) |
 | **6 Deterministic MCP Tools (`sovana-mcp`)** | `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `compare_charts_hopban` |
@@ -113,9 +113,9 @@ See [`packages/mcp/README.md`](./packages/mcp/README.md) for full tool schemas a
 
 | Package | Runtime | Gzipped Size | Purpose |
 |---|---|---:|---|
-| [`sovana-geo-time`](./packages/geo-time) | Node.js & Browser | `16.8 KB` | NASA JPL DE440s ephemeris (`1900–2100`), VN/CN lunisolar converter, bi-temporal `63↔34` Vietnam GIS, historical timezones, Meeus True Solar Time, WGS-84 Vincenty |
-| [`sovana-kernel`](./packages/kernel) | Node.js & Browser | `23.0 KB` | Immutable `ChartIR` compiler: Tử Vi (`nam-phai` 109 stars + `toan-thu`), multi-layer Tứ Hóa, structured patterns, quantitative Bát Tự (*Cùng Thông Bảo Giám*), 64-hexagram Chu Dịch |
-| [`sovana-solver`](./packages/solver) | Node.js & Browser | `25.3 KB` | Stratified forward-chaining DAG rule solver (Church-Rosser confluent), paraconsistent conflict tracking, Shannon-entropy Bayesian birth-hour rectifier, and 2-chart Hợp Bàn synastry |
+| [`sovana-geo-time`](./packages/geo-time) | Node.js & Browser | `17.0 KB` | NASA JPL DE440s ephemeris (`1900–2100`), VN/CN lunisolar converter, bi-temporal `63↔34` Vietnam GIS, historical timezones, Meeus True Solar Time, WGS-84 Vincenty |
+| [`sovana-kernel`](./packages/kernel) | Node.js & Browser | `25.1 KB` | Immutable `ChartIR` compiler: 3-silo Tử Vi (`nam-phai` 109 stars + `toan-thu` + `bac-phai-phi-tinh`), 12×12 Phi Cung matrix, *Tự Hóa* (`LY_TAM` / `HUONG_TAM` / `SONG_TU_HOA`), *Lai Nhân Cung* (*Thể/Dụng*), 42+8 structured patterns, quantitative Bát Tự, 64-hexagram Chu Dịch |
+| [`sovana-solver`](./packages/solver) | Node.js & Browser | `25.0 KB` | Stratified forward-chaining DAG rule solver (Church-Rosser confluent, incl. 3 Phi Tinh AST ops), paraconsistent conflict tracking, Shannon-entropy Bayesian birth-hour rectifier, and 2-chart Hợp Bàn synastry |
 | [`sovana-mcp`](./packages/mcp) | Node.js (`>=22`) | Zero deps | Model Context Protocol (`2025-03-26` / `2024-11-05`) stdio JSON-RPC 2.0 server (`npx -y sovana-mcp`) exposing 6 deterministic tools |
 | [`sovana`](./python/sovana) | Python `>=3.11` | Pure Python + Pydantic | Bit-exact Python mirror verified against TypeScript via RFC 8785 Canonical JSON SHA-256 lockstep |
 | [`examples/xray-inspector`](./examples/xray-inspector) | Browser | Self-contained HTML | Standalone visual X-Ray inspector for 12-palace charts, DAG provenance graphs, and astronomical telemetry |
@@ -190,7 +190,7 @@ SOVANA builds respectfully on ideas from open-source pioneers (`iztro`, `lunar-t
 | Pre-1975 Vietnam North/South historical timezones | — | — | — | **Yes** |
 | VN `UTC+7` (`121-CP`) vs CN `UTC+8` divergence tracking | — | — | — | **Yes (`146,828` round-trip checks)** |
 | Vietnam `63 ↔ 34` province GIS (`202/2025/QH15`) | — | — | — | **Yes (~705 districts + aliases)** |
-| Dual-school Zi Wei (`Nam Phái` 109 stars + `Toàn Thư`) | Nam Phái | Toàn Thư | — | **Both side-by-side** |
+| Multi-school Zi Wei (`Nam Phái` 109 stars + `Toàn Thư` + `Bắc Phái Phi Tinh`) | Nam Phái | Toàn Thư | — | **All 3 silos + 12×12 Phi Cung** |
 | Quantitative Bazi (*Cùng Thông Bảo Giám*) + 64-hex I-Ching | — | — | Bazi | **Both + Köppen climate audit** |
 | Bayesian Blind Birth-Hour Rectification + DAG Solver | — | — | — | **Yes (Church-Rosser confluent)** |
 | Bit-Exact TypeScript ↔ Python SHA-256 Lockstep | — | — | — | **Yes (RFC 8785 JCS)** |
@@ -207,7 +207,7 @@ Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm ve
 |---|---|---:|---|
 | Full Civil-Day Solar ↔ Lunar Sweep (`1900–2100`) | `73,414` days (`146,828` VN + CN checks) | **`0`** | TS `1.97 s` · Py `21.6 s` |
 | Adversarial Geo-Time Lockstep (`TS ↔ Py`) | `10,000` edge-case vectors | **`0`** | TS **`0.227 ms/op`** · Py `0.727 ms/op` |
-| Full-Stack Lockstep (`geo-time` + `kernel` + `solver`) | `1,200` full charts + DAG proofs | **`0`** | TS `3.35 ms/vec` · Py `13.64 ms/vec` |
+| Full-Stack Lockstep (`geo-time` + `kernel` + `solver`) | `1,200` full charts + `120` Phi Tinh & AST vectors | **`0`** | TS `3.35 ms/vec` · Py `13.64 ms/vec` |
 | Algebraic `Z12` Invariants & Kernel Throughput | `10,000` trials / `2,000` bench ops | **`0`** | **`0.0326 ms/chart`** (~30,600 charts/sec) |
 | Church-Rosser Rule-Order Confluence | `100` random permutations | **`0`** | Identical RFC 8785 SHA-256 across all orders |
 | Cross-Harness Plugin & Standalone Packed `npx` Smoke | `8` manifests + `4` packed `.tgz` tarballs | **`0`** | All `6` MCP tools verified offline outside monorepo |

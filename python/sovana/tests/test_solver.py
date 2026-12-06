@@ -890,3 +890,149 @@ def test_12_chart_blind_rectification_convergence_and_lockstep() -> None:
         ).strip()
     )
     assert py_shas == ts_shas
+
+
+def test_120_case_phi_tinh_ast_ops_lockstep() -> None:
+    solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
+    if not solver_dist.exists():
+        pytest.skip("sovana-solver dist not built yet")
+
+    rules = [
+        {
+            "id": "BP-FLY-ANY",
+            "silo": "bac-phai-phi-tinh",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "CAT",
+            "when": {
+                "op": "palace_flies_sihua_to",
+                "fromPalace": "Mệnh",
+                "toPalace": "Tài Bạch",
+                "transform": "Hóa Lộc",
+                "mode": "ANY",
+            },
+            "claimVi": "Mệnh phi Lộc tới Tài",
+            "classicalSource": "Toàn Thư",
+        },
+        {
+            "id": "BP-FLY-XUNG",
+            "silo": "bac-phai-phi-tinh",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "HUNG",
+            "when": {
+                "op": "palace_flies_sihua_to",
+                "fromPalace": "Quan Lộc",
+                "toPalace": "Mệnh",
+                "transform": "Hóa Kỵ",
+                "mode": "XUNG_CHIEU",
+            },
+            "claimVi": "Quan phi Kỵ xung Mệnh",
+            "classicalSource": "Toàn Thư",
+        },
+        {
+            "id": "BP-TH-LY",
+            "silo": "bac-phai-phi-tinh",
+            "stratum": 1,
+            "domain": "tai",
+            "polarity": "TRUNG",
+            "when": {"op": "palace_has_tu_hoa", "palace": "Tài Bạch", "direction": "LY_TAM"},
+            "claimVi": "Tài Bạch Tự Hóa Ly Tâm",
+            "classicalSource": "Toàn Thư",
+        },
+        {
+            "id": "BP-TH-HUONG",
+            "silo": "bac-phai-phi-tinh",
+            "stratum": 1,
+            "domain": "phu",
+            "polarity": "TRUNG",
+            "when": {"op": "palace_has_tu_hoa", "palace": "Phu Thê", "direction": "HUONG_TAM"},
+            "claimVi": "Phu Thê Tự Hóa Hướng Tâm",
+            "classicalSource": "Toàn Thư",
+        },
+        {
+            "id": "BP-TH-SONG",
+            "silo": "bac-phai-phi-tinh",
+            "stratum": 1,
+            "domain": "quan",
+            "polarity": "TRUNG",
+            "when": {"op": "palace_has_tu_hoa", "palace": "Quan Lộc", "direction": "SONG_TU_HOA"},
+            "claimVi": "Quan Lộc Song Tự Hóa",
+            "classicalSource": "Toàn Thư",
+        },
+        {
+            "id": "BP-LN-NOI",
+            "silo": "bac-phai-phi-tinh",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "CAT",
+            "when": {"op": "lai_nhan_cung_in", "palaceGroup": "LUC_NOI_CUNG"},
+            "claimVi": "Lai Nhân Lục Nội",
+            "classicalSource": "Toàn Thư",
+        },
+        {
+            "id": "BP-LN-NOBOC",
+            "silo": "bac-phai-phi-tinh",
+            "stratum": 1,
+            "domain": "noboc",
+            "polarity": "TRUNG",
+            "when": {"op": "lai_nhan_cung_in", "palaces": ["Giao Hữu", "Thân"]},
+            "claimVi": "Lai Nhân Giao Hữu hoặc Thân",
+            "classicalSource": "Toàn Thư",
+        },
+    ]
+
+    vectors: list[dict[str, object]] = []
+    py_shas: list[str] = []
+    for idx in range(120):
+        yr = 1965 + ((idx * 3) % 45)
+        mo = 1 + ((idx * 5) % 12)
+        dy = 1 + ((idx * 7) % 28)
+        hr = (idx * 2) % 24
+        gender = "male" if idx % 2 == 0 else "female"
+        include_bp = idx % 2 == 0
+        t = normalize_birth_temporal(yr, mo, dy, hr, 0, "Hà Nội")
+        chart = compile_chart_ir(
+            t, gender, target_year=2026, include_bac_phai_phi_tinh=include_bp  # type: ignore[arg-type]
+        )
+        rep = evaluate_rules_dag(chart, rules)
+        py_shas.append(sha256_canonical(rep))
+        vectors.append(
+            {
+                "year": yr,
+                "month": mo,
+                "day": dy,
+                "hour": hr,
+                "gender": gender,
+                "includeBp": include_bp,
+            }
+        )
+
+    node_script = (
+        "import fs from 'node:fs';"
+        "import { normalizeBirthTemporal, sha256Canonical }"
+        " from './packages/geo-time/dist/index.js';"
+        "import { compileChartIR } from './packages/kernel/dist/index.js';"
+        "import { evaluateRulesDAG } from './packages/solver/dist/index.js';"
+        "const { vectors, rules } = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+        "const out = vectors.map((v) => {"
+        "  const t = normalizeBirthTemporal({ year: v.year, month: v.month, day: v.day,"
+        "    hour: v.hour, minute: 0, location: 'Hà Nội' });"
+        "  const c = compileChartIR({ temporal: t, gender: v.gender, targetYear: 2026,"
+        "    includeBacPhaiPhiTinh: v.includeBp });"
+        "  return sha256Canonical(evaluateRulesDAG(c, rules));"
+        "});"
+        "console.log(JSON.stringify(out));"
+    )
+    ts_shas = json.loads(
+        subprocess.check_output(
+            ["node", "--input-type=module", "-e", node_script],
+            cwd=REPO_ROOT,
+            input=json.dumps({"vectors": vectors, "rules": rules}),
+            text=True,
+            encoding="utf-8",
+        ).strip()
+    )
+    assert len(ts_shas) == 120
+    assert py_shas == ts_shas
+

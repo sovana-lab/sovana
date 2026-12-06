@@ -16,7 +16,9 @@ import {
   compileChartIR,
   detectStructuredPatterns,
   type Gender,
+  type GengSihuaVariant,
   type LiuyaoLineValue,
+  type NhamSihuaVariant,
   type ZiweiSilo,
 } from 'sovana-kernel';
 import { evaluateHopBan } from 'sovana-solver';
@@ -88,7 +90,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'compile_ziwei_chart',
     description:
-      'Compile a deterministic 12-palace Zi Wei Dou Shu (Tử Vi Đẩu Số) chart across Vietnamese Nam Phái (109 stars) and Toàn Thư schools, including Vô Chính Diệu, Tam Không, Tứ Linh, multi-layer Tứ Hóa, structured classical patterns, Đại Hạn, Lưu Niên, and RFC 8785 SHA-256 verification digest.',
+      'Compile a deterministic 12-palace Zi Wei Dou Shu (Tử Vi Đẩu Số) chart across Vietnamese Nam Phái (109 stars), Toàn Thư, and Bắc Phái Phi Tinh Tứ Hóa schools, including Vô Chính Diệu, Tam Không, Tứ Linh, multi-layer Tứ Hóa, Phi Cung 12x12 matrix, structured classical patterns, Đại Hạn, Lưu Niên, and RFC 8785 SHA-256 verification digest.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -102,12 +104,24 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
         silo: {
           type: 'string',
-          enum: ['nam-phai', 'toan-thu', 'both'],
-          description: 'School to return (default "nam-phai"; "both" returns Nam Phái + Toàn Thư side-by-side).',
+          enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh', 'both', 'all'],
+          description: 'School to return (default "nam-phai"; "both" returns Nam Phái + Toàn Thư; "all" includes Bắc Phái Phi Tinh).',
         },
         targetYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Optional transit year for Lưu Niên & Nguyệt Hạn.' },
         includePatterns: { type: 'boolean', description: 'Include structured classical patterns (default true).' },
-        includeMultiLayerSihua: { type: 'boolean', description: 'Include multi-layer Tứ Hóa analysis (default false).' },
+        includeMultiLayerSihua: { type: 'boolean', description: 'Include multi-layer Tứ Hóa & Phi Cung analysis (default true for bac-phai-phi-tinh/all, else false).' },
+        gengVariant: {
+          type: 'string',
+          enum: ['default', 'duong-vu-am-dong', 'duong-vu-dong-am', 'duong-vu-phu-dong', 'duong-vu-phu-tuong', 'duong-vu-dong-tuong'],
+          description: 'Optional Canh (6) Tứ Hóa variant for multiLayerSihua.',
+        },
+        nhamVariant: {
+          type: 'string',
+          enum: ['default', 'luong-tu-ta-vu', 'luong-tu-phu-vu'],
+          description: 'Optional Nhâm (8) Tứ Hóa variant for multiLayerSihua.',
+        },
+        inquiryDayStemIndex: { type: 'integer', minimum: 0, maximum: 9, description: 'Optional inquiry day stem index (0=Giáp..9=Quý) for Lưu Nhật Tứ Hóa.' },
+        inquiryHourBranch: { type: 'integer', minimum: 0, maximum: 11, description: 'Optional inquiry hour branch (0=Tý..11=Hợi; requires inquiryDayStemIndex) for Lưu Thời Tứ Hóa.' },
       },
       required: ['year', 'month', 'day', 'hour', 'gender'],
       additionalProperties: false,
@@ -188,7 +202,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
         },
-        silo: { type: 'string', enum: ['nam-phai', 'toan-thu'] },
+        silo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
         targetYear: { type: 'integer', minimum: 1900, maximum: 2100 },
       },
       required: ['personA', 'personB'],
@@ -236,11 +250,36 @@ function asLateZiPolicy(val: unknown): LateZiPolicy {
 
 function asSilo(val: unknown): ZiweiSilo {
   if (val === undefined || val === null || val === 'nam-phai') return 'nam-phai';
-  if (val === 'toan-thu') return 'toan-thu';
+  if (val === 'toan-thu' || val === 'bac-phai-phi-tinh') return val;
   throw new Error(`Invalid silo: ${String(val)}`);
 }
 
-function compilePerson(obj: Record<string, unknown>, targetYear?: number) {
+const VALID_GENG_VARIANTS = new Set<string>([
+  'default',
+  'duong-vu-am-dong',
+  'duong-vu-dong-am',
+  'duong-vu-phu-dong',
+  'duong-vu-phu-tuong',
+  'duong-vu-dong-tuong',
+]);
+
+function asGengVariant(val: unknown): GengSihuaVariant {
+  if (val === undefined || val === null) return 'default';
+  if (typeof val === 'string' && VALID_GENG_VARIANTS.has(val)) return val as GengSihuaVariant;
+  throw new Error(`Invalid gengVariant: ${String(val)}`);
+}
+
+function asNhamVariant(val: unknown): NhamSihuaVariant {
+  if (val === undefined || val === null) return 'default';
+  if (val === 'default' || val === 'luong-tu-ta-vu' || val === 'luong-tu-phu-vu') return val;
+  throw new Error(`Invalid nhamVariant: ${String(val)}`);
+}
+
+function compilePerson(
+  obj: Record<string, unknown>,
+  targetYear?: number,
+  includeBacPhaiPhiTinh?: boolean,
+) {
   const year = asInt(obj.year, 'year', 1900, 2100);
   const month = asInt(obj.month, 'month', 1, 12);
   const day = asInt(obj.day, 'day', 1, 31);
@@ -264,6 +303,7 @@ function compilePerson(obj: Record<string, unknown>, targetYear?: number) {
     temporal,
     gender,
     ...(targetYear !== undefined ? { targetYear } : {}),
+    ...(includeBacPhaiPhiTinh ? { includeBacPhaiPhiTinh: true } : {}),
   });
   return { temporal, chart };
 }
@@ -346,14 +386,94 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         args.targetYear !== undefined && args.targetYear !== null
           ? asInt(args.targetYear, 'targetYear', 1900, 2100)
           : undefined;
-      const { temporal, chart } = compilePerson(args, targetYear);
       const siloArg = args.silo ?? 'nam-phai';
-      if (siloArg !== 'nam-phai' && siloArg !== 'toan-thu' && siloArg !== 'both') {
+      if (
+        siloArg !== 'nam-phai' &&
+        siloArg !== 'toan-thu' &&
+        siloArg !== 'bac-phai-phi-tinh' &&
+        siloArg !== 'both' &&
+        siloArg !== 'all'
+      ) {
         throw new Error(`Invalid silo: ${String(siloArg)}`);
       }
+      const needBacPhai = siloArg === 'bac-phai-phi-tinh' || siloArg === 'all';
+      const { temporal, chart } = compilePerson(args, targetYear, needBacPhai);
+      const gengVariant = asGengVariant(args.gengVariant);
+      const nhamVariant = asNhamVariant(args.nhamVariant);
+      const inquiryDayStemIndex =
+        args.inquiryDayStemIndex !== undefined && args.inquiryDayStemIndex !== null
+          ? asInt(args.inquiryDayStemIndex, 'inquiryDayStemIndex', 0, 9)
+          : undefined;
+      const inquiryHourBranch =
+        args.inquiryHourBranch !== undefined && args.inquiryHourBranch !== null
+          ? asInt(args.inquiryHourBranch, 'inquiryHourBranch', 0, 11)
+          : undefined;
+      if (inquiryHourBranch !== undefined && inquiryDayStemIndex === undefined) {
+        throw new Error('Field "inquiryHourBranch" requires "inquiryDayStemIndex"');
+      }
+
       const includePatterns = args.includePatterns !== false;
-      const includeMultiLayerSihua = args.includeMultiLayerSihua === true;
-      const primary = siloArg === 'toan-thu' ? chart.ziweiToanThu : chart.ziweiNamPhai;
+      const includeMultiLayerSihua =
+        args.includeMultiLayerSihua === true || (args.includeMultiLayerSihua !== false && needBacPhai);
+      const primary =
+        siloArg === 'toan-thu'
+          ? chart.ziweiToanThu
+          : siloArg === 'bac-phai-phi-tinh'
+            ? chart.ziweiBacPhaiPhiTinh!
+            : chart.ziweiNamPhai;
+      const sihuaTarget = needBacPhai ? chart.ziweiBacPhaiPhiTinh! : primary;
+      const multiLayerSihua = includeMultiLayerSihua
+        ? analyzeZiweiMultiLayerSihua(sihuaTarget, temporal, {
+            gengVariant,
+            nhamVariant,
+            ...(targetYear !== undefined ? { targetYear } : {}),
+            ...(inquiryDayStemIndex !== undefined ? { inquiryDayStemIndex } : {}),
+            ...(inquiryHourBranch !== undefined ? { inquiryHourBranch } : {}),
+          })
+        : undefined;
+      const phiTinhSummary = multiLayerSihua
+        ? {
+            silo: multiLayerSihua.silo,
+            laiNhanCung: {
+              primaryPalaceName: multiLayerSihua.laiNhanCung.primaryPalaceName,
+              primaryBranchVi: multiLayerSihua.laiNhanCung.primaryBranchVi,
+              stemVi: multiLayerSihua.laiNhanCung.stemVi,
+              palaceGroup: multiLayerSihua.laiNhanCung.palaceGroup,
+              isTuHoaOnLaiNhan: multiLayerSihua.laiNhanCung.isTuHoaOnLaiNhan,
+              tuHoaClass: multiLayerSihua.laiNhanCung.tuHoaClass,
+              summaryVi: multiLayerSihua.laiNhanCung.theDung.summaryVi,
+            },
+            tuHoaPalaces: multiLayerSihua.tuHoaByBranch
+              .filter((p) => p.tuHoaClass !== 'NONE')
+              .map((p) => ({
+                palaceName: p.palaceName,
+                branchVi: p.branchVi,
+                tuHoaClass: p.tuHoaClass,
+                hasSongTuHoa: p.hasSongTuHoa,
+                songTuHoaKind: p.songTuHoaKind,
+                lyTamCount: p.selfTransforms.length,
+                huongTamCount: p.centripetalTransforms.length,
+              })),
+            xungMenhFlights: multiLayerSihua.outboundPhiTinhByBranch
+              .flat()
+              .filter((f) => f.isXungMenh)
+              .map(
+                (f) =>
+                  `${f.fromPalaceName} (${f.fromStemVi}) phi ${f.transform} (${f.starName}) → ${f.targetPalaceName}`,
+              ),
+            nhapKhoFlights: multiLayerSihua.outboundPhiTinhByBranch
+              .flat()
+              .filter((f) => f.isNhapKho)
+              .map((f) => ({
+                fromPalaceName: f.fromPalaceName,
+                transform: f.transform,
+                starName: f.starName,
+                targetPalaceName: f.targetPalaceName,
+                nhapKhoKind: f.nhapKhoKind,
+                isKhoLeaking: f.isKhoLeaking,
+              })),
+          }
+        : undefined;
 
       return {
         schemaVersion: chart.schemaVersion,
@@ -364,17 +484,15 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         ziwei:
           siloArg === 'both'
             ? { namPhai: chart.ziweiNamPhai, toanThu: chart.ziweiToanThu }
-            : primary,
+            : siloArg === 'all'
+              ? {
+                  namPhai: chart.ziweiNamPhai,
+                  toanThu: chart.ziweiToanThu,
+                  bacPhaiPhiTinh: chart.ziweiBacPhaiPhiTinh!,
+                }
+              : primary,
         ...(includePatterns ? { structuredPatterns: detectStructuredPatterns(primary) } : {}),
-        ...(includeMultiLayerSihua
-          ? {
-              multiLayerSihua: analyzeZiweiMultiLayerSihua(
-                primary,
-                temporal,
-                targetYear !== undefined ? { targetYear } : undefined,
-              ),
-            }
-          : {}),
+        ...(multiLayerSihua ? { multiLayerSihua, phiTinhSummary } : {}),
       };
     }
 
@@ -446,8 +564,9 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           ? asInt(args.targetYear, 'targetYear', 1900, 2100)
           : undefined;
       const silo = asSilo(args.silo);
-      const { chart: chartA } = compilePerson(pAObj, targetYear);
-      const { chart: chartB } = compilePerson(pBObj, targetYear);
+      const needBacPhai = silo === 'bac-phai-phi-tinh';
+      const { chart: chartA } = compilePerson(pAObj, targetYear, needBacPhai);
+      const { chart: chartB } = compilePerson(pBObj, targetYear, needBacPhai);
       const labelA = typeof pAObj.label === 'string' && pAObj.label.trim() ? pAObj.label.trim() : 'Person A';
       const labelB = typeof pBObj.label === 'string' && pBObj.label.trim() ? pBObj.label.trim() : 'Person B';
       const report = evaluateHopBan(chartA, chartB, {

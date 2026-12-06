@@ -1,4 +1,5 @@
 import type { CalendarMode, LeapMonthPolicy } from 'sovana-geo-time';
+import type { ZiweiSilo } from 'sovana-kernel';
 
 export interface XrayBirthFormState {
   presetId: string;
@@ -12,7 +13,7 @@ export interface XrayBirthFormState {
   migrationDestination: string;
   calendarMode: CalendarMode;
   leapMonthPolicy: LeapMonthPolicy;
-  activeSilo: 'nam-phai' | 'toan-thu';
+  activeSilo: ZiweiSilo;
 }
 
 export interface SmokingGunPreset {

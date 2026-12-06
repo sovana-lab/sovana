@@ -61,6 +61,7 @@ const showcaseSpecs = {
   tzRegimes: readJsonSpec('geo/vn_tz_regimes.json'),
   namPhai: readJsonSpec('axioms/nam-phai.json'),
   toanThu: readJsonSpec('axioms/toan-thu.json'),
+  bacPhaiPhiTinh: readJsonSpec('axioms/bac-phai-phi-tinh.json'),
   bazi: readJsonSpec('axioms/bazi.json'),
   liuyao: readJsonSpec('axioms/liuyao.json'),
   terminologyVi: readJsonSpec('sample_rules/terminology_vi.json'),

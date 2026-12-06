@@ -6,8 +6,34 @@ import type {
   LiuyaoHexagramSpec,
   NapAmEntrySpec,
   ZiweiAxiomSpec,
+  ZiweiPhiTinhMetaSpec,
   ZiweiSilo,
 } from './types.js';
+
+export function asZiweiSpec(val: Record<string, unknown> | ZiweiAxiomSpec, silo: ZiweiSilo): ZiweiAxiomSpec {
+  return 'trangSinhStages' in val && Array.isArray(val.trangSinhStages)
+    ? (val as ZiweiAxiomSpec)
+    : normalizeZiweiAxiom(val as Record<string, unknown>, silo);
+}
+
+export function asBaziSpec(val: Record<string, unknown> | BaziAxiomSpec): BaziAxiomSpec {
+  const o = val as Record<string, unknown>;
+  const s = o['seasonalMultiplierBps'];
+  return !Array.isArray(o['hiddenStemsByBranch']) &&
+    s &&
+    typeof s === 'object' &&
+    !Array.isArray(s) &&
+    'Mộc' in s &&
+    !Array.isArray(o['cungThongBaoGiamDieuHau'])
+    ? (val as BaziAxiomSpec)
+    : normalizeBaziAxiom(o);
+}
+
+export function asLiuyaoSpec(val: Record<string, unknown> | LiuyaoAxiomSpec): LiuyaoAxiomSpec {
+  return 'hexagramsByBits' in val && Array.isArray(val.hexagramsByBits)
+    ? (val as LiuyaoAxiomSpec)
+    : normalizeLiuyaoAxiom(val as Record<string, unknown>);
+}
 
 const DEFAULT_TRANG_SINH_START: Record<string, number> = {
   '2': 8,
@@ -82,6 +108,8 @@ export function normalizeZiweiAxiom(
     }
   }
 
+  const rawMeta = raw['phiTinhMeta'] as ZiweiPhiTinhMetaSpec | undefined;
+
   return {
     siloId: (raw['siloId'] as ZiweiSilo) ?? expectedSilo,
     nameVi: String(raw['nameVi']),
@@ -99,6 +127,7 @@ export function normalizeZiweiAxiom(
     menhChuByBranch: raw['menhChuByBranch'] as string[],
     thanChuByBranch: raw['thanChuByBranch'] as string[],
     trietByStemPair,
+    ...(rawMeta && typeof rawMeta === 'object' ? { phiTinhMeta: rawMeta } : {}),
   };
 }
 

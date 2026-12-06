@@ -20,7 +20,7 @@ Compare two people's Tử Vi + Bát Tự charts objectively across **Marriage (`
 Confirm for both `personA` and `personB`:
 - `label` (name or role), birth date (convert Lunar → Solar via `convert_vietnam_calendar` first if Lunar), `hour`, `minute`, `gender`, and `location`.
 - Relationship context: **Hôn Nhân (`HON_NHAN`)**, **Hợp Tác Kinh Doanh (`HOP_TAC`)**, or both.
-- Optional: `targetYear` (for synchronized *Đại Hạn* / *Lưu Niên* window) and `silo` (`nam-phai` default or `toan-thu`).
+- Optional: `targetYear` (for synchronized *Đại Hạn* / *Lưu Niên* window) and `silo` (`nam-phai` default, `toan-thu`, or `bac-phai-phi-tinh`).
 
 ### 2. Call `sovana-mcp`
 Call `compare_charts_hopban` with `{ personA, personB, silo, targetYear }`.

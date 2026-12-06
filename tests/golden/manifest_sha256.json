@@ -8,17 +8,17 @@
     "window73050Days": 73050,
     "mismatches": 0,
     "aggregateSha256": "5ac0f49b6819749e271625f4463d5b3a9d9de3264c6cd3ca3227aea372f3c51d",
-    "tsElapsedMs": 4163.22,
-    "pyElapsedMs": 19600.01
+    "tsElapsedMs": 4707.41,
+    "pyElapsedMs": 46428.83
   },
   "adversarialVectors": {
     "totalVectors": 10000,
     "mismatches": 0,
     "aggregateSha256": "9a0e16cb93ad83cf36fe7ef43526a37c712cafc549ba487e552030bb6fe16da4",
-    "tsElapsedMs": 1742.75,
-    "tsMsPerOp": 0.1743,
-    "pyElapsedMs": 6385.8,
-    "pyMsPerOp": 0.6386,
+    "tsElapsedMs": 3254.76,
+    "tsMsPerOp": 0.3255,
+    "pyElapsedMs": 12488.47,
+    "pyMsPerOp": 1.2488,
     "sampleVectors": [
       {
         "index": 0,
@@ -132,7 +132,7 @@
   },
   "bundleStats": {
     "jsFilesCount": 15,
-    "rawBytes": 67192,
-    "gzippedBytes": 16985
+    "rawBytes": 67186,
+    "gzippedBytes": 16983
   }
 }

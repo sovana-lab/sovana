@@ -1,7 +1,7 @@
 import type { PillarPair } from 'sovana-geo-time';
 import type { BaziChartIR, BaziStrengthClass, ChartIR, ZiweiSilo } from 'sovana-kernel';
 
-export type RuleSilo = 'nam-phai' | 'toan-thu' | 'bazi' | 'liuyao' | 'cross';
+export type RuleSilo = 'nam-phai' | 'toan-thu' | 'bac-phai-phi-tinh' | 'bazi' | 'liuyao' | 'cross';
 export type RulePolarity = 'CAT' | 'HUNG' | 'TRUNG';
 export type ConflictKind = 'CROSS_SILO' | 'INTRA_SILO_PARACONSISTENT';
 
@@ -115,6 +115,27 @@ export type ConditionAST =
   | {
       readonly op: 'thai_tue_tu_linh';
       readonly scope: 'tam_hop' | 'tam_phuong';
+      readonly silo?: ZiweiSilo | undefined;
+    }
+  | {
+      readonly op: 'palace_flies_sihua_to';
+      readonly fromPalace: string;
+      readonly toPalace: string;
+      readonly transform: string;
+      readonly mode?: 'NHAP_CUNG' | 'XUNG_CHIEU' | 'ANY' | undefined;
+      readonly silo?: ZiweiSilo | undefined;
+    }
+  | {
+      readonly op: 'palace_has_tu_hoa';
+      readonly palace: string;
+      readonly direction?: 'LY_TAM' | 'HUONG_TAM' | 'SONG_TU_HOA' | 'ANY' | undefined;
+      readonly transform?: string | undefined;
+      readonly silo?: ZiweiSilo | undefined;
+    }
+  | {
+      readonly op: 'lai_nhan_cung_in';
+      readonly palaces?: readonly string[] | undefined;
+      readonly palaceGroup?: 'LUC_NOI_CUNG' | 'LUC_NGOAI_CUNG' | undefined;
       readonly silo?: ZiweiSilo | undefined;
     }
   | {

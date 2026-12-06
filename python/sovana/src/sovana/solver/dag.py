@@ -4,10 +4,20 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from sovana.geo_time.ephemeris import floor_mod
-from sovana.geo_time.models import SovanaModel
+from sovana.geo_time.models import NormalizedBirthTemporal, SovanaModel
+from sovana.kernel.models import ZiweiChartIR, ZiweiSilo
+from sovana.kernel.sihua import (
+    detect_palace_tu_hoa,
+    find_ziwei_palace,
+    get_palace_group,
+    normalize_palace_key,
+    resolve_lai_nhan_cung,
+    resolve_sihua_placements,
+)
+from sovana.kernel.ziwei import cast_ziwei_chart
 from sovana.solver.data import load_sample_rules
 from sovana.solver.models import (
     ContextFilterEcho,
@@ -128,15 +138,37 @@ def _select_ziwei_chart(
     chart: Mapping[str, Any],
     rule_silo: str,
     explicit_silo: str | None = None,
+    bac_phai_cache: dict[str, Mapping[str, Any]] | None = None,
 ) -> tuple[str, Mapping[str, Any]]:
-    if explicit_silo in ("nam-phai", "toan-thu"):
+    if explicit_silo in ("nam-phai", "toan-thu", "bac-phai-phi-tinh"):
         silo_id = explicit_silo
-    elif rule_silo == "toan-thu":
-        silo_id = "toan-thu"
+    elif rule_silo in ("toan-thu", "bac-phai-phi-tinh"):
+        silo_id = rule_silo
     else:
         silo_id = "nam-phai"
-    ziwei = chart["ziweiToanThu"] if silo_id == "toan-thu" else chart["ziweiNamPhai"]
-    return silo_id, cast(Mapping[str, Any], ziwei)
+    if silo_id == "toan-thu":
+        return silo_id, cast(Mapping[str, Any], chart["ziweiToanThu"])
+    if silo_id == "bac-phai-phi-tinh":
+        existing = chart.get("ziweiBacPhaiPhiTinh")
+        if existing is not None:
+            return silo_id, cast(Mapping[str, Any], existing)
+        if bac_phai_cache is not None and "bac-phai-phi-tinh" in bac_phai_cache:
+            return silo_id, bac_phai_cache["bac-phai-phi-tinh"]
+        luu_nien = chart["ziweiNamPhai"].get("luuNien")
+        target_year = (
+            int(luu_nien["targetYear"])
+            if isinstance(luu_nien, Mapping) and luu_nien.get("targetYear") is not None
+            else None
+        )
+        temp_model = NormalizedBirthTemporal.model_validate(chart["temporal"])
+        gender_val = cast(Literal["male", "female"], chart["gender"])
+        computed = cast_ziwei_chart(
+            temp_model, gender_val, cast(ZiweiSilo, "bac-phai-phi-tinh"), target_year
+        ).to_canonical_dict()
+        if bac_phai_cache is not None:
+            bac_phai_cache["bac-phai-phi-tinh"] = computed
+        return silo_id, computed
+    return silo_id, cast(Mapping[str, Any], chart["ziweiNamPhai"])
 
 
 def _bazi_has_ten_god(chart: Mapping[str, Any], ten_god: str) -> bool:
@@ -290,11 +322,128 @@ def _evaluate_condition(
     chart: Mapping[str, Any],
     rule_silo: str,
     derived_map: Mapping[str, ProvenanceNode],
+    bac_phai_cache: dict[str, Mapping[str, Any]] | None = None,
+    ziwei_model_cache: dict[str, ZiweiChartIR] | None = None,
 ) -> _EvalOutcome:
     op = str(cond["op"])
 
+    def get_ziwei_model(silo_id: str, ziwei_dict: Mapping[str, Any]) -> ZiweiChartIR:
+        if ziwei_model_cache is not None and silo_id in ziwei_model_cache:
+            return ziwei_model_cache[silo_id]
+        model = ZiweiChartIR.model_validate(ziwei_dict)
+        if ziwei_model_cache is not None:
+            ziwei_model_cache[silo_id] = model
+        return model
+
+    if op == "palace_flies_sihua_to":
+        silo_id, ziwei_dict = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
+        zw = get_ziwei_model(silo_id, ziwei_dict)
+        from_pal = str(cond["fromPalace"])
+        to_pal = str(cond["toPalace"])
+        transform = str(cond["transform"])
+        src = find_ziwei_palace(zw, from_pal)
+        dst = find_ziwei_palace(zw, to_pal)
+        if src is None or dst is None:
+            return _UNMATCHED
+        sihua_hit = next(
+            (p for p in resolve_sihua_placements(zw, src.stem_index) if p.transform == transform),
+            None,
+        )
+        if sihua_hit is None:
+            return _UNMATCHED
+        mode = str(cond.get("mode") or "NHAP_CUNG")
+        is_nhap = sihua_hit.branch_index == dst.branch_index
+        is_xung = (sihua_hit.branch_index + 6) % 12 == dst.branch_index
+        matched = (
+            is_nhap
+            if mode == "NHAP_CUNG"
+            else (is_xung if mode == "XUNG_CHIEU" else (is_nhap or is_xung))
+        )
+        if not matched:
+            return _UNMATCHED
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"ziwei:{silo_id}:{op}:{from_pal}:{to_pal}:{transform}:{mode}"],
+        )
+
+    if op == "palace_has_tu_hoa":
+        silo_id, ziwei_dict = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
+        zw = get_ziwei_model(silo_id, ziwei_dict)
+        pal_name = str(cond["palace"])
+        tu_pal = find_ziwei_palace(zw, pal_name)
+        if tu_pal is None:
+            return _UNMATCHED
+        th = detect_palace_tu_hoa(zw, tu_pal.branch_index)
+        direction = str(cond.get("direction") or "ANY")
+        tr = cond.get("transform")
+        tr_str = str(tr) if tr else None
+
+        def has_match(entries: Sequence[Any]) -> bool:
+            return any(tr_str is None or e.transform == tr_str for e in entries)
+
+        if direction == "LY_TAM":
+            matched = has_match(th.self_transforms)
+        elif direction == "HUONG_TAM":
+            matched = has_match(th.centripetal_transforms)
+        elif direction == "SONG_TU_HOA":
+            matched = th.has_song_tu_hoa and (
+                tr_str is None
+                or has_match(th.self_transforms)
+                or has_match(th.centripetal_transforms)
+            )
+        else:
+            matched = has_match(th.self_transforms) or has_match(th.centripetal_transforms)
+        if not matched:
+            return _UNMATCHED
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"ziwei:{silo_id}:{op}:{pal_name}:{direction}:{tr_str or '*'}"],
+        )
+
+    if op == "lai_nhan_cung_in":
+        silo_id, ziwei_dict = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
+        zw = get_ziwei_model(silo_id, ziwei_dict)
+        y_stem = int(chart["temporal"]["pillars"]["lunarYearPillar"]["stemIndex"])
+        ln = resolve_lai_nhan_cung(zw, y_stem)
+        ln_pal = zw.palaces[ln.primary_branch_index]
+        group = get_palace_group(ln_pal.palace_name)
+        expected_group = cond.get("palaceGroup")
+        if expected_group is not None and group != str(expected_group):
+            return _UNMATCHED
+        palaces = cond.get("palaces")
+        if palaces is not None:
+            pal_norm = normalize_palace_key(ln_pal.palace_name)
+            ln_hit = any(
+                (
+                    ln_pal.is_than
+                    if normalize_palace_key(str(q)) == "Thân"
+                    else normalize_palace_key(str(q)) == pal_norm
+                )
+                for q in palaces
+            )
+            if not ln_hit:
+                return _UNMATCHED
+        return _EvalOutcome(
+            matched=True,
+            cost=0,
+            parents=[],
+            facts=[f"ziwei:{silo_id}:{op}:{ln_pal.palace_name}:{group}"],
+        )
+
     if op == "star_in_palace":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         star_name = str(cond["star"])
         p = _find_palace(ziwei, palace_name)
@@ -308,7 +457,9 @@ def _evaluate_condition(
         )
 
     if op == "star_in_tam_phuong":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         star_name = str(cond["star"])
         base_p = _find_palace(ziwei, palace_name)
@@ -332,7 +483,9 @@ def _evaluate_condition(
         )
 
     if op == "star_brightness_in":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         raw_palace = cond.get("palace")
         palace_str = (
             str(raw_palace) if isinstance(raw_palace, str) and len(raw_palace) > 0 else None
@@ -362,7 +515,9 @@ def _evaluate_condition(
         return _UNMATCHED
 
     if op == "sihua_in_palace":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         transform = str(cond["transform"])
         p = _find_palace(ziwei, palace_name)
@@ -376,7 +531,9 @@ def _evaluate_condition(
         )
 
     if op == "palace_has_flag":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         flag_name = str(cond["flag"])
         p = _find_palace(ziwei, palace_name)
@@ -393,7 +550,9 @@ def _evaluate_condition(
         )
 
     if op == "palace_branch_in":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         p = _find_palace(ziwei, palace_name)
         if p is None:
@@ -410,7 +569,9 @@ def _evaluate_condition(
         )
 
     if op == "star_in_relative_palace":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         star_name = str(cond["star"])
         relation = str(cond["relation"])
@@ -439,7 +600,9 @@ def _evaluate_condition(
         )
 
     if op == "palace_major_count":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         p = _find_palace(ziwei, palace_name)
         if p is None:
@@ -462,7 +625,9 @@ def _evaluate_condition(
         )
 
     if op == "palace_star_count_in":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         p = _find_palace(ziwei, palace_name)
         if p is None:
@@ -484,7 +649,9 @@ def _evaluate_condition(
         uniq = _sorted_unique([str(s) for s in cond["stars"]])
         if not uniq:
             return _UNMATCHED
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         sorted_joined = "+".join(uniq)
         raw_palace = cond.get("palace")
         palace_str = (
@@ -515,7 +682,9 @@ def _evaluate_condition(
         return _UNMATCHED
 
     if op == "vo_chinh_dieu":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         expected_val = bool(cond["value"])
         p = _find_palace(ziwei, palace_name)
@@ -530,7 +699,9 @@ def _evaluate_condition(
         )
 
     if op == "tam_khong_in_tam_phuong":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         palace_name = str(cond["palace"])
         min_count = int(cond["minCount"])
         base_p = _find_palace(ziwei, palace_name)
@@ -554,7 +725,9 @@ def _evaluate_condition(
         )
 
     if op == "thai_tue_tu_linh":
-        silo_id, ziwei = _select_ziwei_chart(chart, rule_silo, cond.get("silo"))
+        silo_id, ziwei = _select_ziwei_chart(
+            chart, rule_silo, cond.get("silo"), bac_phai_cache
+        )
         scope = str(cond["scope"])
         if scope not in ("tam_hop", "tam_phuong"):
             raise ValueError(f"Unsupported thai_tue_tu_linh scope: {scope!r}")
@@ -696,7 +869,9 @@ def _evaluate_condition(
         all_parents: list[str] = []
         all_facts: list[str] = []
         for arg in args:
-            sub = _evaluate_condition(arg, chart, rule_silo, derived_map)
+            sub = _evaluate_condition(
+                arg, chart, rule_silo, derived_map, bac_phai_cache, ziwei_model_cache
+            )
             if not sub.matched:
                 return _UNMATCHED
             if sub.cost > max_cost:
@@ -714,7 +889,9 @@ def _evaluate_condition(
         args_or: Sequence[Mapping[str, Any]] = cond["args"]
         matched_subs: list[_EvalOutcome] = []
         for arg in args_or:
-            sub = _evaluate_condition(arg, chart, rule_silo, derived_map)
+            sub = _evaluate_condition(
+                arg, chart, rule_silo, derived_map, bac_phai_cache, ziwei_model_cache
+            )
             if sub.matched:
                 matched_subs.append(sub)
         if not matched_subs:
@@ -735,7 +912,9 @@ def _evaluate_condition(
 
     if op == "not":
         arg_not = cast(Mapping[str, Any], cond["arg"])
-        sub = _evaluate_condition(arg_not, chart, rule_silo, derived_map)
+        sub = _evaluate_condition(
+            arg_not, chart, rule_silo, derived_map, bac_phai_cache, ziwei_model_cache
+        )
         if sub.matched:
             return _UNMATCHED
         return _EvalOutcome(
@@ -879,6 +1058,8 @@ def evaluate_rules_dag(
     strata_evaluated = sorted({int(r["stratum"]) for r in canonical_rules})
 
     derived_map: dict[str, ProvenanceNode] = {}
+    bac_phai_cache: dict[str, Mapping[str, Any]] = {}
+    ziwei_model_cache: dict[str, ZiweiChartIR] = {}
 
     for stratum in strata_evaluated:
         stratum_rules = [r for r in canonical_rules if int(r["stratum"]) == stratum]
@@ -893,6 +1074,8 @@ def evaluate_rules_dag(
                     chart_dict,
                     r_silo,
                     derived_map,
+                    bac_phai_cache,
+                    ziwei_model_cache,
                 )
                 if not outcome.matched:
                     continue

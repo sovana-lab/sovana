@@ -101,7 +101,7 @@ def cast_ziwei_chart(
 ) -> ZiweiChartIR:
     if gender not in ("male", "female"):
         raise ValueError(f"Invalid gender: {gender!r}")
-    if silo not in ("nam-phai", "toan-thu"):
+    if silo not in ("nam-phai", "toan-thu", "bac-phai-phi-tinh"):
         raise ValueError(f"Invalid Ziwei silo: {silo!r}")
 
     axiom = load_ziwei_axiom(silo)

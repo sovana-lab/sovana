@@ -16,7 +16,14 @@ import {
   normalizeBirthTemporal,
   sha256Canonical,
 } from '../../packages/geo-time/dist/index.js';
-import { castDivinationAtInstant, castZiweiChart, compileChartIR } from '../../packages/kernel/dist/index.js';
+import {
+  analyzeZiweiMultiLayerSihua,
+  castDivinationAtInstant,
+  castZiweiChart,
+  compileChartIR,
+  detectDinhTapCuc,
+  detectStructuredPatterns,
+} from '../../packages/kernel/dist/index.js';
 import * as solverPkg from '../../packages/solver/dist/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -616,6 +623,108 @@ function run10kAlgebraicAndConfluenceGates() {
     }
   }
 
+  // V2-M1 120-case Bắc Phái Phi Tinh + Patterns + Định Tạp Cục + 3 Solver AST ops lockstep gate
+  const phiTinhRules = [
+    {
+      id: 'V2-FLY-ANY',
+      silo: 'bac-phai-phi-tinh',
+      stratum: 1,
+      domain: 'menh',
+      polarity: 'CAT',
+      when: { op: 'palace_flies_sihua_to', fromPalace: 'Mệnh', toPalace: 'Tài Bạch', transform: 'Hóa Lộc', mode: 'ANY' },
+      claimVi: 'Mệnh phi Lộc tới Tài',
+      classicalSource: 'Toàn Thư',
+    },
+    {
+      id: 'V2-TH-SONG',
+      silo: 'bac-phai-phi-tinh',
+      stratum: 1,
+      domain: 'quan',
+      polarity: 'TRUNG',
+      when: { op: 'palace_has_tu_hoa', palace: 'Quan Lộc', direction: 'SONG_TU_HOA' },
+      claimVi: 'Quan Lộc Song Tự Hóa',
+      classicalSource: 'Toàn Thư',
+    },
+    {
+      id: 'V2-LN-NOI',
+      silo: 'bac-phai-phi-tinh',
+      stratum: 1,
+      domain: 'menh',
+      polarity: 'CAT',
+      when: { op: 'lai_nhan_cung_in', palaceGroup: 'LUC_NOI_CUNG' },
+      claimVi: 'Lai Nhân Lục Nội',
+      classicalSource: 'Toàn Thư',
+    },
+  ];
+  const v2Vectors = [];
+  const v2TsShas = [];
+  const gengVars = ['default', 'duong-vu-am-dong', 'duong-vu-dong-am', 'duong-vu-phu-dong', 'duong-vu-phu-tuong', 'duong-vu-dong-tuong'];
+  const nhamVars = ['default', 'luong-tu-ta-vu', 'luong-tu-phu-vu'];
+  for (let i = 0; i < 120; i++) {
+    const year = 1965 + ((i * 7) % 45);
+    const month = 1 + ((i * 5) % 12);
+    const day = 1 + ((i * 11) % 28);
+    const hour = (i * 2) % 24;
+    const gender = i % 2 === 0 ? 'male' : 'female';
+    const location = i % 3 === 0 ? 'Hà Nội' : i % 3 === 1 ? 'Sài Gòn' : 'Đà Nẵng';
+    const targetYear = 2026;
+    const gengVariant = gengVars[i % gengVars.length];
+    const nhamVariant = nhamVars[i % nhamVars.length];
+    const inquiryDayStemIndex = i % 10;
+    const inquiryHourBranch = (i * 3) % 12;
+
+    const t = normalizeBirthTemporal({ year, month, day, hour, minute: 15, location });
+    const ch = compileChartIR({ temporal: t, gender, targetYear, includeBacPhaiPhiTinh: true });
+    const bp = ch.ziweiBacPhaiPhiTinh;
+    const ml = analyzeZiweiMultiLayerSihua(bp, t, {
+      gengVariant,
+      nhamVariant,
+      targetYear,
+      inquiryDayStemIndex,
+      inquiryHourBranch,
+    });
+    const pats = detectStructuredPatterns(bp);
+    const dt = detectDinhTapCuc(bp, t.lunarActive.lunarYear, { targetYear });
+    const dag = solverPkg.evaluateRulesDAG(ch, phiTinhRules);
+    v2TsShas.push(sha256Canonical({ ch, ml, pats, dt, dag }));
+    v2Vectors.push({
+      year, month, day, hour, minute: 15, location, gender, targetYear,
+      gengVariant, nhamVariant, inquiryDayStemIndex, inquiryHourBranch,
+    });
+  }
+  const pyV2Script = [
+    'import json, sys',
+    'from sovana.geo_time import normalize_birth_temporal, sha256_canonical',
+    'from sovana.kernel import analyze_ziwei_multi_layer_sihua, compile_chart_ir, detect_dinh_tap_cuc, detect_structured_patterns',
+    'from sovana.solver import evaluate_rules_dag',
+    'payload = json.load(sys.stdin)',
+    'rules = payload["rules"]',
+    'out = []',
+    'for v in payload["vectors"]:',
+    '    t = normalize_birth_temporal(v["year"], v["month"], v["day"], v["hour"], v["minute"], v["location"])',
+    '    ch = compile_chart_ir(t, v["gender"], target_year=v["targetYear"], include_bac_phai_phi_tinh=True)',
+    '    bp = ch.ziwei_bac_phai_phi_tinh',
+    '    ml = analyze_ziwei_multi_layer_sihua(bp, t, geng_variant=v["gengVariant"], nham_variant=v["nhamVariant"], target_year=v["targetYear"], inquiry_day_stem_index=v["inquiryDayStemIndex"], inquiry_hour_branch=v["inquiryHourBranch"])',
+    '    pats = detect_structured_patterns(bp)',
+    '    dt = detect_dinh_tap_cuc(bp, t.lunar_active.lunar_year, target_year=v["targetYear"])',
+    '    dag = evaluate_rules_dag(ch, rules)',
+    '    out.append(sha256_canonical({"ch": ch, "ml": ml, "pats": pats, "dt": dt, "dag": dag}))',
+    'print(json.dumps(out))',
+  ].join('\n');
+  const pyV2Shas = JSON.parse(
+    execFileSync('uv', ['run', 'python', '-c', pyV2Script], {
+      cwd: repoRoot,
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+      input: JSON.stringify({ vectors: v2Vectors, rules: phiTinhRules }),
+      encoding: 'utf-8',
+    }).trim(),
+  );
+  for (let i = 0; i < v2Vectors.length; i++) {
+    if (v2TsShas[i] !== pyV2Shas[i]) {
+      throw new Error(`V2-M1 Phi Tinh lockstep mismatch at ${i}: ${v2TsShas[i]} !== ${pyV2Shas[i]}`);
+    }
+  }
+
   return {
     algebraicTrials: trials,
     algebraicElapsedMs: Math.round(algElapsedMs * 100) / 100,
@@ -624,6 +733,7 @@ function run10kAlgebraicAndConfluenceGates() {
     churchRosserPermutations: 100,
     churchRosserBaselineSha256: baselineReportHash,
     extendedSolverAstLockstepVectors: astVectors.length,
+    v2M1PhiTinhLockstepVectors: v2Vectors.length,
     kernelBenchIterations: benchIters,
     kernelMsPerOp: Math.round(kernelMsPerOp * 10000) / 10000,
     bundleSizes,
