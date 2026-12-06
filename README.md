@@ -9,12 +9,10 @@
   <a href="https://www.npmjs.com/package/sovana-mcp"><img src="https://img.shields.io/npm/v/sovana-mcp?color=10B981&label=npm%20sovana-mcp" alt="npm sovana-mcp" /></a>
   <img src="https://img.shields.io/badge/TypeScript-ESM%20%2B%20Browser-3178C6.svg" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" alt="Python 3.11+" />
-  <a href="https://ko-fi.com/vanmenhtuvi"><img src="https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
 </p>
 
 <p align="center">
   <strong>Live Free Community App:</strong> <a href="https://vanmenh-tuvi.vercel.app">vanmenh-tuvi.vercel.app</a> ·
-  <strong>Sponsor / Donate:</strong> <a href="https://ko-fi.com/vanmenhtuvi">ko-fi.com/vanmenhtuvi</a> ·
   <strong>MCP:</strong> <code>npx -y sovana-mcp@0.2.1</code> ·
   <strong>Community:</strong> <a href="https://github.com/sovana-lab/tuvi-master/discussions">Discussions</a> ·
   <strong>License:</strong> Clean-Room MIT
@@ -300,7 +298,7 @@ pnpm verify:lockstep
 - **Code of Conduct:** [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
 - **Security Policy:** [SECURITY.md](./SECURITY.md)
 - **Ecosystem Discussions:** [`sovana-lab/tuvi-master` Discussions](https://github.com/sovana-lab/tuvi-master/discussions) (and [`sovana-lab/sovana` Discussions](https://github.com/sovana-lab/sovana/discussions))
-- **Support Free Open-Source Hosting:** [Ko-fi (`ko-fi.com/vanmenhtuvi`)](https://ko-fi.com/vanmenhtuvi)
+- **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))
 
 ---
 
