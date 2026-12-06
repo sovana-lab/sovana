@@ -53,6 +53,8 @@ SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **S
 
 ### Standalone MCP Config (`npx -y sovana-mcp`)
 
+Supported across **Claude** (Desktop & Code), **Cursor**, **VS Code** (`.vscode/mcp.json`), **Windsurf**, **Antigravity**, **Gemini CLI**, **Continue**, **OpenCode**, and **Codex** — see complete copy-paste configs in [`CLIENT_SETUP_GUIDES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/mcp-directories/CLIENT_SETUP_GUIDES.md).
+
 <details open>
 <summary><strong>Claude Desktop / Cursor / Windsurf / Antigravity (JSON)</strong></summary>
 
@@ -69,11 +71,46 @@ SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **S
 </details>
 
 <details>
-<summary><strong>Claude Code CLI &amp; OpenAI Codex CLI</strong></summary>
+<summary><strong>VS Code (<code>.vscode/mcp.json</code>) &amp; Continue (<code>~/.continue/mcpServers/sovana.yaml</code>)</strong></summary>
+
+VS Code (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "sovana": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "sovana-mcp"]
+    }
+  }
+}
+```
+
+Continue (`~/.continue/mcpServers/sovana.yaml`):
+
+```yaml
+name: sovana
+version: 0.2.1
+schema: v1
+mcpServers:
+  - name: sovana
+    command: npx
+    args:
+      - -y
+      - sovana-mcp
+```
+</details>
+
+<details>
+<summary><strong>Claude Code CLI, Gemini CLI &amp; OpenAI Codex CLI</strong></summary>
 
 ```bash
 # Claude Code
 claude mcp add sovana -- npx -y sovana-mcp
+
+# Gemini CLI (native extension + MCP)
+gemini extensions install https://github.com/sovana-lab/sovana
 ```
 
 ```toml
@@ -106,7 +143,7 @@ Point your MCP client `command` to `node` and `args` to `["/absolute/path/to/sov
 | **2 Specialist Subagents (`agents/`)** | `sovana-diviner` (multi-system chart reading) · `sovana-rectifier` (ambiguous shichen & pre-1975 timezone rectification) |
 | **6 Deterministic MCP Tools (`sovana-mcp`)** | `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `compare_charts_hopban` |
 
-See [`packages/mcp/README.md`](./packages/mcp/README.md) for full tool schemas and protocol details.
+See [`packages/mcp/README.md`](./packages/mcp/README.md) for local package schemas, plus [`WORKED_MCP_EXAMPLES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/WORKED_MCP_EXAMPLES.md) and the [`tuvi-master` DevRel Hub](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/README.md) (Cookbook & Python Guide, Tool Reference & Launch Kits).
 
 ---
 
@@ -158,7 +195,7 @@ console.log(chart.ziweiNamPhai.cucNameVi, chart.empiricalForks.consensusMode, pa
 
 ## Quickstart 3: Python (`sovana`)
 
-> **Installation status:** Python `sovana` (`0.2.1` in repo) is pending PyPI publication (`pip`/`uvx` registry install is not yet live). Today, install directly from this repository (`uv sync --all-packages` or `pip install -e ./python/sovana`), or use the zero-install Node/MCP server via `npx -y sovana-mcp@0.2.1`.
+> **Installation status:** Python `sovana` (`0.2.1` in repo) is pending PyPI publication (`HTTP 404` today — `pip`/`uvx` registry install is not yet live until `V2-M6`). Today, install directly from this repository (`uv sync --all-packages` or `pip install -e ./python/sovana`), or use the zero-install Node/MCP server via `npx -y sovana-mcp@0.2.1` (`0.2.0` live on npm today while `0.2.1` publish completes). See the [`tuvi-master` DevRel Hub](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/README.md) for the Cookbook & Python Guide.
 
 ```python
 from sovana.geo_time import normalize_birth_temporal, resolve_location, sha256_canonical
@@ -204,7 +241,7 @@ SOVANA builds respectfully on ideas from open-source pioneers (`iztro`, `lunar-t
 
 ## Verified Benchmarks & Lockstep Proofs
 
-Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, e.g., CI run `47635574609` on `v0.2.0` and V2-M1 `v0.2.1` passing `46/46` TypeScript tests + `36 passed / 2 skipped` Python tests, where the 2 skipped tests require local-only reference datasets outside CI):
+Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, e.g., CI run `47635574609` on `v0.2.0` and V2-M1 `v0.2.1` passing `46/46` TypeScript tests + `36 passed / 2 skipped` Python tests, where the 2 skipped tests require local-only reference datasets outside CI). Full reconciled evidence and aggregate SHA-256 digests live in [`VERIFIED_BENCHMARKS_AND_PROOFS.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/VERIFIED_BENCHMARKS_AND_PROOFS.md):
 
 | Verification Suite | Scope | Mismatches | Measured Speed / Evidence |
 |---|---|---:|---|
@@ -253,8 +290,12 @@ pnpm verify:lockstep
 
 ---
 
-## Community, Contributing & Security
+## Community, Documentation & Security
 
+- **DevRel Hub (Cookbook & Python Guide, Tool Reference & Launch Kits):** [`tuvi-master/marketing/devrel/README.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/README.md)
+- **Live Worked MCP Examples:** [`WORKED_MCP_EXAMPLES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/WORKED_MCP_EXAMPLES.md)
+- **Verified Benchmarks & Proofs:** [`VERIFIED_BENCHMARKS_AND_PROOFS.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/VERIFIED_BENCHMARKS_AND_PROOFS.md)
+- **Client Setup Guides (Claude, Cursor, VS Code, Windsurf, Antigravity, Gemini CLI, Continue, OpenCode, Codex):** [`CLIENT_SETUP_GUIDES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/mcp-directories/CLIENT_SETUP_GUIDES.md)
 - **Contributing Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 - **Code of Conduct:** [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
 - **Security Policy:** [SECURITY.md](./SECURITY.md)
