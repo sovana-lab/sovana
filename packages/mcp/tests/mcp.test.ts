@@ -234,6 +234,60 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: '2abc' } },
       { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: '' } },
       { name: 'compile_ziwei_chart', arguments: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female', inquiryDayStemIndex: true } },
+      // Explicit null on optional integer/array/enum/string/boolean fields must return isError: true
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, minute: null, gender: 'male' } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', targetYear: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', inquiryDayStemIndex: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', inquiryDayStemIndex: 2, inquiryHourBranch: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', silo: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', gengVariant: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', nhamVariant: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', calendarMode: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', location: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', includePatterns: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', includeMultiLayerSihua: null } },
+      { name: 'compile_bazi_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, minute: null, gender: 'male' } },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, minute: null, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+        },
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          targetYear: null,
+        },
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          silo: null,
+        },
+      },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, hour: null, minute: null, second: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, hour: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, second: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: null, year: 1990, month: 6, day: 15 } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, leapMonthPolicy: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, lateZiPolicy: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: null } },
+      { name: 'cast_iching_hexagram', arguments: { nowMs: null } },
+      { name: 'cast_iching_hexagram', arguments: { nowMs: 1700000000000, lines: null } },
+      // WGS-84 finite bounds validation in resolve_vietnam_location
+      { name: 'resolve_vietnam_location', arguments: { lat: Number.POSITIVE_INFINITY, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: Number.NaN, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: 999, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: -91, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: 21, lon: 181 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: null, lon: 105.8 } },
+      { name: 'resolve_vietnam_location', arguments: { lat: 21.0285 } },
+      { name: 'resolve_vietnam_location', arguments: { query: 'Hà Nội', lat: null } },
     ];
     badCases.forEach((tc, idx) => {
       const r = handleJsonRpcRequest({
@@ -243,8 +297,17 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
         params: tc,
       });
       const p = r?.result as { isError: boolean; content: Array<{ text: string }> };
-      expect(p.isError).toBe(true);
+      expect(p.isError, `Expected isError=true for case #${idx} (${tc.name}): ${JSON.stringify(tc.arguments)}`).toBe(true);
     });
+
+    // Valid WGS-84 coordinate lookups still succeed cleanly
+    const validCoord = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 300,
+      method: 'tools/call',
+      params: { name: 'resolve_vietnam_location', arguments: { lat: 21.0285, lon: 105.8542 } },
+    });
+    expect((validCoord?.result as { isError: boolean }).isError).toBe(false);
   });
 
   it('speaks valid newline-delimited JSON-RPC 2.0 over real stdio subprocess', async () => {

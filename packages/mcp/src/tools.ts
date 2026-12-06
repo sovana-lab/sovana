@@ -213,7 +213,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
 ] as const;
 
 function asInt(val: unknown, name: string, min: number, max: number, fallback?: number): number {
-  if (val === undefined || val === null) {
+  if (val === undefined) {
     if (fallback !== undefined) return fallback;
     throw new Error(`Missing required integer field '${name}'`);
   }
@@ -231,7 +231,9 @@ function asInt(val: unknown, name: string, min: number, max: number, fallback?: 
     n = Number(trimmed);
     if (n === 0) n = 0;
   } else {
-    throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${typeof val}`);
+    throw new Error(
+      `Field '${name}' must be an integer in [${min}, ${max}], got ${val === null ? 'null' : typeof val}`,
+    );
   }
   if (!Number.isSafeInteger(n) || n < min || n > max) {
     throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${String(val)}`);
@@ -245,13 +247,13 @@ function asGender(val: unknown): Gender {
 }
 
 function asCalendarMode(val: unknown): CalendarMode {
-  if (val === undefined || val === null) return 'VN_HISTORICAL';
+  if (val === undefined) return 'VN_HISTORICAL';
   if (val === 'VN_HISTORICAL' || val === 'VN_UTC7' || val === 'CN_UTC8') return val;
   throw new Error(`Invalid calendarMode: ${String(val)}`);
 }
 
 function asLeapPolicy(val: unknown): LeapMonthPolicy {
-  if (val === undefined || val === null) return 'keep';
+  if (val === undefined) return 'keep';
   if (val === 'keep' || val === 'split-15' || val === 'next-month' || val === 'prev-month') {
     return val;
   }
@@ -259,13 +261,13 @@ function asLeapPolicy(val: unknown): LeapMonthPolicy {
 }
 
 function asLateZiPolicy(val: unknown): LateZiPolicy {
-  if (val === undefined || val === null) return 'next-day';
+  if (val === undefined) return 'next-day';
   if (val === 'next-day' || val === 'current-day') return val;
   throw new Error(`Invalid lateZiPolicy: ${String(val)}`);
 }
 
 function asSilo(val: unknown): ZiweiSilo {
-  if (val === undefined || val === null || val === 'nam-phai') return 'nam-phai';
+  if (val === undefined || val === 'nam-phai') return 'nam-phai';
   if (val === 'toan-thu' || val === 'bac-phai-phi-tinh') return val;
   throw new Error(`Invalid silo: ${String(val)}`);
 }
@@ -280,15 +282,27 @@ const VALID_GENG_VARIANTS = new Set<string>([
 ]);
 
 function asGengVariant(val: unknown): GengSihuaVariant {
-  if (val === undefined || val === null) return 'default';
+  if (val === undefined) return 'default';
   if (typeof val === 'string' && VALID_GENG_VARIANTS.has(val)) return val as GengSihuaVariant;
   throw new Error(`Invalid gengVariant: ${String(val)}`);
 }
 
 function asNhamVariant(val: unknown): NhamSihuaVariant {
-  if (val === undefined || val === null) return 'default';
+  if (val === undefined) return 'default';
   if (val === 'default' || val === 'luong-tu-ta-vu' || val === 'luong-tu-phu-vu') return val;
   throw new Error(`Invalid nhamVariant: ${String(val)}`);
+}
+
+function asBool(val: unknown, name: string, fallback: boolean): boolean {
+  if (val === undefined) return fallback;
+  if (typeof val === 'boolean') return val;
+  throw new Error(`Field '${name}' must be a boolean, got ${val === null ? 'null' : typeof val}`);
+}
+
+function asOptionalString(val: unknown, name: string, fallback: string): string {
+  if (val === undefined) return fallback;
+  if (typeof val === 'string' && val.trim()) return val.trim();
+  throw new Error(`Field '${name}' must be a non-empty string`);
 }
 
 function compilePerson(
@@ -307,7 +321,7 @@ function compilePerson(
   const hour = asInt(obj.hour, 'hour', 0, 23);
   const minute = asInt(obj.minute, 'minute', 0, 59, 0);
   const gender = asGender(obj.gender);
-  const location = typeof obj.location === 'string' && obj.location.trim() ? obj.location.trim() : 'Hà Nội';
+  const location = asOptionalString(obj.location, 'location', 'Hà Nội');
   const calendarMode = asCalendarMode(obj.calendarMode);
 
   const temporal = normalizeBirthTemporal({
@@ -332,13 +346,30 @@ function compilePerson(
 export function callSovanaTool(name: string, args: Record<string, unknown>): Record<string, unknown> {
   switch (name) {
     case 'resolve_vietnam_location': {
+      if (args.query !== undefined && typeof args.query !== 'string') {
+        throw new Error('Field "query" must be a string');
+      }
       let query: LocationQuery;
-      if (typeof args.lat === 'number' && typeof args.lon === 'number') {
+      if (args.lat !== undefined || args.lon !== undefined) {
+        if (
+          typeof args.lat !== 'number' ||
+          !Number.isFinite(args.lat) ||
+          typeof args.lon !== 'number' ||
+          !Number.isFinite(args.lon) ||
+          args.lat < -90 ||
+          args.lat > 90 ||
+          args.lon < -180 ||
+          args.lon > 180
+        ) {
+          throw new Error(
+            'Fields "lat" and "lon" must both be finite WGS-84 numbers (lat in [-90, 90], lon in [-180, 180])',
+          );
+        }
         query = { lat: args.lat, lon: args.lon };
       } else if (typeof args.query === 'string' && args.query.trim()) {
         query = args.query.trim();
       } else {
-        throw new Error('Provide either non-empty string "query" or numeric "lat" & "lon"');
+        throw new Error('Provide either non-empty string "query" or finite numeric "lat" & "lon"');
       }
       const resolved = resolveLocation(query);
       const mapped34 = resolved.province63Code ? map63To34(resolved.province63Code) : null;
@@ -352,7 +383,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
 
     case 'convert_vietnam_calendar': {
       let mode: 'solar_to_lunar' | 'lunar_to_solar' = 'solar_to_lunar';
-      if (args.mode !== undefined && args.mode !== null) {
+      if (args.mode !== undefined) {
         if (args.mode === 'solar_to_lunar' || args.mode === 'lunar_to_solar') {
           mode = args.mode;
         } else {
@@ -360,8 +391,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         }
       }
       const calendarMode = asCalendarMode(args.calendarMode);
-      const location =
-        typeof args.location === 'string' && args.location.trim() ? args.location.trim() : 'Hà Nội';
+      const location = asOptionalString(args.location, 'location', 'Hà Nội');
 
       if (mode === 'lunar_to_solar') {
         const lunarYear = asInt(args.year, 'year', 1900, 2100);
@@ -371,7 +401,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           lunarYear,
           lunarMonth,
           lunarDay,
-          isLeapMonth: Boolean(args.isLeapMonth),
+          isLeapMonth: asBool(args.isLeapMonth, 'isLeapMonth', false),
           calendarMode,
           location,
         });
@@ -416,10 +446,10 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
 
     case 'compile_ziwei_chart': {
       const targetYear =
-        args.targetYear !== undefined && args.targetYear !== null
+        args.targetYear !== undefined
           ? asInt(args.targetYear, 'targetYear', 1900, 2100)
           : undefined;
-      const siloArg = args.silo ?? 'nam-phai';
+      const siloArg = args.silo !== undefined ? args.silo : 'nam-phai';
       if (
         siloArg !== 'nam-phai' &&
         siloArg !== 'toan-thu' &&
@@ -434,20 +464,19 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const gengVariant = asGengVariant(args.gengVariant);
       const nhamVariant = asNhamVariant(args.nhamVariant);
       const inquiryDayStemIndex =
-        args.inquiryDayStemIndex !== undefined && args.inquiryDayStemIndex !== null
+        args.inquiryDayStemIndex !== undefined
           ? asInt(args.inquiryDayStemIndex, 'inquiryDayStemIndex', 0, 9)
           : undefined;
       const inquiryHourBranch =
-        args.inquiryHourBranch !== undefined && args.inquiryHourBranch !== null
+        args.inquiryHourBranch !== undefined
           ? asInt(args.inquiryHourBranch, 'inquiryHourBranch', 0, 11)
           : undefined;
       if (inquiryHourBranch !== undefined && inquiryDayStemIndex === undefined) {
         throw new Error('Field "inquiryHourBranch" requires "inquiryDayStemIndex"');
       }
 
-      const includePatterns = args.includePatterns !== false;
-      const includeMultiLayerSihua =
-        args.includeMultiLayerSihua === true || (args.includeMultiLayerSihua !== false && needBacPhai);
+      const includePatterns = asBool(args.includePatterns, 'includePatterns', true);
+      const includeMultiLayerSihua = asBool(args.includeMultiLayerSihua, 'includeMultiLayerSihua', needBacPhai);
       const primary =
         siloArg === 'toan-thu'
           ? chart.ziweiToanThu
@@ -541,10 +570,9 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
     }
 
     case 'cast_iching_hexagram': {
-      const location =
-        typeof args.location === 'string' && args.location.trim() ? args.location.trim() : 'Hà Nội';
+      const location = asOptionalString(args.location, 'location', 'Hà Nội');
       const nowMs =
-        args.nowMs !== undefined && args.nowMs !== null
+        args.nowMs !== undefined
           ? asInt(args.nowMs, 'nowMs', -2208988800000, 4133980800000)
           : undefined;
       let lines: [
@@ -555,7 +583,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         LiuyaoLineValue,
         LiuyaoLineValue,
       ] | undefined;
-      if (args.lines !== undefined && args.lines !== null) {
+      if (args.lines !== undefined) {
         if (!Array.isArray(args.lines) || args.lines.length !== 6) {
           throw new Error('Field "lines" must be an array of exactly 6 integers from {6, 7, 8, 9}');
         }
@@ -593,15 +621,15 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const pAObj = args.personA as Record<string, unknown>;
       const pBObj = args.personB as Record<string, unknown>;
       const targetYear =
-        args.targetYear !== undefined && args.targetYear !== null
+        args.targetYear !== undefined
           ? asInt(args.targetYear, 'targetYear', 1900, 2100)
           : undefined;
       const silo = asSilo(args.silo);
       const needBacPhai = silo === 'bac-phai-phi-tinh';
       const { chart: chartA } = compilePerson(pAObj, targetYear, needBacPhai);
       const { chart: chartB } = compilePerson(pBObj, targetYear, needBacPhai);
-      const labelA = typeof pAObj.label === 'string' && pAObj.label.trim() ? pAObj.label.trim() : 'Person A';
-      const labelB = typeof pBObj.label === 'string' && pBObj.label.trim() ? pBObj.label.trim() : 'Person B';
+      const labelA = asOptionalString(pAObj.label, 'personA.label', 'Person A');
+      const labelB = asOptionalString(pBObj.label, 'personB.label', 'Person B');
       const report = evaluateHopBan(chartA, chartB, {
         silo,
         labelA,

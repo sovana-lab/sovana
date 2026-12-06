@@ -240,5 +240,23 @@ describe('Multi-Layer Si Hua, Phi Tinh / Tự Hóa, Đồng Hạn & 3-Tier Patte
     expect(normalizePalaceKey('ĐIỀN TRẠCH')).toBe('Điền Trạch');
     expect(normalizePalaceKey('dien trach')).toBe('Điền Trạch');
     expect(normalizePalaceKey('  CustomPalace  ')).toBe('CustomPalace');
+
+    // Object.prototype keys must never leak non-string prototype values
+    for (const [input, expected] of [
+      ['__proto__', '__proto__'],
+      ['__PROTO__', '__PROTO__'],
+      ['  __proto__  ', '__proto__'],
+      ['constructor', 'constructor'],
+      ['toString', 'toString'],
+      ['valueOf', 'valueOf'],
+      ['hasOwnProperty', 'hasOwnProperty'],
+      ['isPrototypeOf', 'isPrototypeOf'],
+      ['toLocaleString', 'toLocaleString'],
+      ['propertyIsEnumerable', 'propertyIsEnumerable'],
+    ] as const) {
+      const out = normalizePalaceKey(input);
+      expect(typeof out).toBe('string');
+      expect(out).toBe(expected);
+    }
   });
 });

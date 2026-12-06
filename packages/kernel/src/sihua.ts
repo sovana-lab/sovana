@@ -74,12 +74,15 @@ const PALACE_NAMES = [
   'Mệnh', 'Phụ Mẫu', 'Phúc Đức', 'Điền Trạch', 'Quan Lộc', 'Nô Bộc',
   'Thiên Di', 'Tật Ách', 'Tài Bạch', 'Tử Tức', 'Phu Thê', 'Huynh Đệ', 'Thân',
 ];
-const PALACE_CANON: Record<string, string> = { 'giao huu': 'Nô Bộc' };
-for (const p of PALACE_NAMES) PALACE_CANON[p] = PALACE_CANON[stripAccents(p).toLowerCase()] = p;
+const PALACE_CANON = new Map<string, string>([['giao huu', 'Nô Bộc']]);
+for (const p of PALACE_NAMES) {
+  PALACE_CANON.set(p, p);
+  PALACE_CANON.set(stripAccents(p).toLowerCase(), p);
+}
 
 export const normalizePalaceKey = (name: string): string => {
   const t = name.trim();
-  return PALACE_CANON[t] ?? PALACE_CANON[stripAccents(t).toLowerCase().replace(/\s+/g, ' ')] ?? t;
+  return PALACE_CANON.get(t) ?? PALACE_CANON.get(stripAccents(t).toLowerCase().replace(/\s+/g, ' ')) ?? t;
 };
 
 export function findZiweiPalace(ziwei: ZiweiChartIR, palaceQuery: string): ZiweiPalaceIR | undefined {
