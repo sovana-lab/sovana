@@ -22,6 +22,7 @@ from sovana.kernel import (
     GengSihuaVariant,
     NhamSihuaVariant,
     ZiweiSilo,
+    analyze_liuyao_focus_target,
     analyze_ziwei_multi_layer_sihua,
     build_phi_cung_matrix,
     cast_bazi_chart,
@@ -364,6 +365,11 @@ def test_liuyao_all_64_hexagrams_phuc_than_and_mai_hoa() -> None:
 
         if ly.phuc_than:
             phuc_than_non_empty_count += 1
+            for pt in ly.phuc_than:
+                assert isinstance(pt.phi_blocks_phuc, bool)
+                if pt.phi_blocks_phuc:
+                    assert pt.phi_khac_phuc is True
+                    assert pt.status == "VO_DUNG"
 
         # Fundamental Tăng San Bốc Dịch invariant:
         # Visible relatives U Phục Thần missing relatives === all 5 Lục Thân!
@@ -374,6 +380,14 @@ def test_liuyao_all_64_hexagrams_phuc_than_and_mai_hoa() -> None:
 
     assert king_wen_numbers == set(range(1, 65))
     assert phuc_than_non_empty_count > 0
+
+    t_sg = normalize_birth_temporal(1996, 5, 12, 9, 30, "Sài Gòn")
+    blocks_ly = cast_liuyao_chart(t_sg, [8, 8, 8, 7, 8, 8])  # bits = 8
+    assert any(pt.phi_blocks_phuc is True and pt.status == "VO_DUNG" for pt in blocks_ly.phuc_than)
+    non_blocks_ly = cast_liuyao_chart(t_sg, [7, 8, 8, 8, 8, 8])  # bits = 1
+    assert any(
+        pt.phi_blocks_phuc is False and pt.status == "HUU_DUNG" for pt in non_blocks_ly.phuc_than
+    )
 
     # Moving lines transformation: 6 (Lão Âm -> Dương 1) & 9 (Lão Dương -> Âm 0)
     # Primary all-Yang Càn (bits 63 = [9,9,9,9,9,9]) transforms to all-Yin Khôn (bits 0)
@@ -413,6 +427,37 @@ def test_kernel_input_validation_errors() -> None:
         cast_liuyao_chart(temporal, [7, 7, 7, 7, 7, 5])
     with pytest.raises(ValueError):
         cast_liuyao_chart(temporal, [True, 7, 7, 7, 7, 7])
+    sample_ly = cast_liuyao_chart(temporal, [7, 8, 7, 8, 7, 8])
+    assert (
+        analyze_liuyao_focus_target(
+            sample_ly.primary_hexagram,
+            sample_ly.month_branch_index,
+            sample_ly.nhat_than_branch,
+            sample_ly.lines,
+            sample_ly.phuc_than,
+            None,
+        ).effective_target_vi
+        == "Thế"
+    )
+    for bad_key in (
+        "__proto__",
+        "constructor",
+        "toString",
+        "valueOf",
+        "hasOwnProperty",
+        "INVALID",
+        123,
+        False,
+    ):
+        with pytest.raises(ValueError):
+            analyze_liuyao_focus_target(
+                sample_ly.primary_hexagram,
+                sample_ly.month_branch_index,
+                sample_ly.nhat_than_branch,
+                sample_ly.lines,
+                sample_ly.phuc_than,
+                bad_key,  # type: ignore[arg-type]
+            )
 
 
 def test_nam_phai_105_stars_vcd_tu_linh_luu_nien_and_real_time_divination() -> None:

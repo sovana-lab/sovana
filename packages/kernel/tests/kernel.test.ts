@@ -2,13 +2,18 @@ import { canonicalJson, normalizeBirthTemporal, sha256Canonical } from 'sovana-g
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  analyzeLiuyaoFocusTarget,
   castBaziChart,
   castDivinationAtInstant,
   castLiuyaoChart,
   castZiweiChart,
   compileChartIR,
   deriveMaiHoaLines,
+  getSihuaTupleByStem,
+  initKernelBrowser,
+  loadLiuyaoAxiom,
   type Gender,
+  type LiuyaoFocusRelative,
   type LiuyaoLineValue,
   type ZiweiChartIR,
 } from '../src/index.js';
@@ -207,6 +212,8 @@ describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
       location: 'Sài Gòn',
     });
 
+    let phiBlocksTrueCount = 0;
+    let phiBlocksFalseCount = 0;
     for (let bits = 0; bits < 64; bits++) {
       const staticLines: LiuyaoLineValue[] = [];
       for (let i = 0; i < 6; i++) {
@@ -218,12 +225,42 @@ describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
       expect(chart.hasMovingLines).toBe(false);
       expect(Math.abs(chart.primaryHexagram.theLine - chart.primaryHexagram.ungLine)).toBe(3);
 
+      for (const pt of chart.phucThan) {
+        expect(typeof pt.phiBlocksPhuc).toBe('boolean');
+        if (pt.phiBlocksPhuc) {
+          phiBlocksTrueCount++;
+          expect(pt.phiKhacPhuc).toBe(true);
+          expect(pt.status).toBe('VO_DUNG');
+        } else {
+          phiBlocksFalseCount++;
+        }
+      }
+
       const allFive = new Set([
         ...chart.lines.map((l) => l.relativeVi),
         ...chart.phucThan.map((pt) => pt.missingRelativeVi),
       ]);
       expect(allFive.size).toBe(5);
     }
+    expect(phiBlocksTrueCount).toBeGreaterThan(0);
+    expect(phiBlocksFalseCount).toBeGreaterThan(0);
+
+    // Concrete phiBlocksPhuc true vs false verification and focus target validation
+    const blocksChart = castLiuyaoChart(temporal, [8, 8, 8, 7, 8, 8]); // bits = 8
+    expect(blocksChart.phucThan.some((pt) => pt.phiBlocksPhuc === true && pt.status === 'VO_DUNG')).toBe(true);
+    const nonBlocksChart = castLiuyaoChart(temporal, [7, 8, 8, 8, 8, 8]); // bits = 1
+    expect(nonBlocksChart.phucThan.some((pt) => pt.phiBlocksPhuc === false && pt.status === 'HUU_DUNG')).toBe(true);
+
+    expect(analyzeLiuyaoFocusTarget(blocksChart, null).effectiveTargetVi).toBe('Thế');
+    expect(analyzeLiuyaoFocusTarget(blocksChart, undefined).effectiveTargetVi).toBe('Thế');
+    for (const badKey of ['__proto__', 'constructor', 'toString', 'valueOf', 'hasOwnProperty', 'INVALID', 123, false]) {
+      expect(() => analyzeLiuyaoFocusTarget(blocksChart, badKey as unknown as LiuyaoFocusRelative)).toThrow(RangeError);
+    }
+
+    // Already-normalized LiuyaoAxiomSpec guard & prototype-safe sihua variant lookups
+    expect(() => initKernelBrowser({ liuyao: loadLiuyaoAxiom() })).not.toThrow();
+    expect(() => getSihuaTupleByStem(6, 'bac-phai-phi-tinh', 'toString' as never)).toThrow(RangeError);
+    expect(() => getSihuaTupleByStem(8, 'bac-phai-phi-tinh', 'default', '__proto__' as never)).toThrow(RangeError);
 
     // Moving lines test: all 6 moving Yang (9 -> 0 Khôn)
     const moving = castLiuyaoChart(temporal, [9, 9, 9, 9, 9, 9]);

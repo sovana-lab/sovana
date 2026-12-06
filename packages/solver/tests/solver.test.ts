@@ -300,6 +300,12 @@ describe('sovana-solver — Stratified Forward-Chaining DAG & Confluence', () =>
             phiThanBranchVi: 'Dần',
             phiThanElementVi: 'Mộc', // Mộc sinh Hỏa -> phiSinhPhuc
             phiThanRelativeVi: 'Huynh Đệ',
+            phiSinhPhuc: true,
+            phiKhacPhuc: false,
+            phucKhacPhi: false,
+            phiBlocksPhuc: false,
+            status: 'HUU_DUNG',
+            reasonsVi: [],
           },
           {
             lineNumber: 2,
@@ -311,6 +317,12 @@ describe('sovana-solver — Stratified Forward-Chaining DAG & Confluence', () =>
             phiThanBranchVi: 'Thân',
             phiThanElementVi: 'Kim', // Kim khắc Mộc -> phiKhacPhuc
             phiThanRelativeVi: 'Phụ Mẫu',
+            phiSinhPhuc: false,
+            phiKhacPhuc: true,
+            phucKhacPhi: false,
+            phiBlocksPhuc: false,
+            status: 'VO_DUNG',
+            reasonsVi: [],
           },
         ],
       },
@@ -1667,5 +1679,276 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
       }).trim(),
     ) as string[];
     expect(pyShas).toEqual(tsShas);
+  });
+
+  it('maintains TS <-> Python parity on AST edge coercions, subtype matching, and prototype-safe relation rejections', () => {
+    const temporal = normalizeBirthTemporal({
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 30,
+      location: 'Hà Nội',
+    });
+    const chart = compileChartIR({
+      temporal,
+      gender: 'male',
+      targetYear: 2026,
+      liuyaoLines: [7, 8, 7, 8, 7, 8],
+      liuyaoFocusRelative: 'Thê Tài',
+    });
+
+    // 1. Prototype-safe relation validation on star_in_relative_palace
+    for (const badRel of ['__proto__', 'constructor', 'toString', 'valueOf', 'hasOwnProperty', 'BOGUS']) {
+      expect(() =>
+        evaluateRulesDAG(chart, [
+          {
+            id: 'BAD-REL',
+            silo: 'nam-phai',
+            stratum: 1,
+            domain: 'menh',
+            polarity: 'CAT',
+            when: { op: 'star_in_relative_palace', palace: 'Mệnh', relation: badRel as never, star: 'Tử Vi' },
+            claimVi: 'Bad relation',
+            classicalSource: 'Test',
+          },
+        ]),
+      ).toThrow(/Unsupported star_in_relative_palace relation/);
+    }
+
+    // 2. Comprehensive edge-case rules across V2-M2 AST ops & prototype keys on TAG_BY_DIAG
+    const edgeRules: RuleIR[] = [
+      {
+        id: 'E-BI-SUB-MATCH',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'HUNG',
+        when: { op: 'bazi_has_interaction', kind: 'TAM_HINH', subtype: 'TU_HINH' },
+        claimVi: 'Tự hình bản mệnh',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-BI-SUB-BOGUS',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'HUNG',
+        when: { op: 'bazi_has_interaction', kind: 'TAM_HINH', subtype: 'BOGUS_SUBTYPE' },
+        claimVi: 'Không khớp subtype giả',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-BI-EMPTY-OPTS',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_has_interaction', kind: 'LUC_HOP', hoaStatus: '' as never, resultElementVi: '', subtype: '' },
+        claimVi: 'Chuỗi rỗng là wildcard',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-BI-ZERO-OPTS',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_has_interaction', kind: 'LUC_HOP', hoaStatus: 0 as never },
+        claimVi: 'Số 0 không phải wildcard',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-BI-FALSE-OPTS',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_has_interaction', kind: 'LUC_HOP', resultElementVi: false as never },
+        claimVi: 'Boolean false không phải wildcard',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LN-SUB-MATCH',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'HUNG',
+        when: { op: 'bazi_luu_nien_interaction', kind: 'TAM_HINH', subtype: 'TU_HINH' },
+        claimVi: 'Lưu niên Tự Hình',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LN-SUB-BOGUS',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'HUNG',
+        when: { op: 'bazi_luu_nien_interaction', kind: 'TAM_HINH', subtype: 'BOGUS_SUBTYPE' },
+        claimVi: 'Lưu niên subtype giả không khớp',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LN-ZERO-OPT',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_luu_nien_interaction', kind: 'LUC_HOP', hoaStatus: 0 as never },
+        claimVi: 'Lưu niên hoaStatus=0 không khớp',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LN-EMPTY-OPT',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_luu_nien_interaction', kind: 'LUC_HOP', hoaStatus: '' as never, resultElementVi: '', subtype: '' },
+        claimVi: 'Lưu niên chuỗi rỗng là wildcard',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-DT-TRUE-ROLE',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_dung_than_is', elementVi: 'Thổ', role: true as never },
+        claimVi: 'role=true bị từ chối',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-DT-EMPTY-ROLE',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_dung_than_is', elementVi: 'Thổ', role: '' as never },
+        claimVi: 'role rỗng mặc định dungThan',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-DT-NULL-ROLE',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'CAT',
+        when: { op: 'bazi_dung_than_is', elementVi: 'Thổ', role: null as never },
+        claimVi: 'role null mặc định dungThan',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-SP-EMPTY-PAT',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'bazi_special_pattern_is', pattern: '' as never, value: 'NONE' },
+        claimVi: 'pattern rỗng chặn fallback',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-SP-ZERO-PAT',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'bazi_special_pattern_is', pattern: 0 as never, value: 'NONE' },
+        claimVi: 'pattern 0 chặn fallback',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-SP-VALUE-ONLY',
+        silo: 'bazi',
+        stratum: 1,
+        domain: 'menh',
+        polarity: 'TRUNG',
+        when: { op: 'bazi_special_pattern_is', value: 'NONE' },
+        claimVi: 'value fallback khi pattern vắng mặt',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LY-LUONG-ONE',
+        silo: 'liuyao',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'CAT',
+        when: { op: 'liuyao_dung_than_status', isLuongHien: 1 as never },
+        claimVi: 'isLuongHien=1 không khớp',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LY-LUONG-STR-FALSE',
+        silo: 'liuyao',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'CAT',
+        when: { op: 'liuyao_dung_than_status', isLuongHien: 'false' as never },
+        claimVi: 'isLuongHien="false" không khớp',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LY-LUONG-ZERO',
+        silo: 'liuyao',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'CAT',
+        when: { op: 'liuyao_dung_than_status', isLuongHien: 0 as never },
+        claimVi: 'isLuongHien=0 không khớp',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LY-EMPTY-OPTS',
+        silo: 'liuyao',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'CAT',
+        when: { op: 'liuyao_dung_than_status', source: '' as never, phucStatus: '' as never },
+        claimVi: 'Chuỗi rỗng Dụng Thần Lục Hào là wildcard',
+        classicalSource: 'Test',
+      },
+      {
+        id: 'E-LY-DIAG-PROTO',
+        silo: 'liuyao',
+        stratum: 1,
+        domain: 'tai',
+        polarity: 'TRUNG',
+        when: { op: 'liuyao_line_diagnostic', target: 'ANY', diagnostic: 'toString' as never },
+        claimVi: 'Khóa prototype an toàn',
+        classicalSource: 'Test',
+      },
+    ];
+
+    const tsRep = evaluateRulesDAG(chart, edgeRules);
+    const byId = new Map(tsRep.nodes.map((n) => [n.nodeId, n]));
+    expect(Array.from(byId.keys())).toEqual([
+      'E-BI-EMPTY-OPTS',
+      'E-BI-SUB-MATCH',
+      'E-DT-EMPTY-ROLE',
+      'E-DT-NULL-ROLE',
+      'E-LN-EMPTY-OPT',
+      'E-LN-SUB-MATCH',
+      'E-LY-EMPTY-OPTS',
+      'E-SP-VALUE-ONLY',
+    ]);
+    expect(byId.get('E-BI-SUB-MATCH')?.matchedFacts).toEqual(['bazi:interaction:TAM_HINH:TU_HINH']);
+    expect(byId.get('E-LN-SUB-MATCH')?.matchedFacts).toEqual(['bazi:luu_nien:TAM_HINH:TU_HINH']);
+    expect(byId.get('E-LY-EMPTY-OPTS')?.matchedFacts).toEqual(['liuyao:dung_than:NHAT_NGUYET:Thê Tài']);
+
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import sha256_canonical',
+      'from sovana.solver import evaluate_rules_dag',
+      'payload = json.load(sys.stdin)',
+      'print(sha256_canonical(evaluate_rules_dag(payload["chart"], payload["rules"])))',
+    ].join('\n');
+    const pySha = execFileSync('uv', ['run', 'python', '-c', pyScript], {
+      cwd: repoRoot,
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+      input: JSON.stringify({ chart, rules: edgeRules }),
+      encoding: 'utf-8',
+    }).trim();
+    expect(sha256Canonical(tsRep)).toBe(pySha);
   });
 });

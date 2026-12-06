@@ -12,7 +12,7 @@ import type {
 import { sexagenaryIndex } from './ziwei.js';
 
 export const ELEMENTS_VI = ['Mộc', 'Hỏa', 'Thổ', 'Kim', 'Thủy'] as const;
-const E = ELEMENTS_VI, ELEM_IDX = new Map<string, number>(E.map((e, i) => [e, i])), PHASE_BY_DIFF = [0, 2, 3, 4, 1] as const;
+const E = ELEMENTS_VI, PHASE_BY_DIFF = [0, 2, 3, 4, 1] as const;
 const TV: BaziStrengthClass = 'THAN_VUONG', TN: BaziStrengthClass = 'THAN_NHUOC', CB: BaziStrengthClass = 'CAN_BANG';
 const HH = 'HOP_HOA', HB = 'HOP_BAN', TH = 'TAM_HOP', THO = 'TAM_HOI', LX = 'LUC_XUNG', LH = 'LUC_HOP';
 const LH_MAP = [0, 0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1] as const;
@@ -21,8 +21,7 @@ export const stemElementIndex = (s: number) => s >> 1;
 export const computeTenGodIndex = (dm: number, target: number) =>
   floorMod((target >> 1) - (dm >> 1), 5) * 2 + (dm % 2 === target % 2 ? 0 : 1);
 
-const fmt = (tpl: string, a0: string, a1: string, a2 = '', a3 = '') =>
-  tpl.replace('{0}', a0).replace('{1}', a1).replace('{2}', a2).replace('{3}', a3);
+const fmt = (tpl: string, ...a: string[]) => tpl.replace(/\{(\d)\}/g, (_, k) => a[+k] ?? '');
 const mkPair = (si: number, bi: number): PillarPair => {
   const s = floorMod(si, 10), b = floorMod(bi, 12);
   return { stemIndex: s, branchIndex: b, stemVi: STEMS_VI[s]!, branchVi: BRANCHES_VI[b]!, labelVi: `${STEMS_VI[s]} ${BRANCHES_VI[b]}` };
@@ -105,11 +104,13 @@ function computePhuUc(dmE: number, cls: BaziStrengthClass, sArr: readonly number
   return { method, dungThanElementVi: du, hyThanElementVi: hy, kyThanElementsVi: ky, thieuHanhElementsVi: thIdx.map((i) => E[i]!), summaryVi: fmt(tpls[tKey] ?? '', du, hy, ky.join(', ')) };
 }
 
-const thGrp = (b: number) => (b === 2 || b === 6 || b === 10 ? 0 : b === 8 || b === 0 || b === 4 ? 1 : b === 5 || b === 9 || b === 1 ? 2 : 3);
+const thGrp = (b: number) => [1, 2, 0, 3][b % 4]!;
 
 function computeThanSat(fps: readonly BaziPillarDetailIR[], dm: number, yb: number, mb: number, db: number, ax: BaziAxiomSpec): BaziThanSatEntryIR[] {
   const cat = ax.thanSatCatalog; if (!cat) return [];
-  const out: BaziThanSatEntryIR[] = [], bm = (1 << fps[0]!.pillar.branchIndex) | (1 << fps[1]!.pillar.branchIndex) | (1 << fps[2]!.pillar.branchIndex) | (1 << fps[3]!.pillar.branchIndex);
+  const out: BaziThanSatEntryIR[] = [];
+  let bm = 0;
+  for (const p of fps) bm |= 1 << p.pillar.branchIndex;
   const add = (nameVi: string, t0: number, t1: number, category: 'cat' | 'hung' | 'trung', meaningVi: string) => {
     if ((bm & ((1 << t0) | (t1 >= 0 ? 1 << t1 : 0))) === 0) return;
     const pos: BaziPillarPosition[] = [], brVi: string[] = [];
@@ -188,8 +189,9 @@ export function castBaziChart(temporal: NormalizedBirthTemporal, gender: Gender,
   const dmStem = ps.dayPillar.stemIndex, dmE = dmStem >> 1, dmElVi = E[dmE]!;
   const mBr = ps.baziMonthPillar.branchIndex, direction: 1 | -1 = (ps.baziYearPillar.stemIndex % 2 === 0) === (gender === 'male') ? 1 : -1;
 
-  const yearPillar = mkPil(ax, dmStem, bEls, 'year', ps.baziYearPillar), monthPillar = mkPil(ax, dmStem, bEls, 'month', ps.baziMonthPillar);
-  const dayPillar = mkPil(ax, dmStem, bEls, 'day', ps.dayPillar), hourPillar = mkPil(ax, dmStem, bEls, 'hour', ps.hourPillar);
+  const mk = (pos: BaziPillarPosition, p: PillarPair) => mkPil(ax, dmStem, bEls, pos, p);
+  const yearPillar = mk('year', ps.baziYearPillar), monthPillar = mk('month', ps.baziMonthPillar);
+  const dayPillar = mk('day', ps.dayPillar), hourPillar = mk('hour', ps.hourPillar);
   const fps = [yearPillar, monthPillar, dayPillar, hourPillar] as const;
 
   const rawE = [0, 0, 0, 0, 0];
@@ -222,7 +224,7 @@ export function castBaziChart(temporal: NormalizedBirthTemporal, gender: Gender,
 
   const nSlots: Slot[] = fps.map((p) => ({ pos: p.position, stem: p.pillar.stemIndex, branch: p.pillar.branchIndex }));
   const interactions = detectInter(nSlots, mBr, ax);
-  const phaseIdx = PHASE_BY_DIFF[floorMod((ELEM_IDX.get(bEls[mBr]!) ?? 0) - dmE, 5)]!, dacLenh = phaseIdx <= 1;
+  const mEi = E.indexOf(bEls[mBr]! as (typeof E)[number]), phaseIdx = PHASE_BY_DIFF[floorMod((mEi >= 0 ? mEi : 0) - dmE, 5)]!, dacLenh = phaseIdx <= 1;
   const stg = ax.trangSinhStagesVi!, rootedPositions: string[] = [];
   let expSup = 0;
   for (let i = 0; i < 4; i++) {

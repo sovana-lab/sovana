@@ -31,13 +31,25 @@ function sortedUnique(items: readonly string[]): string[] {
   return items.length === 0 ? [] : Array.from(new Set(items)).sort(cmpStr);
 }
 
-const ELEMENT_INDEX: Readonly<Record<string, number>> = {
-  Mộc: 0,
-  Hỏa: 1,
-  Thổ: 2,
-  Kim: 3,
-  Thủy: 4,
-};
+const ELEMENT_INDEX = new Map<string, number>([
+  ['Mộc', 0],
+  ['Hỏa', 1],
+  ['Thổ', 2],
+  ['Kim', 3],
+  ['Thủy', 4],
+]);
+
+const TAG_BY_DIAG = new Map<string, string>([
+  ['HOA_TIEN_THAN', 'Hóa Tiến'],
+  ['HOA_THOAI_THAN', 'Hóa Thoái'],
+  ['HOA_HOI_DAU_SINH', 'Hồi Đầu Sinh'],
+  ['HOA_HOI_DAU_KHAC', 'Hồi Đầu Khắc'],
+  ['HOA_MO', 'Hóa Mộ'],
+  ['HOA_TUYET', 'Hóa Tuyệt'],
+]);
+
+const optStr = (v: unknown): string | null | false =>
+  v == null || v === '' ? null : typeof v === 'string' ? v : false;
 
 const BRANCH_ELEMENT_INDEX: readonly number[] = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];
 
@@ -118,8 +130,8 @@ function baziHasTenGod(chart: ChartIR, tenGod: string): boolean {
 
 const elStep = (fromEl: string | null | undefined, toEl: string | null | undefined, step: number): boolean => {
   if (!fromEl || !toEl) return false;
-  const a = ELEMENT_INDEX[fromEl];
-  const b = ELEMENT_INDEX[toEl];
+  const a = ELEMENT_INDEX.get(fromEl);
+  const b = ELEMENT_INDEX.get(toEl);
   return a !== undefined && b !== undefined && (a + step) % 5 === b;
 };
 
@@ -129,8 +141,8 @@ function computeTheUngRelation(chart: ChartIR): LiuyaoTheUngRelation | null {
   const theLine = ly.lines.find((l) => l.isThe);
   const ungLine = ly.lines.find((l) => l.isUng);
   if (!theLine || !ungLine) return null;
-  const eThe = ELEMENT_INDEX[theLine.elementVi];
-  const eUng = ELEMENT_INDEX[ungLine.elementVi];
+  const eThe = ELEMENT_INDEX.get(theLine.elementVi);
+  const eUng = ELEMENT_INDEX.get(ungLine.elementVi);
   if (eThe === undefined || eUng === undefined) return null;
   if (eThe === eUng) return 'TY_HOA';
   if ((eThe + 1) % 5 === eUng) return 'THE_SINH_UNG';
@@ -146,7 +158,7 @@ function evalLiuyaoFlag(chart: ChartIR, flag: LiuyaoStateFlag): boolean {
   const ungLine = ly.lines.find((l) => l.isUng);
   const isTheVT = (): boolean => {
     if (!theLine) return false;
-    const eThe = ELEMENT_INDEX[theLine.elementVi];
+    const eThe = ELEMENT_INDEX.get(theLine.elementVi);
     const eMonth = BRANCH_ELEMENT_INDEX[floorMod(ly.monthBranchIndex, 12)];
     return eThe !== undefined && eMonth !== undefined && (eThe === eMonth || (eMonth + 1) % 5 === eThe);
   };
@@ -180,7 +192,7 @@ function evalLiuyaoFlag(chart: ChartIR, flag: LiuyaoStateFlag): boolean {
       return Boolean(theLine && isTheVT());
     case 'theHuuTu': {
       if (!theLine) return false;
-      const eThe = ELEMENT_INDEX[theLine.elementVi];
+      const eThe = ELEMENT_INDEX.get(theLine.elementVi);
       const eMonth = BRANCH_ELEMENT_INDEX[floorMod(ly.monthBranchIndex, 12)];
       return eThe !== undefined && eMonth !== undefined && !(eThe === eMonth || (eMonth + 1) % 5 === eThe);
     }
@@ -256,42 +268,50 @@ function evaluateCondition(
       const inter =
         cond.op === 'bazi_has_interaction' ? chart.bazi.interactions : chart.bazi.luuNien?.interactions;
       if (!inter) return UNMATCHED;
-      const sub = 'subtype' in cond ? cond.subtype : undefined;
+      const rawKind = (cond as { kind?: unknown }).kind;
+      const hoa = optStr((cond as { hoaStatus?: unknown }).hoaStatus);
+      const resEl = optStr((cond as { resultElementVi?: unknown }).resultElementVi);
+      const sub = optStr((cond as { subtype?: unknown }).subtype);
+      if (typeof rawKind !== 'string' || hoa === false || resEl === false || sub === false) return UNMATCHED;
       const hit =
         inter.stemInteractions.some(
           (x) =>
-            x.kind === cond.kind &&
-            (!cond.hoaStatus || x.hoaStatus === cond.hoaStatus) &&
-            (!cond.resultElementVi || x.resultElementVi === cond.resultElementVi) &&
-            !sub,
+            x.kind === rawKind &&
+            (hoa === null || x.hoaStatus === hoa) &&
+            (resEl === null || x.resultElementVi === resEl) &&
+            sub === null,
         ) ||
         inter.branchInteractions.some(
           (x) =>
-            x.kind === cond.kind &&
-            (!cond.hoaStatus || x.hoaStatus === cond.hoaStatus) &&
-            (!cond.resultElementVi || x.resultElementVi === cond.resultElementVi) &&
-            (!sub || x.subtype === sub),
+            x.kind === rawKind &&
+            (hoa === null || x.hoaStatus === hoa) &&
+            (resEl === null || x.resultElementVi === resEl) &&
+            (sub === null || x.subtype === sub),
         );
       if (!hit) return UNMATCHED;
       const pfx = cond.op === 'bazi_has_interaction' ? 'bazi:interaction' : 'bazi:luu_nien';
-      return ok(`${pfx}:${[cond.kind, cond.hoaStatus, cond.resultElementVi, sub].filter(Boolean).join(':')}`);
+      return ok(`${pfx}:${[rawKind, hoa, resEl, sub].filter(Boolean).join(':')}`);
     }
     case 'bazi_dung_than_is': {
+      const rawEl = (cond as { elementVi?: unknown }).elementVi;
+      const rawRole = (cond as { role?: unknown }).role;
+      if (typeof rawEl !== 'string' || (rawRole != null && typeof rawRole !== 'string')) return UNMATCHED;
       const syn = chart.bazi.dungThanSynthesis;
-      const role = cond.role || 'dungThan';
+      const role = rawRole || 'dungThan';
       const matched =
         role === 'dungThan'
-          ? syn.dungThanElementVi === cond.elementVi
+          ? syn.dungThanElementVi === rawEl
           : role === 'hyThan'
-            ? syn.hyThanElementVi === cond.elementVi
+            ? syn.hyThanElementVi === rawEl
             : role === 'kyThan'
-              ? syn.kyThanElementsVi.includes(cond.elementVi)
-              : syn.dungThanElementVi === cond.elementVi || syn.hyThanElementVi === cond.elementVi;
-      return matched ? ok(`bazi:dung_than:${role}:${cond.elementVi}`) : UNMATCHED;
+              ? syn.kyThanElementsVi.includes(rawEl)
+              : syn.dungThanElementVi === rawEl || syn.hyThanElementVi === rawEl;
+      return matched ? ok(`bazi:dung_than:${role}:${rawEl}`) : UNMATCHED;
     }
     case 'bazi_special_pattern_is': {
-      const target = cond.pattern ?? cond.value;
-      return target && chart.bazi.strengthBreakdown.specialPattern === target
+      const target =
+        (cond as { pattern?: unknown }).pattern ?? (cond as { value?: unknown }).value;
+      return typeof target === 'string' && target.length > 0 && chart.bazi.strengthBreakdown.specialPattern === target
         ? ok(`bazi:special_pattern:${target}`)
         : UNMATCHED;
     }
@@ -310,14 +330,6 @@ function evaluateCondition(
                 ? l.isMoving
                 : true,
       );
-      const TAG_BY_DIAG: Readonly<Record<string, string>> = {
-        HOA_TIEN_THAN: 'Hóa Tiến',
-        HOA_THOAI_THAN: 'Hóa Thoái',
-        HOA_HOI_DAU_SINH: 'Hồi Đầu Sinh',
-        HOA_HOI_DAU_KHAC: 'Hồi Đầu Khắc',
-        HOA_MO: 'Hóa Mộ',
-        HOA_TUYET: 'Hóa Tuyệt',
-      };
       const hit = targets.some((l) => {
         switch (cond.diagnostic) {
           case 'TUAN_KHONG_CHAN':
@@ -334,8 +346,10 @@ function evaluateCondition(
             return l.isNhatPha;
           case 'DONG_TAN':
             return l.isDongTan;
-          default:
-            return l.transformationTags.includes(TAG_BY_DIAG[cond.diagnostic] ?? '');
+          default: {
+            const tag = TAG_BY_DIAG.get(cond.diagnostic);
+            return tag !== undefined && l.transformationTags.includes(tag);
+          }
         }
       });
       return hit ? ok(`liuyao:diag:${cond.target}:${cond.diagnostic}`) : UNMATCHED;
@@ -343,18 +357,22 @@ function evaluateCondition(
     case 'liuyao_dung_than_status': {
       const ly = chart.liuyao;
       if (!ly) return UNMATCHED;
+      const src = optStr((cond as { source?: unknown }).source);
+      const phucSt = optStr((cond as { phucStatus?: unknown }).phucStatus);
+      const rawLh = (cond as { isLuongHien?: unknown }).isLuongHien;
+      if (src === false || phucSt === false || (rawLh != null && typeof rawLh !== 'boolean')) return UNMATCHED;
       const dt = ly.dungThanAnalysis;
-      if (cond.source != null && dt.dungThanSource !== cond.source) return UNMATCHED;
-      if (cond.isLuongHien != null && dt.isLuongHien !== cond.isLuongHien) return UNMATCHED;
-      if (cond.phucStatus != null) {
+      if (src !== null && dt.dungThanSource !== src) return UNMATCHED;
+      if (rawLh != null && dt.isLuongHien !== rawLh) return UNMATCHED;
+      if (phucSt !== null) {
         const phucs =
           dt.dungThanSource === 'PHUC_THAN'
             ? ly.phucThan.filter((p) => p.missingRelativeVi === dt.effectiveTargetVi)
             : ly.phucThan;
-        if (!phucs.some((p) => p.status === cond.phucStatus)) return UNMATCHED;
+        if (!phucs.some((p) => p.status === phucSt)) return UNMATCHED;
       }
       return ok(
-        `liuyao:dung_than:${dt.dungThanSource}:${dt.effectiveTargetVi}${cond.phucStatus ? `:${cond.phucStatus}` : ''}`,
+        `liuyao:dung_than:${dt.dungThanSource}:${dt.effectiveTargetVi}${phucSt !== null ? `:${phucSt}` : ''}`,
       );
     }
     case 'liuyao_hexagram_flag':
@@ -505,10 +523,14 @@ function evaluateCondition(
       const base = findZiweiPalace(ziwei, cond.palace);
       if (!base) return UNMATCHED;
       const b = base.branchIndex;
-      const off = { opposite: b + 6, prev: b + 11, next: b + 1, nhi_hop: 13 - b }[cond.relation];
-      const target = findPalaceByBranch(ziwei, off % 12);
+      const rel = cond.relation;
+      const offsets: Record<string, number> = { opposite: b + 6, prev: b + 11, next: b + 1, nhi_hop: 13 - b };
+      if (!Object.hasOwn(offsets, rel)) {
+        throw new RangeError(`Unsupported star_in_relative_palace relation: ${String(rel)}`);
+      }
+      const target = findPalaceByBranch(ziwei, offsets[rel]! % 12);
       return target && palaceHasStarOrTransform(target, cond.star)
-        ? ok(`ziwei:${siloId}:star_in_relative_palace:${cond.palace}:${cond.relation}:${cond.star}`)
+        ? ok(`ziwei:${siloId}:star_in_relative_palace:${cond.palace}:${rel}:${cond.star}`)
         : UNMATCHED;
     }
     case 'palace_major_count': {

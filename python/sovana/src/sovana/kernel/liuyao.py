@@ -95,6 +95,16 @@ def _stage4_at(ax: LiuyaoAxiomSpec, elem_vi: str, branch: int) -> str | None:
     return ax.stage4_labels_vi[idx] if idx < len(ax.stage4_labels_vi) else None
 
 
+def _validate_focus_relative(
+    focus_relative: LiuyaoFocusRelative | None,
+) -> LiuyaoFocusRelative | None:
+    if focus_relative is not None and (
+        not isinstance(focus_relative, str) or focus_relative not in _VALID_FOCUS
+    ):
+        raise ValueError(f"Invalid Liuyao focusRelative: {focus_relative!r}")
+    return focus_relative
+
+
 def analyze_liuyao_focus_target(
     primary_hexagram: LiuyaoHexagramSummaryIR,
     month_branch_index: int,
@@ -104,12 +114,13 @@ def analyze_liuyao_focus_target(
     focus_relative: LiuyaoFocusRelative | None = None,
     branch_elements_vi: Sequence[str] | None = None,
 ) -> LiuyaoDungThanAnalysisIR:
+    f_rel = _validate_focus_relative(focus_relative)
     b_els = (
         branch_elements_vi
         if branch_elements_vi is not None
         else load_liuyao_axiom().branch_elements_vi
     )
-    effective_target: LiuyaoFocusRelative = focus_relative if focus_relative is not None else "Thế"
+    effective_target: LiuyaoFocusRelative = f_rel if f_rel is not None else "Thế"
     month_elem_idx = _ELEMENT_TO_INDEX[b_els[month_branch_index]]
     day_elem_idx = _ELEMENT_TO_INDEX[b_els[nhat_than_branch]]
 
@@ -166,7 +177,7 @@ def analyze_liuyao_focus_target(
     h_el = primary_hexagram.house_element_vi
 
     return LiuyaoDungThanAnalysisIR(
-        focus_relative=focus_relative,
+        focus_relative=f_rel,
         effective_target_vi=effective_target,
         dung_than_source=dung_source,
         primary_dung_than_line=primary_dung_line,
@@ -196,10 +207,7 @@ def cast_liuyao_chart(
         if isinstance(v, bool) or v not in (6, 7, 8, 9):
             raise ValueError(f"Invalid Liuyao line value at line {i + 1}: {v!r}")
         validated_lines.append(cast(LiuyaoLineValue, v))
-    if focus_relative is not None and (
-        not isinstance(focus_relative, str) or focus_relative not in _VALID_FOCUS
-    ):
-        raise ValueError(f"Invalid Liuyao focusRelative: {focus_relative!r}")
+    _validate_focus_relative(focus_relative)
 
     ax = load_liuyao_axiom()
     b_els = ax.branch_elements_vi
@@ -526,6 +534,7 @@ def cast_liuyao_chart(
                     phi_sinh_phuc=phi_sinh_phuc,
                     phi_khac_phuc=phi_khac_phuc,
                     phuc_khac_phi=phuc_khac_phi,
+                    phi_blocks_phuc=phi_blocks,
                     status=status,
                     reasons_vi=reasons_vi,
                 )

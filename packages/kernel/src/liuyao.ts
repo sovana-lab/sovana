@@ -1,4 +1,5 @@
 import { BRANCHES_VI, STEMS_VI, floorMod, type NormalizedBirthTemporal } from 'sovana-geo-time';
+import { ELEMENTS_VI as ELS } from './bazi.js';
 import { loadLiuyaoAxiom } from './store.js';
 import type {
   LiuyaoAxiomSpec, LiuyaoCastMethod, LiuyaoChartIR, LiuyaoDungThanAnalysisIR, LiuyaoDungThanSource,
@@ -7,12 +8,10 @@ import type {
 } from './types.js';
 
 const TT_BITS3 = [0, 7, 3, 5, 1, 6, 2, 4] as const;
-const ELS = ['Mộc', 'Hỏa', 'Thổ', 'Kim', 'Thủy'] as const;
 const EL_IDX = new Map<string, number>(ELS.map((e, i) => [e, i]));
 const PHASE_DIFF = [0, 2, 3, 4, 1] as const;
 const RELS_DIFF = ['Huynh Đệ', 'Tử Tôn', 'Thê Tài', 'Quan Quỷ', 'Phụ Mẫu'] as const;
-const ALL_RELS = ['Phụ Mẫu', 'Huynh Đệ', 'Tử Tôn', 'Thê Tài', 'Quan Quỷ'] as const;
-const VALID_FOCUS = new Set<string>([...ALL_RELS, 'Thế', 'Ứng']);
+const VALID_FOCUS = new Set<string>([...RELS_DIFF, 'Thế', 'Ứng']);
 const NPB: LiuyaoNguyetPhaStatus = 'NGUYET_PHA_BROKEN', NPR: LiuyaoNguyetPhaStatus = 'NGUYET_PHA_RESCUED';
 const CK: LiuyaoTuanKhongKind = 'CHAN_KHONG', GK: LiuyaoTuanKhongKind = 'GIA_KHONG';
 const LH: LiuyaoStructuralMode = 'LUC_HOP', LX: LiuyaoStructuralMode = 'LUC_XUNG', TW: LiuyaoStructuralMode = 'THUONG';
@@ -42,12 +41,18 @@ const stage4At = (ax: LiuyaoAxiomSpec, el: string, br: number): string | null =>
   return idx >= 0 ? (ax.stage4LabelsVi?.[idx] ?? null) : null;
 };
 
+const chkFocus = (f: unknown): LiuyaoFocusRelative | null => {
+  if (f == null) return null;
+  if (typeof f !== 'string' || !VALID_FOCUS.has(f)) throw new RangeError(`Invalid focusRelative: ${String(f)}`);
+  return f as LiuyaoFocusRelative;
+};
+
 export function analyzeLiuyaoFocusTarget(
   chart: Pick<LiuyaoChartIR, 'primaryHexagram' | 'monthBranchIndex' | 'nhatThanBranch' | 'lines' | 'phucThan'>,
   focusRelative: LiuyaoFocusRelative | null | undefined,
   bEls?: readonly string[],
 ): LiuyaoDungThanAnalysisIR {
-  const els = bEls ?? loadLiuyaoAxiom().branchElementsVi ?? [], fRel: LiuyaoFocusRelative | null = focusRelative ?? null, tgt: LiuyaoFocusRelative = fRel ?? 'Thế';
+  const fRel = chkFocus(focusRelative), tgt: LiuyaoFocusRelative = fRel ?? 'Thế', els = bEls ?? loadLiuyaoAxiom().branchElementsVi ?? [];
   const mEl = EL_IDX.get(els[chart.monthBranchIndex]!)!, dEl = EL_IDX.get(els[chart.nhatThanBranch]!)!, axS = loadLiuyaoAxiom().seasonStrengthLabels ?? [];
   const match = tgt === 'Thế' ? chart.lines.filter((l) => l.isThe) : tgt === 'Ứng' ? chart.lines.filter((l) => l.isUng) : chart.lines.filter((l) => l.relativeVi === tgt);
 
@@ -65,18 +70,18 @@ export function analyzeLiuyaoFocusTarget(
   }
   const ed = EL_IDX.get(dElVi)!, hEl = chart.primaryHexagram.houseElementVi;
   const [de, ne, ke, ce] = [ELS[ed]!, ELS[(ed + 4) % 5]!, ELS[(ed + 3) % 5]!, ELS[(ed + 2) % 5]!];
+  const rel = (e: string) => computeLiuyaoRelativeVi(hEl, e);
   return {
     focusRelative: fRel, effectiveTargetVi: tgt, dungThanSource: src, primaryDungThanLine: prim, dungThanLineNumbers: nums, isLuongHien: luongHien,
     dungThanElementVi: de, nguyenThanElementVi: ne, kyThanElementVi: ke, cuuThanElementVi: ce,
-    dungThanRelativeVi: computeLiuyaoRelativeVi(hEl, de), nguyenThanRelativeVi: computeLiuyaoRelativeVi(hEl, ne),
-    kyThanRelativeVi: computeLiuyaoRelativeVi(hEl, ke), cuuThanRelativeVi: computeLiuyaoRelativeVi(hEl, ce),
+    dungThanRelativeVi: rel(de), nguyenThanRelativeVi: rel(ne), kyThanRelativeVi: rel(ke), cuuThanRelativeVi: rel(ce),
   };
 }
 
 export function castLiuyaoChart(temporal: NormalizedBirthTemporal, lineValues: readonly LiuyaoLineValue[], method: LiuyaoCastMethod = 'manual-lines', focusRelative?: LiuyaoFocusRelative | null): LiuyaoChartIR {
   if (lineValues.length !== 6) throw new RangeError(`Liuyao requires 6 lines; got ${lineValues.length}`);
   for (let i = 0; i < 6; i++) if (![6, 7, 8, 9].includes(lineValues[i]!)) throw new RangeError(`Invalid line ${i + 1}: ${lineValues[i]}`);
-  if (focusRelative != null && (typeof focusRelative !== 'string' || !VALID_FOCUS.has(focusRelative))) throw new RangeError(`Invalid focusRelative: ${String(focusRelative)}`);
+  chkFocus(focusRelative);
 
   const ax = loadLiuyaoAxiom(), bEls = ax.branchElementsVi ?? [], sLbl = (ax.seasonStrengthLabels ?? []) as readonly LiuyaoSeasonStrength[];
   const tLbl = ax.transformationLabels ?? [], tien = new Set(ax.tienThanPairs ?? []), thoai = new Set(ax.thoaiThanPairs ?? []);
@@ -118,10 +123,10 @@ export function castLiuyaoChart(temporal: NormalizedBirthTemporal, lineValues: r
   const pure = ax.hexagramsByBits.find((h) => h.houseNameVi === pSpec.houseNameVi && h.upperTrigram === h.lowerTrigram);
   if (!pure) throw new Error(`Pure base not found for '${pSpec.houseNameVi}'`);
 
-  const phucThan: LiuyaoPhucThanIR[] = [], presRels = new Set(pSpec.lineRelativesVi), missing = new Set(ALL_RELS.filter((r) => !presRels.has(r))), msgs = Object.values(ax.phucThanReasonsVi ?? {}), st4L = ax.stage4LabelsVi ?? [];
+  const phucThan: LiuyaoPhucThanIR[] = [], presRels = new Set(pSpec.lineRelativesVi), missing = new Set(RELS_DIFF.filter((r) => !presRels.has(r))), msgs = Object.values(ax.phucThanReasonsVi ?? {}), st4L = ax.stage4LabelsVi ?? [];
   if (missing.size > 0) for (let i = 0; i < 6; i++) {
     const bRel = pure.lineRelativesVi[i]!;
-    if (!missing.has(bRel as (typeof ALL_RELS)[number])) continue;
+    if (!missing.has(bRel as (typeof RELS_DIFF)[number])) continue;
     const pb = pure.lineBranches[i]!, pEl = pure.lineElementsVi[i]!, peIdx = EL_IDX.get(pEl)!, phi = lines[i]!, feIdx = EL_IDX.get(phi.elementVi)!;
     const phiSinh = gen(feIdx, peIdx), phiKhac = ctr(feIdx, peIdx), phucKhac = ctr(peIdx, feIdx);
     const mH = pb === mBr || gen(mEl, peIdx) || PHASE_DIFF[floorMod(mEl - peIdx, 5)]! <= 1, dH = pb === dBr || gen(dEl, peIdx) || pHop(pb, dBr);
@@ -134,7 +139,7 @@ export function castLiuyaoChart(temporal: NormalizedBirthTemporal, lineValues: r
     phucThan.push({
       lineNumber: i + 1, missingRelativeVi: bRel, stemIndex: pure.lineStems[i]!, branchIndex: pb, branchVi: BRANCHES_VI[pb]!, elementVi: pEl,
       phiThanBranchVi: phi.branchVi, phiThanElementVi: phi.elementVi, phiThanRelativeVi: phi.relativeVi,
-      phiSinhPhuc: phiSinh, phiKhacPhuc: phiKhac, phucKhacPhi: phucKhac,
+      phiSinhPhuc: phiSinh, phiKhacPhuc: phiKhac, phucKhacPhi: phucKhac, phiBlocksPhuc: fBlk,
       status: fBlk || pEW || (pAt && !mH && !dH && !mvH) ? VD : (mH || dH || phiSinh || mvH || fWk || fCl) ? HD : VD, reasonsVi,
     });
   }

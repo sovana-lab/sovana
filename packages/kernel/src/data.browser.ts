@@ -99,40 +99,27 @@ export async function preloadKernelData(urls?: KernelAssetUrls): Promise<void> {
   return run();
 }
 
+const needData = (s = '') =>
+  new Error(`sovana-kernel browser data not loaded${s}. Call await preloadKernelData() or initKernelBrowser(...) first.`);
+
 export function loadZiweiAxiom(silo: ZiweiSilo): ZiweiAxiomSpec {
   const existing = cachedZiwei[silo];
-  if (!existing) {
-    throw new Error(
-      `sovana-kernel browser data not loaded for '${silo}'. Call await preloadKernelData() or initKernelBrowser(...) first.`,
-    );
-  }
+  if (!existing) throw needData(` for '${silo}'`);
   return existing;
 }
 
 export function loadBaziAxiom(): BaziAxiomSpec {
-  if (!cachedBazi) {
-    throw new Error(
-      'sovana-kernel browser data not loaded. Call await preloadKernelData() or initKernelBrowser(...) first.',
-    );
-  }
+  if (!cachedBazi) throw needData();
   return cachedBazi;
 }
 
 export function loadLiuyaoAxiom(): LiuyaoAxiomSpec {
-  if (!cachedLiuyao) {
-    throw new Error(
-      'sovana-kernel browser data not loaded. Call await preloadKernelData() or initKernelBrowser(...) first.',
-    );
-  }
+  if (!cachedLiuyao) throw needData();
   return cachedLiuyao;
 }
 
 export function loadZiweiPatternCatalog(): ZiweiPatternCatalogSpec {
-  if (!cachedPatterns) {
-    throw new Error(
-      'sovana-kernel pattern catalog not loaded. Call await preloadKernelData() first.',
-    );
-  }
+  if (!cachedPatterns) throw needData(' (patterns)');
   return cachedPatterns;
 }
 

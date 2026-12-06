@@ -212,6 +212,7 @@ export type ConditionAST =
         | 'TUONG_PHA';
       readonly hoaStatus?: 'HOP_HOA' | 'HOP_BAN' | 'TRANH_HOP' | undefined;
       readonly resultElementVi?: string | undefined;
+      readonly subtype?: string | undefined;
     }
   | {
       readonly op: 'liuyao_line_diagnostic';

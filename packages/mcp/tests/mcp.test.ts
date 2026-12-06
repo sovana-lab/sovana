@@ -360,7 +360,11 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, leapMonthPolicy: 'bogus' } },
       { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, lateZiPolicy: 'bogus' } },
       { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', includeDinhTapCuc: null } },
+      { name: 'compile_ziwei_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', targetYear: '2026' } },
       { name: 'compile_bazi_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', targetYear: null } },
+      { name: 'compile_bazi_chart', arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', targetYear: '2026' } },
+      { name: 'compile_bazi_chart', arguments: { year: '1990', month: 6, day: 15, hour: 12, gender: 'male' } },
+      { name: 'cast_iching_hexagram', arguments: { nowMs: '1700000000000' } },
       { name: 'cast_iching_hexagram', arguments: { nowMs: 1700000000000, focusRelative: null } },
       { name: 'cast_iching_hexagram', arguments: { nowMs: 1700000000000, focusRelative: 'bogus' } },
     ];

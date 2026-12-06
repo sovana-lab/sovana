@@ -40,8 +40,8 @@ export const getPalaceGroup = (palaceName: string): ZiweiPalaceGroup =>
 
 export function getSihuaTupleByStem(stem: number, silo: ZiweiSilo, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default'): readonly [string, string, string, string] {
   const s = floorMod(Math.trunc(stem), 10);
-  if (s === 6 && gv !== 'default') { const [k, ky] = sm().geng[gv]!; return ['Thái Dương', 'Vũ Khúc', k, ky]; }
-  if (s === 8 && nv !== 'default') return ['Thiên Lương', 'Tử Vi', sm().nham[nv]!, 'Vũ Khúc'];
+  if (s === 6 && gv !== 'default') { const g = sm().geng; if (!Object.hasOwn(g, gv)) throw new RangeError(gv); return ['Thái Dương', 'Vũ Khúc', ...g[gv]!]; }
+  if (s === 8 && nv !== 'default') { const n = sm().nham; if (!Object.hasOwn(n, nv)) throw new RangeError(nv); return ['Thiên Lương', 'Tử Vi', n[nv]!, 'Vũ Khúc']; }
   return loadZiweiAxiom(silo).sihuaByStem[String(s)]!;
 }
 

@@ -247,28 +247,12 @@ function asInt(val: unknown, name: string, min: number, max: number, fallback?: 
     if (fallback !== undefined) return fallback;
     throw new Error(`Missing required integer field '${name}'`);
   }
-  let n: number;
-  if (typeof val === 'number') {
-    if (!Number.isInteger(val)) {
-      throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${String(val)}`);
-    }
-    n = val === 0 ? 0 : val;
-  } else if (typeof val === 'string') {
-    const trimmed = val.trim();
-    if (!/^-?\d+$/.test(trimmed)) {
-      throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${JSON.stringify(val)}`);
-    }
-    n = Number(trimmed);
-    if (n === 0) n = 0;
-  } else {
+  if (typeof val !== 'number' || !Number.isSafeInteger(val) || val < min || val > max) {
     throw new Error(
-      `Field '${name}' must be an integer in [${min}, ${max}], got ${val === null ? 'null' : typeof val}`,
+      `Field '${name}' must be an integer in [${min}, ${max}], got ${val === null ? 'null' : typeof val === 'number' ? String(val) : typeof val}`,
     );
   }
-  if (!Number.isSafeInteger(n) || n < min || n > max) {
-    throw new Error(`Field '${name}' must be an integer in [${min}, ${max}], got ${String(val)}`);
-  }
-  return n;
+  return val === 0 ? 0 : val;
 }
 
 function asGender(val: unknown): Gender {

@@ -24,6 +24,7 @@ export function normalizeZiweiAxiom(raw: Record<string, unknown>, expectedSilo: 
 export const normalizeBaziAxiom = (raw: Record<string, unknown>): BaziAxiomSpec => raw as unknown as BaziAxiomSpec;
 
 export function normalizeLiuyaoAxiom(raw: Record<string, unknown>): LiuyaoAxiomSpec {
+  if ('hexagramsByBits' in raw && Array.isArray(raw['hexagramsByBits'])) return raw as unknown as LiuyaoAxiomSpec;
   const hs = (raw['hexagrams'] ?? raw['hexagramsByCode']) as Record<string, LiuyaoHexagramSpec> | LiuyaoHexagramSpec[];
   const byBits: LiuyaoHexagramSpec[] = new Array(64);
   for (const it of Array.isArray(hs) ? hs : Object.values(hs)) byBits[it.bitsIndex] = it;

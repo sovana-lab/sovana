@@ -373,6 +373,12 @@ def test_extended_ziwei_ops_and_liuyao_flags_lockstep() -> None:
                 "phiThanBranchVi": "Dần",
                 "phiThanElementVi": "Mộc",
                 "phiThanRelativeVi": "Huynh Đệ",
+                "phiSinhPhuc": True,
+                "phiKhacPhuc": False,
+                "phucKhacPhi": False,
+                "phiBlocksPhuc": False,
+                "status": "HUU_DUNG",
+                "reasonsVi": [],
             },
             {
                 "lineNumber": 2,
@@ -384,6 +390,12 @@ def test_extended_ziwei_ops_and_liuyao_flags_lockstep() -> None:
                 "phiThanBranchVi": "Thân",
                 "phiThanElementVi": "Kim",
                 "phiThanRelativeVi": "Phụ Mẫu",
+                "phiSinhPhuc": False,
+                "phiKhacPhuc": True,
+                "phucKhacPhi": False,
+                "phiBlocksPhuc": False,
+                "status": "VO_DUNG",
+                "reasonsVi": [],
             },
         ],
     }
@@ -1294,4 +1306,170 @@ def test_v2_m2_bazi_liuyao_ast_ops_lockstep() -> None:
         encoding="utf-8",
     ).strip()
     assert sha256_canonical(py_rep) == ts_sha
+
+
+def test_ast_edge_coercion_subtype_and_relative_palace_validation_lockstep() -> None:
+    solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
+    if not solver_dist.exists():
+        pytest.skip("sovana-solver dist not built yet")
+
+    t = normalize_birth_temporal(1990, 6, 15, 14, 30, "Hà Nội")
+    chart = compile_chart_ir(
+        t,
+        "male",
+        target_year=2026,
+        liuyao_lines=[7, 8, 7, 8, 7, 8],
+        liuyao_focus_relative="Thê Tài",
+    )
+
+    for bad_rel in ("__proto__", "constructor", "toString", "valueOf", "hasOwnProperty", "BOGUS"):
+        with pytest.raises(ValueError, match="Unsupported star_in_relative_palace relation"):
+            evaluate_rules_dag(
+                chart,
+                [
+                    {
+                        "id": "PY-BAD-REL",
+                        "silo": "nam-phai",
+                        "stratum": 1,
+                        "domain": "menh",
+                        "polarity": "CAT",
+                        "when": {
+                            "op": "star_in_relative_palace",
+                            "palace": "Mệnh",
+                            "relation": bad_rel,
+                            "star": "Tử Vi",
+                        },
+                        "claimVi": "Bad rel",
+                        "classicalSource": "Test",
+                    }
+                ],
+            )
+
+    edge_rules = [
+        {
+            "id": "PY-E-BI-SUB",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "HUNG",
+            "when": {"op": "bazi_has_interaction", "kind": "TAM_HINH", "subtype": "TU_HINH"},
+            "claimVi": "Tự hình",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-E-LN-SUB",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "HUNG",
+            "when": {"op": "bazi_luu_nien_interaction", "kind": "TAM_HINH", "subtype": "TU_HINH"},
+            "claimVi": "Lưu niên tự hình",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-E-LN-BOGUS-SUB",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "HUNG",
+            "when": {"op": "bazi_luu_nien_interaction", "kind": "TAM_HINH", "subtype": "BOGUS"},
+            "claimVi": "Subtype giả",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-E-BI-ZERO",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "CAT",
+            "when": {"op": "bazi_has_interaction", "kind": "LUC_HOP", "hoaStatus": 0},
+            "claimVi": "0 không khớp",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-E-BI-EMPTY",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "CAT",
+            "when": {
+                "op": "bazi_has_interaction",
+                "kind": "LUC_HOP",
+                "hoaStatus": "",
+                "resultElementVi": "",
+                "subtype": "",
+            },
+            "claimVi": "Rỗng là wildcard",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-E-DT-TRUE",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "CAT",
+            "when": {"op": "bazi_dung_than_is", "elementVi": "Thổ", "role": True},
+            "claimVi": "role=True bị từ chối",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-E-SP-EMPTY",
+            "silo": "bazi",
+            "stratum": 1,
+            "domain": "menh",
+            "polarity": "TRUNG",
+            "when": {"op": "bazi_special_pattern_is", "pattern": "", "value": "NONE"},
+            "claimVi": "pattern rỗng không fallback",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-E-LY-ONE",
+            "silo": "liuyao",
+            "stratum": 1,
+            "domain": "tai",
+            "polarity": "CAT",
+            "when": {"op": "liuyao_dung_than_status", "isLuongHien": 1},
+            "claimVi": "isLuongHien=1 bị từ chối",
+            "classicalSource": "Test",
+        },
+        {
+            "id": "PY-E-LY-EMPTY",
+            "silo": "liuyao",
+            "stratum": 1,
+            "domain": "tai",
+            "polarity": "CAT",
+            "when": {"op": "liuyao_dung_than_status", "source": "", "phucStatus": ""},
+            "claimVi": "Chuỗi rỗng là wildcard",
+            "classicalSource": "Test",
+        },
+    ]
+
+    py_rep = evaluate_rules_dag(chart, edge_rules)
+    assert [n.node_id for n in py_rep.nodes] == [
+        "PY-E-BI-EMPTY",
+        "PY-E-BI-SUB",
+        "PY-E-LN-SUB",
+        "PY-E-LY-EMPTY",
+    ]
+    by_id = {n.node_id: n for n in py_rep.nodes}
+    assert by_id["PY-E-BI-SUB"].matched_facts == ["bazi:interaction:TAM_HINH:TU_HINH"]
+    assert by_id["PY-E-LN-SUB"].matched_facts == ["bazi:luu_nien:TAM_HINH:TU_HINH"]
+    assert by_id["PY-E-LY-EMPTY"].matched_facts == ["liuyao:dung_than:NHAT_NGUYET:Thê Tài"]
+
+    node_script = (
+        "import fs from 'node:fs';"
+        "import { sha256Canonical } from './packages/geo-time/dist/index.js';"
+        "import { evaluateRulesDAG } from './packages/solver/dist/index.js';"
+        "const { chart, rules } = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+        "console.log(sha256Canonical(evaluateRulesDAG(chart, rules)));"
+    )
+    ts_sha = subprocess.check_output(
+        ["node", "--input-type=module", "-e", node_script],
+        cwd=REPO_ROOT,
+        input=json.dumps({"chart": chart.to_canonical_dict(), "rules": edge_rules}),
+        text=True,
+        encoding="utf-8",
+    ).strip()
+    assert sha256_canonical(py_rep) == ts_sha
+
 

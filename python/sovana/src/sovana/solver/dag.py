@@ -314,6 +314,14 @@ class _EvalOutcome:
 _UNMATCHED = _EvalOutcome(matched=False, cost=0, parents=[], facts=[])
 
 
+def _opt_str(val: Any) -> tuple[bool, str | None]:
+    if val is None or val == "":
+        return True, None
+    if isinstance(val, str):
+        return True, val
+    return False, None
+
+
 def _evaluate_condition(
     cond: Mapping[str, Any],
     chart: Mapping[str, Any],
@@ -855,20 +863,23 @@ def _evaluate_condition(
             inter = ln.get("interactions") if ln else None
         if not inter:
             return _UNMATCHED
-        kind = str(cond["kind"])
-        hoa = cond.get("hoaStatus")
-        res_el = cond.get("resultElementVi")
-        sub = cond.get("subtype") if op == "bazi_has_interaction" else None
+        raw_kind = cond.get("kind")
+        ok_hoa, inter_hoa = _opt_str(cond.get("hoaStatus"))
+        ok_res, inter_res = _opt_str(cond.get("resultElementVi"))
+        ok_sub, inter_sub = _opt_str(cond.get("subtype"))
+        if not isinstance(raw_kind, str) or not ok_hoa or not ok_res or not ok_sub:
+            return _UNMATCHED
+        kind = raw_kind
 
         def _match_inter(items: Sequence[Mapping[str, Any]], is_branch: bool) -> bool:
             for x in items:
                 if x.get("kind") != kind:
                     continue
-                if hoa is not None and x.get("hoaStatus") != hoa:
+                if inter_hoa is not None and x.get("hoaStatus") != inter_hoa:
                     continue
-                if res_el is not None and x.get("resultElementVi") != res_el:
+                if inter_res is not None and x.get("resultElementVi") != inter_res:
                     continue
-                if sub is not None and (not is_branch or x.get("subtype") != sub):
+                if inter_sub is not None and (not is_branch or x.get("subtype") != inter_sub):
                     continue
                 return True
             return False
@@ -879,7 +890,7 @@ def _evaluate_condition(
         if not matched:
             return _UNMATCHED
         pfx = "bazi:interaction" if op == "bazi_has_interaction" else "bazi:luu_nien"
-        parts = [kind] + [str(v) for v in (hoa, res_el, sub) if v]
+        parts = [p for p in (kind, inter_hoa, inter_res, inter_sub) if isinstance(p, str) and p]
         return _EvalOutcome(
             matched=True,
             cost=0,
@@ -888,9 +899,15 @@ def _evaluate_condition(
         )
 
     if op == "bazi_dung_than_is":
+        raw_el = cond.get("elementVi")
+        raw_role = cond.get("role")
+        if not isinstance(raw_el, str) or (
+            raw_role is not None and not isinstance(raw_role, str)
+        ):
+            return _UNMATCHED
         syn = chart["bazi"]["dungThanSynthesis"]
-        el_vi = str(cond["elementVi"])
-        role = str(cond.get("role") or "dungThan")
+        el_vi = raw_el
+        role = raw_role or "dungThan"
         if role == "dungThan":
             matched = syn["dungThanElementVi"] == el_vi
         elif role == "hyThan":
@@ -909,9 +926,10 @@ def _evaluate_condition(
         )
 
     if op == "bazi_special_pattern_is":
-        target = cond.get("pattern") or cond.get("value")
+        raw_pat = cond.get("pattern")
+        target = raw_pat if raw_pat is not None else cond.get("value")
         actual = chart["bazi"]["strengthBreakdown"]["specialPattern"]
-        if not target or actual != str(target):
+        if not isinstance(target, str) or not target or actual != target:
             return _UNMATCHED
         return _EvalOutcome(
             matched=True,
@@ -963,7 +981,8 @@ def _evaluate_condition(
                 return bool(ln.get("isNhatPha"))
             if diag == "DONG_TAN":
                 return bool(ln.get("isDongTan"))
-            return tag_by_diag.get(diag, "") in ln.get("transformationTags", ())
+            tag = tag_by_diag.get(diag)
+            return tag is not None and tag in ln.get("transformationTags", ())
 
         if not any(_match_diag(ln) for ln in selected):
             return _UNMATCHED
@@ -978,19 +997,25 @@ def _evaluate_condition(
         ly = chart.get("liuyao")
         if not ly:
             return _UNMATCHED
-        dt = ly["dungThanAnalysis"]
-        if cond.get("source") is not None and dt["dungThanSource"] != str(cond["source"]):
-            return _UNMATCHED
-        if cond.get("isLuongHien") is not None and bool(dt["isLuongHien"]) != bool(
-            cond["isLuongHien"]
+        ok_src, dt_src = _opt_str(cond.get("source"))
+        ok_phuc, phuc_status = _opt_str(cond.get("phucStatus"))
+        raw_lh = cond.get("isLuongHien")
+        if (
+            not ok_src
+            or not ok_phuc
+            or (raw_lh is not None and not isinstance(raw_lh, bool))
         ):
             return _UNMATCHED
-        phuc_status = cond.get("phucStatus")
+        dt = ly["dungThanAnalysis"]
+        if dt_src is not None and dt["dungThanSource"] != dt_src:
+            return _UNMATCHED
+        if raw_lh is not None and bool(dt["isLuongHien"]) != raw_lh:
+            return _UNMATCHED
         if phuc_status is not None:
             phucs = ly.get("phucThan", ())
             if dt["dungThanSource"] == "PHUC_THAN":
                 phucs = [p for p in phucs if p.get("missingRelativeVi") == dt["effectiveTargetVi"]]
-            if not any(p.get("status") == str(phuc_status) for p in phucs):
+            if not any(p.get("status") == phuc_status for p in phucs):
                 return _UNMATCHED
         suf = f":{phuc_status}" if phuc_status is not None else ""
         return _EvalOutcome(

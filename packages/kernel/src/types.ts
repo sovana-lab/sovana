@@ -528,6 +528,7 @@ export interface LiuyaoPhucThanIR {
   phiSinhPhuc: boolean;
   phiKhacPhuc: boolean;
   phucKhacPhi: boolean;
+  phiBlocksPhuc: boolean;
   status: 'HUU_DUNG' | 'VO_DUNG';
   reasonsVi: string[];
 }

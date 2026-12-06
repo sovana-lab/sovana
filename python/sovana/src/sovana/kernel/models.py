@@ -583,6 +583,7 @@ class LiuyaoPhucThanIR(SovanaModel):
     phi_sinh_phuc: bool
     phi_khac_phuc: bool
     phuc_khac_phi: bool
+    phi_blocks_phuc: bool
     status: Literal["HUU_DUNG", "VO_DUNG"]
     reasons_vi: list[str]
 

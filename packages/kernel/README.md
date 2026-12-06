@@ -27,7 +27,7 @@ pnpm add sovana-kernel sovana-geo-time
 - **Multi-Layer Tứ Hóa & `42+8` Classical Patterns:** Supports `analyzeZiweiMultiLayerSihua` (`gengVariant`, `nhamVariant`, *Đồng Hạn*, *Lưu Nhật / Lưu Thời*), `detectStructuredPatterns` (`42` patterns), and `detectDinhTapCuc` (`8` *Định Tạp Cục* rules).
 - **Full Bát Tự Engine & *Cùng Thông Bảo Giám*:** Computes Four Pillars, hidden stems, Ten Gods, quantitative Day Master strength (`bps`), `10` *Đại Vận* cycles (100 years), *Thần Sát*, stem/branch interactions (*Ngũ Hợp*, *Lục Hợp*, *Tam Hợp / Tam Hội*, *Lục Xung*, *Tam Hình*, *Lục Hại*, *Tương Phá*), *Đắc Lệnh/Đắc Địa/Đắc Trợ* & *Tòng Cách* breakdown, unified *Dụng Thần* synthesis (*Phù Ức + Điều Hậu + Thông Quan*), optional *Lưu Niên/Lưu Nguyệt*, and Köppen climate audit notes.
 - **64-Hexagram Chu Dịch (*Tăng San Bốc Dịch*):** Supports deterministic *Mai Hoa* (`castDivinationAtInstant`) and 6-coin *Lục Hào* (`castLiuyaoChart`) with Nạp Giáp, Lục Thân, Lục Thú, Thế/Ứng, *Dụng/Nguyên/Kỵ/Cừu Thần* analysis, *Chân/Giả Tuần Không*, *Ám Động / Nhật Phá / Động Tán*, 10-way moving-line transformations, *Phục Thần* (`HUU_DUNG`/`VO_DUNG`), and hexagram structural diagnostics.
-- **Bundle Size & Speed:** `25,528 B` gzipped ESM (`0` third-party runtime dependencies); `0.1161 ms/op` chart compilation with `0` TS↔Python SHA-256 drift.
+- **Bundle Size & Speed:** `25,486 B` gzipped ESM (`0` third-party runtime dependencies); `0.1161 ms/op` chart compilation with `0` TS↔Python SHA-256 drift.
 
 ---
 

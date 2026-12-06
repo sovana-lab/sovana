@@ -7,9 +7,9 @@ import type {
 
 export const sexagenaryIndex = (stemIndex: number, branchIndex: number) => floorMod(6 * stemIndex - 5 * branchIndex, 60);
 export const compareCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const cmpStar = (a: ZiweiStarIR, b: ZiweiStarIR) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+const cmpStar = (a: ZiweiStarIR, b: ZiweiStarIR) => compareCodePoint(a.name, b.name);
 const a12 = (x: number) => ((x % 12) + 12) % 12;
-const hlStarts = (y: number): [number, number] => y === 2 || y === 6 || y === 10 ? [1, 3] : y === 8 || y === 0 || y === 4 ? [2, 10] : y === 5 || y === 9 || y === 1 ? [3, 10] : [9, 10];
+const hlStarts = (y: number): readonly [number, number] => ([[2, 10], [3, 10], [1, 3], [9, 10]] as const)[y % 4]!;
 const tmBr = (y: number) => [2, 11, 8, 5][y % 4]!;
 const TU_LINH_SET = new Set(['Bạch Hổ', 'Hoa Cái', 'Long Trì', 'Phượng Các']);
 
