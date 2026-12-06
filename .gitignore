@@ -25,6 +25,10 @@ build/
 Thumbs.db
 *.log
 
+# Rust / Cargo
+target/
+rust/*/target/
+
 # Git worktrees
 .worktrees
 .worktrees/

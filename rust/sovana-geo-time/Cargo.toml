@@ -1,0 +1,13 @@
+[package]
+name = "sovana-geo-time"
+version = "0.2.2"
+edition = "2021"
+license = "MIT"
+description = "Zero-dependency Pure Rust NASA JPL DE440s ephemeris, VN/CN lunisolar calendar, Meeus True Solar Time, and Sexagenary Pillars engine — bit-exact RFC 8785 SHA-256 lockstep with TypeScript & Python"
+repository = "https://github.com/sovana-lab/sovana"
+
+[lib]
+name = "sovana_geo_time"
+path = "src/lib.rs"
+
+[dependencies]
