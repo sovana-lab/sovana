@@ -77,4 +77,4 @@ pnpm verify:lockstep
 
 - **License:** [MIT](./LICENSE)
 - **Live Free Community App:** [vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
-- **Voluntary Sponsorship:** [ko-fi.com/vanmenhtuvi](https://ko-fi.com/vanmenhtuvi)
+- **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))
