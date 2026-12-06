@@ -658,6 +658,7 @@ function run10kAlgebraicAndConfluenceGates() {
   ];
   const v2Vectors = [];
   const v2TsShas = [];
+  const v2ScoreTsShas = [];
   const gengVars = ['default', 'duong-vu-am-dong', 'duong-vu-dong-am', 'duong-vu-phu-dong', 'duong-vu-phu-tuong', 'duong-vu-dong-tuong'];
   const nhamVars = ['default', 'luong-tu-ta-vu', 'luong-tu-phu-vu'];
   for (let i = 0; i < 120; i++) {
@@ -687,6 +688,7 @@ function run10kAlgebraicAndConfluenceGates() {
     const dt = detectDinhTapCuc(bp, t.lunarActive.lunarYear, { targetYear });
     const dag = solverPkg.evaluateRulesDAG(ch, phiTinhRules);
     v2TsShas.push(sha256Canonical({ ch, ml, pats, dt, dag }));
+    v2ScoreTsShas.push(sha256Canonical(solverPkg.computeExpertPalaceScores(bp)));
     v2Vectors.push({
       year, month, day, hour, minute: 15, location, gender, targetYear,
       gengVariant, nhamVariant, inquiryDayStemIndex, inquiryHourBranch,
@@ -696,10 +698,11 @@ function run10kAlgebraicAndConfluenceGates() {
     'import json, sys',
     'from sovana.geo_time import normalize_birth_temporal, sha256_canonical',
     'from sovana.kernel import analyze_ziwei_multi_layer_sihua, compile_chart_ir, detect_dinh_tap_cuc, detect_structured_patterns',
-    'from sovana.solver import evaluate_rules_dag',
+    'from sovana.solver import compute_expert_palace_scores, evaluate_rules_dag',
     'payload = json.load(sys.stdin)',
     'rules = payload["rules"]',
     'out = []',
+    'score_out = []',
     'for v in payload["vectors"]:',
     '    t = normalize_birth_temporal(v["year"], v["month"], v["day"], v["hour"], v["minute"], v["location"])',
     '    ch = compile_chart_ir(t, v["gender"], target_year=v["targetYear"], include_bac_phai_phi_tinh=True)',
@@ -709,9 +712,10 @@ function run10kAlgebraicAndConfluenceGates() {
     '    dt = detect_dinh_tap_cuc(bp, t.lunar_active.lunar_year, target_year=v["targetYear"])',
     '    dag = evaluate_rules_dag(ch, rules)',
     '    out.append(sha256_canonical({"ch": ch, "ml": ml, "pats": pats, "dt": dt, "dag": dag}))',
-    'print(json.dumps(out))',
+    '    score_out.append(sha256_canonical(compute_expert_palace_scores(bp)))',
+    'print(json.dumps({"phiTinh": out, "palaceScores": score_out}))',
   ].join('\n');
-  const pyV2Shas = JSON.parse(
+  const pyV2Result = JSON.parse(
     execFileSync('uv', ['run', 'python', '-c', pyV2Script], {
       cwd: repoRoot,
       env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
@@ -720,8 +724,11 @@ function run10kAlgebraicAndConfluenceGates() {
     }).trim(),
   );
   for (let i = 0; i < v2Vectors.length; i++) {
-    if (v2TsShas[i] !== pyV2Shas[i]) {
-      throw new Error(`V2-M1 Phi Tinh lockstep mismatch at ${i}: ${v2TsShas[i]} !== ${pyV2Shas[i]}`);
+    if (v2TsShas[i] !== pyV2Result.phiTinh[i]) {
+      throw new Error(`V2-M1 Phi Tinh lockstep mismatch at ${i}: ${v2TsShas[i]} !== ${pyV2Result.phiTinh[i]}`);
+    }
+    if (v2ScoreTsShas[i] !== pyV2Result.palaceScores[i]) {
+      throw new Error(`V2-M1 Bắc Phái palace scoring lockstep mismatch at ${i}: ${v2ScoreTsShas[i]} !== ${pyV2Result.palaceScores[i]}`);
     }
   }
 
@@ -734,6 +741,7 @@ function run10kAlgebraicAndConfluenceGates() {
     churchRosserBaselineSha256: baselineReportHash,
     extendedSolverAstLockstepVectors: astVectors.length,
     v2M1PhiTinhLockstepVectors: v2Vectors.length,
+    v2M1PalaceScoreLockstepVectors: v2Vectors.length,
     kernelBenchIterations: benchIters,
     kernelMsPerOp: Math.round(kernelMsPerOp * 10000) / 10000,
     bundleSizes,
@@ -764,7 +772,9 @@ function main() {
   const tsChartHashes = [];
   const tsDagHashes = [];
   const tsRectHashes = [];
+  const tsPalaceScoreHashes = [];
   const tsAgg = createHash('sha256');
+  const tsPalaceScoreAgg = createHash('sha256');
 
   const t0 = performance.now();
   for (const v of vectors) {
@@ -773,15 +783,22 @@ function main() {
     const dgHash = sha256Canonical(out.dagReport);
     const rcHash = sha256Canonical(out.rectification);
     const fullHash = sha256Canonical(out);
+    const psHash = sha256Canonical({
+      namPhai: solverPkg.computeExpertPalaceScores(out.chart.ziweiNamPhai),
+      toanThu: solverPkg.computeExpertPalaceScores(out.chart.ziweiToanThu),
+    });
 
     tsChartHashes.push(chHash);
     tsDagHashes.push(dgHash);
     tsRectHashes.push(rcHash);
     tsHashes.push(fullHash);
+    tsPalaceScoreHashes.push(psHash);
     tsAgg.update(fullHash, 'ascii');
+    tsPalaceScoreAgg.update(psHash, 'ascii');
   }
   const tsElapsedMs = performance.now() - t0;
   const tsRoot = tsAgg.digest('hex');
+  const tsPalaceScoreRoot = tsPalaceScoreAgg.digest('hex');
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sovana-fullstack-lockstep-'));
   const inFile = path.join(tmpDir, 'vectors.json');
@@ -798,6 +815,8 @@ function main() {
 
   let mismatches = 0;
   let firstMismatch = null;
+  let palaceScoreMismatches = 0;
+  let firstPalaceScoreMismatch = null;
   for (let i = 0; i < vectors.length; i++) {
     if (tsHashes[i] !== pyOut.fullHashes[i]) {
       mismatches++;
@@ -820,10 +839,28 @@ function main() {
         };
       }
     }
+    if (tsPalaceScoreHashes[i] !== pyOut.palaceScoreHashes[i]) {
+      palaceScoreMismatches++;
+      if (!firstPalaceScoreMismatch) {
+        firstPalaceScoreMismatch = {
+          index: i,
+          vector: vectors[i],
+          tsPalaceScoreSha256: tsPalaceScoreHashes[i],
+          pyPalaceScoreSha256: pyOut.palaceScoreHashes[i],
+        };
+      }
+    }
   }
 
   if (mismatches > 0 || tsRoot !== pyOut.aggregateSha256) {
     console.error('FULL-STACK LOCKSTEP MISMATCH:', JSON.stringify({ mismatches, firstMismatch }, null, 2));
+    process.exit(1);
+  }
+  if (palaceScoreMismatches > 0 || tsPalaceScoreRoot !== pyOut.palaceScoreAggregateSha256) {
+    console.error(
+      'PALACE SCORING LOCKSTEP MISMATCH:',
+      JSON.stringify({ palaceScoreMismatches, firstPalaceScoreMismatch }, null, 2),
+    );
     process.exit(1);
   }
 
@@ -852,6 +889,12 @@ function main() {
       pyElapsedMs: pyOut.elapsedMs,
       pyMsPerVector: pyOut.msPerVector,
       pyChurchRosserVerified: pyOut.pyChurchRosserVerified,
+    },
+    palaceScoringLockstep: {
+      totalVectors: vectors.length,
+      totalChartsScored: vectors.length * 2 + gates.v2M1PalaceScoreLockstepVectors,
+      mismatches: palaceScoreMismatches,
+      aggregateSha256: tsPalaceScoreRoot,
     },
     gates,
   };

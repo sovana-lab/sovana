@@ -24,7 +24,7 @@ import {
   type NhamSihuaVariant,
   type ZiweiSilo,
 } from 'sovana-kernel';
-import { evaluateHopBan } from 'sovana-solver';
+import { computeExpertPalaceScores, evaluateHopBan } from 'sovana-solver';
 
 export interface McpToolAnnotations {
   readOnlyHint: boolean;
@@ -110,7 +110,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'compile_ziwei_chart',
     description:
-      'Compile a deterministic 12-palace Zi Wei Dou Shu (Tử Vi Đẩu Số) chart across Vietnamese Nam Phái (105 natal + 9 Lưu Niên stars), Toàn Thư (104 natal stars), and Bắc Phái Phi Tinh Tứ Hóa schools, including Vô Chính Diệu, Tam Không, Tứ Linh, multi-layer Tứ Hóa, Phi Cung 12x12 matrix, structured classical patterns, Đại Hạn, Lưu Niên, and RFC 8785 SHA-256 verification digest.',
+      'Compile a deterministic 12-palace Zi Wei Dou Shu (Tử Vi Đẩu Số) chart across Vietnamese Nam Phái (105 natal + 9 Lưu Niên stars), Toàn Thư (104 natal stars), and Bắc Phái Phi Tinh Tứ Hóa schools, including deterministic 12-palace scoring (palaceScores, overallPalaceScore), Vô Chính Diệu, Tam Không, Tứ Linh, multi-layer Tứ Hóa, Phi Cung 12x12 matrix, structured classical patterns, Đại Hạn, Lưu Niên, and RFC 8785 SHA-256 verification digest.',
     annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -571,6 +571,11 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           }
         : undefined;
 
+      const palaceScores = computeExpertPalaceScores(primary);
+      const overallPalaceScore = Math.round(
+        palaceScores.reduce((acc, p) => acc + p.score, 0) / palaceScores.length,
+      );
+
       return {
         schemaVersion: chart.schemaVersion,
         chartSha256: sha256Canonical(chart),
@@ -587,6 +592,8 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
                   bacPhaiPhiTinh: chart.ziweiBacPhaiPhiTinh!,
                 }
               : primary,
+        palaceScores,
+        overallPalaceScore,
         ...(includePatterns ? { structuredPatterns: detectStructuredPatterns(primary) } : {}),
         ...(includeDinhTapCuc
           ? {

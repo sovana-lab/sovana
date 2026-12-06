@@ -154,7 +154,9 @@ def main() -> None:
     chart_hashes: list[str] = []
     dag_hashes: list[str] = []
     rect_hashes: list[str] = []
+    palace_score_hashes: list[str] = []
     agg = hashlib.sha256()
+    ps_agg = hashlib.sha256()
 
     t0 = time.perf_counter()
     for v in vectors:
@@ -163,12 +165,20 @@ def main() -> None:
         dg_h = sha256_canonical(out["dagReport"])
         rc_h = sha256_canonical(out["rectification"])
         fl_h = sha256_canonical(out)
+        ps_h = sha256_canonical(
+            {
+                "namPhai": solver_pkg.compute_expert_palace_scores(out["chart"].ziwei_nam_phai),
+                "toanThu": solver_pkg.compute_expert_palace_scores(out["chart"].ziwei_toan_thu),
+            }
+        )
 
         chart_hashes.append(ch_h)
         dag_hashes.append(dg_h)
         rect_hashes.append(rc_h)
         full_hashes.append(fl_h)
+        palace_score_hashes.append(ps_h)
         agg.update(fl_h.encode("ascii"))
+        ps_agg.update(ps_h.encode("ascii"))
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     res = {
@@ -178,6 +188,8 @@ def main() -> None:
         "chartHashes": chart_hashes,
         "dagHashes": dag_hashes,
         "rectHashes": rect_hashes,
+        "palaceScoreAggregateSha256": ps_agg.hexdigest(),
+        "palaceScoreHashes": palace_score_hashes,
         "elapsedMs": round(elapsed_ms, 2),
         "msPerVector": round(elapsed_ms / max(1, len(vectors)), 4),
         "pyChurchRosserVerified": cr_ok,
