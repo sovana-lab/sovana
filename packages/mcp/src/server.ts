@@ -101,10 +101,13 @@ export function handleJsonRpcRequest(raw: unknown): JsonRpcResponse | null {
 
     case 'tools/call': {
       const toolName = typeof params.name === 'string' ? params.name : '';
-      const rawArgs =
-        params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
-          ? (params.arguments as Record<string, unknown>)
-          : {};
+      if (
+        params.arguments !== undefined &&
+        (params.arguments === null || typeof params.arguments !== 'object' || Array.isArray(params.arguments))
+      ) {
+        return makeError(id, -32602, 'Invalid params: arguments must be an object');
+      }
+      const rawArgs = (params.arguments ?? {}) as Record<string, unknown>;
       if (!toolName) {
         return makeError(id, -32602, 'Invalid params: missing tool name');
       }

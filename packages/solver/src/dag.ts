@@ -357,18 +357,17 @@ function evaluateCondition(
       return hit ? ok(`ziwei:${siloId}:star_in_tam_phuong:${cond.palace}:${cond.star}`) : UNMATCHED;
     }
     case 'star_brightness_in': {
-      const searchPalaces =
-        cond.palace !== undefined && cond.palace.length > 0
-          ? (() => {
-              const p = findZiweiPalace(ziwei, cond.palace);
-              return p ? [p] : [];
-            })()
-          : ziwei.palaces;
+      const pal = cond.palace != null && cond.palace.length > 0 ? cond.palace : null;
+      const searchPalaces = pal
+        ? (() => {
+            const p = findZiweiPalace(ziwei, pal);
+            return p ? [p] : [];
+          })()
+        : ziwei.palaces;
       for (const p of searchPalaces) {
         for (const s of [...p.majorStars, ...p.minorStars]) {
           if ((s.name === cond.star || s.sihuaTransform === cond.star) && s.brightness !== null && cond.levels.includes(s.brightness)) {
-            const palLabel = cond.palace !== undefined && cond.palace.length > 0 ? cond.palace : '*';
-            return ok(`ziwei:${siloId}:star_brightness_in:${palLabel}:${cond.star}:${s.brightness}`);
+            return ok(`ziwei:${siloId}:star_brightness_in:${pal ?? '*'}:${cond.star}:${s.brightness}`);
           }
         }
       }
@@ -627,7 +626,7 @@ export function evaluateRulesDAG(
     a.stratum !== b.stratum ? a.stratum - b.stratum : cmpStr(a.nodeId, b.nodeId),
   );
   const normalizedContextFilter =
-    contextFilter !== undefined
+    contextFilter != null
       ? { careerCategory: contextFilter.careerCategory ?? null, setting: contextFilter.setting ?? null }
       : null;
 

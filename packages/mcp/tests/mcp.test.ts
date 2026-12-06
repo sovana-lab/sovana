@@ -288,6 +288,19 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       { name: 'resolve_vietnam_location', arguments: { lat: null, lon: 105.8 } },
       { name: 'resolve_vietnam_location', arguments: { lat: 21.0285 } },
       { name: 'resolve_vietnam_location', arguments: { query: 'Hà Nội', lat: null } },
+      { name: 'resolve_vietnam_location', arguments: { query: '', lat: 21, lon: 105 } },
+      { name: 'resolve_vietnam_location', arguments: { query: '   ', lat: 21, lon: 105 } },
+      // Cross-mode optional fields on convert_vietnam_calendar must always be validated
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, isLeapMonth: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, isLeapMonth: 'invalid' } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, hour: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, minute: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, second: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, leapMonthPolicy: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, lateZiPolicy: null } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, hour: '2abc' } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, leapMonthPolicy: 'bogus' } },
+      { name: 'convert_vietnam_calendar', arguments: { mode: 'lunar_to_solar', year: 1985, month: 2, day: 1, isLeapMonth: true, lateZiPolicy: 'bogus' } },
     ];
     badCases.forEach((tc, idx) => {
       const r = handleJsonRpcRequest({
@@ -299,6 +312,28 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       const p = r?.result as { isError: boolean; content: Array<{ text: string }> };
       expect(p.isError, `Expected isError=true for case #${idx} (${tc.name}): ${JSON.stringify(tc.arguments)}`).toBe(true);
     });
+
+    // Non-object tools/call params.arguments (null, array, primitive) must return JSON-RPC -32602
+    for (const [idx, badArgs] of ([null, [], 'bogus'] as const).entries()) {
+      const r = handleJsonRpcRequest({
+        jsonrpc: '2.0',
+        id: 400 + idx,
+        method: 'tools/call',
+        params: { name: 'resolve_vietnam_location', arguments: badArgs as unknown as Record<string, unknown> },
+      });
+      expect(r?.result).toBeUndefined();
+      expect(r?.error?.code).toBe(-32602);
+      expect(r?.error?.message).toContain('arguments must be an object');
+    }
+
+    // Omitting params.arguments entirely on cast_iching_hexagram still succeeds
+    const omittedArgsCall = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 450,
+      method: 'tools/call',
+      params: { name: 'cast_iching_hexagram' },
+    });
+    expect((omittedArgsCall?.result as { isError: boolean }).isError).toBe(false);
 
     // Valid WGS-84 coordinate lookups still succeed cleanly
     const validCoord = handleJsonRpcRequest({

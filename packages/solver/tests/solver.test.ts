@@ -21,7 +21,12 @@ import {
   sha256Canonical,
   validateQuestionBank,
 } from '../src/index.js';
-import type { BirthTimeWindow, RectificationQuestion, RuleIR } from '../src/index.js';
+import type {
+  BirthTimeWindow,
+  IsomorphicContextFilter,
+  RectificationQuestion,
+  RuleIR,
+} from '../src/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -1421,5 +1426,80 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
       encoding: 'utf-8',
     }).trim();
     expect(sha256Canonical(tsRep)).toBe(pySha);
+  });
+
+  it('handles nullable star_brightness_in palace and null contextFilter in TS <-> Python lockstep', () => {
+    const temporal = normalizeBirthTemporal({
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 30,
+      location: 'Hà Nội',
+    });
+    const chart = compileChartIR({ temporal, gender: 'male' });
+    const tuViBrightness = chart.ziweiNamPhai.palaces
+      .flatMap((p) => p.majorStars)
+      .find((s) => s.name === 'Tử Vi')!.brightness!;
+
+    const nullPalaceRules: RuleIR[] = [
+      {
+        id: 'NULL-PALACE-BRIGHTNESS',
+        silo: 'nam-phai',
+        stratum: 1,
+        domain: 'su_nghiep',
+        polarity: 'CAT',
+        when: {
+          op: 'star_brightness_in',
+          palace: null as unknown as string,
+          star: 'Tử Vi',
+          levels: ['Miếu', 'Vượng', 'Đắc', 'Bình', 'Hãm'],
+        },
+        claimVi: 'Null palace brightness test',
+        classicalSource: 'Test',
+      },
+    ];
+
+    const tsNullPalRep = evaluateRulesDAG(chart, nullPalaceRules);
+    expect(tsNullPalRep.nodes).toHaveLength(1);
+    expect(tsNullPalRep.nodes[0]!.matchedFacts).toEqual([
+      `ziwei:nam-phai:star_brightness_in:*:Tử Vi:${tuViBrightness}`,
+    ]);
+
+    const tsNullCtxRep = evaluateRulesDAG(
+      chart,
+      undefined,
+      null as unknown as IsomorphicContextFilter,
+    );
+    expect(tsNullCtxRep.contextFilter).toBeNull();
+    expect(sha256Canonical(tsNullCtxRep)).toBe(sha256Canonical(evaluateRulesDAG(chart)));
+
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import sha256_canonical',
+      'from sovana.solver import evaluate_rules_dag',
+      'payload = json.load(sys.stdin)',
+      'r_pal = evaluate_rules_dag(payload["chart"], payload["rules"])',
+      'r_ctx = evaluate_rules_dag(payload["chart"], None, None)',
+      'print(json.dumps({',
+      '    "palSha": sha256_canonical(r_pal),',
+      '    "palFacts": r_pal.nodes[0].matched_facts,',
+      '    "ctxSha": sha256_canonical(r_ctx),',
+      '    "ctxVal": r_ctx.context_filter,',
+      '}))',
+    ].join('\n');
+    const pyOut = JSON.parse(
+      execFileSync('uv', ['run', 'python', '-c', pyScript], {
+        cwd: repoRoot,
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+        input: JSON.stringify({ chart, rules: nullPalaceRules }),
+        encoding: 'utf-8',
+      }).trim(),
+    ) as { palSha: string; palFacts: string[]; ctxSha: string; ctxVal: unknown };
+
+    expect(pyOut.palFacts).toEqual(tsNullPalRep.nodes[0]!.matchedFacts);
+    expect(sha256Canonical(tsNullPalRep)).toBe(pyOut.palSha);
+    expect(pyOut.ctxVal).toBeNull();
+    expect(sha256Canonical(tsNullCtxRep)).toBe(pyOut.ctxSha);
   });
 });

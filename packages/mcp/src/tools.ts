@@ -346,8 +346,8 @@ function compilePerson(
 export function callSovanaTool(name: string, args: Record<string, unknown>): Record<string, unknown> {
   switch (name) {
     case 'resolve_vietnam_location': {
-      if (args.query !== undefined && typeof args.query !== 'string') {
-        throw new Error('Field "query" must be a string');
+      if (args.query !== undefined && (typeof args.query !== 'string' || !args.query.trim())) {
+        throw new Error('Field "query" must be a non-empty string');
       }
       let query: LocationQuery;
       if (args.lat !== undefined || args.lon !== undefined) {
@@ -392,6 +392,12 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       }
       const calendarMode = asCalendarMode(args.calendarMode);
       const location = asOptionalString(args.location, 'location', 'Hà Nội');
+      const hour = asInt(args.hour, 'hour', 0, 23, 12);
+      const minute = asInt(args.minute, 'minute', 0, 59, 0);
+      const second = asInt(args.second, 'second', 0, 59, 0);
+      const isLeapMonth = asBool(args.isLeapMonth, 'isLeapMonth', false);
+      const leapMonthPolicy = asLeapPolicy(args.leapMonthPolicy);
+      const lateZiPolicy = asLateZiPolicy(args.lateZiPolicy);
 
       if (mode === 'lunar_to_solar') {
         const lunarYear = asInt(args.year, 'year', 1900, 2100);
@@ -401,7 +407,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           lunarYear,
           lunarMonth,
           lunarDay,
-          isLeapMonth: asBool(args.isLeapMonth, 'isLeapMonth', false),
+          isLeapMonth,
           calendarMode,
           location,
         });
@@ -416,9 +422,6 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
         );
       }
-      const hour = asInt(args.hour, 'hour', 0, 23, 12);
-      const minute = asInt(args.minute, 'minute', 0, 59, 0);
-      const second = asInt(args.second, 'second', 0, 59, 0);
       const temporal = normalizeBirthTemporal({
         year,
         month,
@@ -428,8 +431,8 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         second,
         location,
         calendarMode,
-        leapMonthPolicy: asLeapPolicy(args.leapMonthPolicy),
-        lateZiPolicy: asLateZiPolicy(args.lateZiPolicy),
+        leapMonthPolicy,
+        lateZiPolicy,
       });
       const isLunarDivergentVnCn =
         temporal.lunarVn.lunarYear !== temporal.lunarCn.lunarYear ||

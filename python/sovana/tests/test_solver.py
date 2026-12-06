@@ -1140,3 +1140,73 @@ def test_empty_string_optional_fields_and_palace_aliases_lockstep() -> None:
         encoding="utf-8",
     ).strip()
     assert sha256_canonical(py_rep) == ts_sha
+
+
+def test_nullable_palace_and_context_filter_lockstep() -> None:
+    solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
+    if not solver_dist.exists():
+        pytest.skip("sovana-solver dist not built yet")
+
+    t = normalize_birth_temporal(1990, 6, 15, 14, 30, "Hà Nội")
+    chart = compile_chart_ir(t, "male")
+    tu_vi_brightness = next(
+        s.brightness
+        for p in chart.ziwei_nam_phai.palaces
+        for s in p.major_stars
+        if s.name == "Tử Vi"
+    )
+    assert tu_vi_brightness is not None
+
+    rules = [
+        {
+            "id": "PY-NULL-PALACE-BRIGHTNESS",
+            "silo": "nam-phai",
+            "stratum": 1,
+            "domain": "su_nghiep",
+            "polarity": "CAT",
+            "when": {
+                "op": "star_brightness_in",
+                "palace": None,
+                "star": "Tử Vi",
+                "levels": ["Miếu", "Vượng", "Đắc", "Bình", "Hãm"],
+            },
+            "claimVi": "Null palace test",
+            "classicalSource": "Test",
+        }
+    ]
+    py_pal_rep = evaluate_rules_dag(chart, rules)
+    assert len(py_pal_rep.nodes) == 1
+    assert py_pal_rep.nodes[0].matched_facts == [
+        f"ziwei:nam-phai:star_brightness_in:*:Tử Vi:{tu_vi_brightness}"
+    ]
+
+    py_ctx_rep = evaluate_rules_dag(chart, None, None)
+    assert py_ctx_rep.context_filter is None
+
+    node_script = (
+        "import fs from 'node:fs';"
+        "import { sha256Canonical } from './packages/geo-time/dist/index.js';"
+        "import { evaluateRulesDAG } from './packages/solver/dist/index.js';"
+        "const { chart, rules } = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+        "const rPal = evaluateRulesDAG(chart, rules);"
+        "const rCtx = evaluateRulesDAG(chart, undefined, null);"
+        "console.log(JSON.stringify({"
+        " palSha: sha256Canonical(rPal),"
+        " palFacts: rPal.nodes[0].matchedFacts,"
+        " ctxSha: sha256Canonical(rCtx),"
+        " ctxVal: rCtx.contextFilter"
+        " }));"
+    )
+    ts_out = json.loads(
+        subprocess.check_output(
+            ["node", "--input-type=module", "-e", node_script],
+            cwd=REPO_ROOT,
+            input=json.dumps({"chart": chart.to_canonical_dict(), "rules": rules}),
+            text=True,
+            encoding="utf-8",
+        ).strip()
+    )
+    assert ts_out["palFacts"] == py_pal_rep.nodes[0].matched_facts
+    assert ts_out["palSha"] == sha256_canonical(py_pal_rep)
+    assert ts_out["ctxVal"] is None
+    assert ts_out["ctxSha"] == sha256_canonical(py_ctx_rep)
