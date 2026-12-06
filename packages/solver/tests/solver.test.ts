@@ -5,19 +5,25 @@ import { describe, expect, it } from 'vitest';
 import { normalizeBirthTemporal } from 'sovana-geo-time';
 import { compileChartIR } from 'sovana-kernel';
 import {
+  CAT_AUX_STARS,
   PUBLIC_RECTIFICATION_QUESTIONS,
+  SAT_AUX_STARS,
+  STRONG_SAT_STARS,
   answerQuestion,
   canonicalJson,
   computeCertaintyPriorWeights,
   computeEntropyMillibits,
+  computeExpertPalaceScores,
   computeInvariantIntersection,
   createInitialRectificationState,
   createRectificationSessionFromCharts,
   evalChartPredicate,
   evaluateRulesDAG,
+  getEffectiveMajorStars,
   loadPublicRectificationQuestions,
   loadSampleRules,
   normalizeMicroProbs,
+  scoreTierFromNumber,
   selectNextQuestion,
   sha256Canonical,
   validateQuestionBank,
@@ -1950,5 +1956,191 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
       encoding: 'utf-8',
     }).trim();
     expect(sha256Canonical(tsRep)).toBe(pySha);
+  });
+
+  it('computes unified deterministic 12-palace scores covering tiers, VCD, Tuần/Triệt, Lưu Niên Tứ Hóa, clamping, and TS<->Python lockstep', () => {
+    expect(CAT_AUX_STARS.size).toBe(30);
+    expect(SAT_AUX_STARS.size).toBe(23);
+    expect(STRONG_SAT_STARS.size).toBe(8);
+
+    // Exact tier boundary checks
+    expect(scoreTierFromNumber(98)).toBe('Đại Cát');
+    expect(scoreTierFromNumber(82)).toBe('Đại Cát');
+    expect(scoreTierFromNumber(81)).toBe('Thuận Lợi');
+    expect(scoreTierFromNumber(70)).toBe('Thuận Lợi');
+    expect(scoreTierFromNumber(69)).toBe('Trung Hòa');
+    expect(scoreTierFromNumber(56)).toBe('Trung Hòa');
+    expect(scoreTierFromNumber(55)).toBe('Cần Lưu Tâm');
+    expect(scoreTierFromNumber(45)).toBe('Cần Lưu Tâm');
+    expect(scoreTierFromNumber(44)).toBe('Báo Động');
+    expect(scoreTierFromNumber(25)).toBe('Báo Động');
+
+    const temporal = normalizeBirthTemporal({
+      year: 1980,
+      month: 8,
+      day: 15,
+      hour: 0,
+      minute: 30,
+      location: 'Đà Nẵng',
+    });
+    const chartWithLn = compileChartIR({
+      temporal,
+      gender: 'male',
+      targetYear: 2026,
+      includeBacPhaiPhiTinh: true,
+    });
+    const scores = computeExpertPalaceScores(chartWithLn.ziweiNamPhai);
+    expect(scores).toHaveLength(12);
+    for (let i = 0; i < 12; i++) {
+      const s = scores[i]!;
+      expect(s.branchIndex).toBe(i);
+      expect(Number.isInteger(s.score)).toBe(true);
+      expect(s.score).toBeGreaterThanOrEqual(25);
+      expect(s.score).toBeLessThanOrEqual(98);
+      expect(s.tierVi).toBe(scoreTierFromNumber(s.score));
+      expect(s.catStars.length).toBeLessThanOrEqual(4);
+      expect(s.satStars.length).toBeLessThanOrEqual(4);
+      expect(s.externalSupports.length).toBeLessThanOrEqual(2);
+      expect(s.externalPressures.length).toBeLessThanOrEqual(2);
+      expect(s.summaryVi.length).toBeGreaterThan(0);
+    }
+
+    // VCD palace borrows major stars from opposite palace
+    const vcdPalace = chartWithLn.ziweiNamPhai.palaces.find((p) => p.voChinhDieu)!;
+    expect(vcdPalace).toBeDefined();
+    expect(getEffectiveMajorStars(vcdPalace)).toEqual(vcdPalace.borrowedMajorStars);
+    const vcdScore = scores[vcdPalace.branchIndex]!;
+    expect(vcdScore.isVoChinhDieu).toBe(true);
+    expect(vcdScore.summaryVi.startsWith('Vô Chính Diệu (mượn ')).toBe(true);
+
+    // Deterministic synthetic chart testing clamping [25, 98], Tuần/Triệt rescue vs delay, VCD Tam Không, and Lưu Niên Tứ Hóa delta
+    const baseSheet = structuredClone(chartWithLn.ziweiNamPhai);
+    for (const p of baseSheet.palaces) {
+      p.majorStars = [{ name: 'Tử Vi', category: 'major', brightness: 'Bình', sihuaTransform: null }];
+      p.minorStars = [];
+      p.voChinhDieu = false;
+      p.borrowedMajorStars = [];
+      p.tamKhongTypes = [];
+      p.tuanTrung = false;
+      p.trietLo = false;
+    }
+    baseSheet.luuNien = null;
+
+    // Palace 0: Extreme upper clamp -> 98 (Miếu + Hóa Lộc + capped +22 aux + strong neighbors)
+    baseSheet.palaces[0]!.majorStars = [
+      { name: 'Tử Vi', category: 'major', brightness: 'Miếu', sihuaTransform: 'Hóa Lộc' },
+    ];
+    baseSheet.palaces[0]!.minorStars = [
+      { name: 'Lộc Tồn', category: 'auxiliary', brightness: 'Miếu', sihuaTransform: null },
+      { name: 'Tả Phụ', category: 'auxiliary', brightness: 'Miếu', sihuaTransform: null },
+      { name: 'Hữu Bật', category: 'auxiliary', brightness: 'Miếu', sihuaTransform: null },
+      { name: 'Thiên Khôi', category: 'auxiliary', brightness: 'Miếu', sihuaTransform: null },
+      { name: 'Thiên Việt', category: 'auxiliary', brightness: 'Miếu', sihuaTransform: null },
+    ];
+    // Palace 4 & 8 (tam hợp with 0) and 6 (opposite 0) also strong so 64 + 36 + opp*0.25 + tri*0.18 > 98
+    for (const idx of [4, 6, 8]) {
+      baseSheet.palaces[idx]!.majorStars = [
+        { name: 'Thiên Phủ', category: 'major', brightness: 'Miếu', sihuaTransform: 'Hóa Lộc' },
+      ];
+      baseSheet.palaces[idx]!.minorStars = [
+        { name: 'Lộc Tồn', category: 'auxiliary', brightness: null, sihuaTransform: null },
+        { name: 'Tả Phụ', category: 'auxiliary', brightness: null, sihuaTransform: null },
+        { name: 'Hữu Bật', category: 'auxiliary', brightness: null, sihuaTransform: null },
+      ];
+    }
+
+    // Palace 1: Extreme lower clamp -> 25 (Hãm + Hóa Kỵ + heavy sát + weak opposite 7 & tam hợp 5, 9)
+    for (const idx of [1, 5, 7, 9]) {
+      baseSheet.palaces[idx]!.majorStars = [
+        { name: 'Thái Dương', category: 'major', brightness: 'Hãm', sihuaTransform: 'Hóa Kỵ' },
+      ];
+      baseSheet.palaces[idx]!.minorStars = [
+        { name: 'Kình Dương', category: 'sha', brightness: 'Hãm', sihuaTransform: null },
+        { name: 'Đà La', category: 'sha', brightness: 'Hãm', sihuaTransform: null },
+        { name: 'Hỏa Tinh', category: 'sha', brightness: 'Hãm', sihuaTransform: null },
+        { name: 'Linh Tinh', category: 'sha', brightness: 'Hãm', sihuaTransform: null },
+      ];
+    }
+
+    // Palace 2: Tuần/Triệt delay on Miếu major star (-5) vs neutral
+    const neutralBeforeTt = computeExpertPalaceScores(baseSheet);
+    expect(neutralBeforeTt[0]!.score).toBe(98);
+    expect(neutralBeforeTt[0]!.tierVi).toBe('Đại Cát');
+    expect(neutralBeforeTt[1]!.score).toBe(25);
+    expect(neutralBeforeTt[1]!.tierVi).toBe('Báo Động');
+
+    // Tuần/Triệt rescue (+4 on Hãm major star) vs delay (-5 on Miếu major star)
+    const ttSheet = structuredClone(baseSheet);
+    ttSheet.palaces[2]!.majorStars = [
+      { name: 'Thiên Cơ', category: 'major', brightness: 'Miếu', sihuaTransform: null },
+    ];
+    ttSheet.palaces[3]!.majorStars = [
+      { name: 'Cự Môn', category: 'major', brightness: 'Hãm', sihuaTransform: null },
+    ];
+    const withoutTt = computeExpertPalaceScores(ttSheet);
+    ttSheet.palaces[2]!.trietLo = true;
+    ttSheet.palaces[3]!.tuanTrung = true;
+    ttSheet.palaces[3]!.trietLo = true;
+    const withTt = computeExpertPalaceScores(ttSheet);
+    expect(withTt[2]!.score).toBe(withoutTt[2]!.score - 5);
+    expect(withTt[2]!.tuanTrietFlags).toEqual(['Triệt']);
+    expect(withTt[2]!.summaryVi).toContain('có Triệt án ngữ');
+    expect(withTt[3]!.score).toBe(withoutTt[3]!.score + 4);
+    expect(withTt[3]!.tuanTrietFlags).toEqual(['Tuần', 'Triệt']);
+    expect(withTt[3]!.summaryVi).toContain('gặp cả Tuần lẫn Triệt');
+
+    // VCD Tam Không boost (+3) vs without Tam Không (-4) = +7 delta
+    const vcdSheet = structuredClone(baseSheet);
+    vcdSheet.palaces[10]!.voChinhDieu = true;
+    vcdSheet.palaces[10]!.majorStars = [];
+    vcdSheet.palaces[10]!.borrowedMajorStars = [
+      { name: 'Thiên Đồng', category: 'major', brightness: 'Vượng', sihuaTransform: null },
+    ];
+    vcdSheet.palaces[10]!.tamKhongTypes = [];
+    const vcdNoTk = computeExpertPalaceScores(vcdSheet);
+    vcdSheet.palaces[10]!.tamKhongTypes = ['Tuần Không'];
+    const vcdWithTk = computeExpertPalaceScores(vcdSheet);
+    expect(vcdWithTk[10]!.score).toBe(vcdNoTk[10]!.score + 7);
+
+    // Lưu Niên Tứ Hóa delta (+4 Lộc on branch 2, -6 Kỵ on branch 11)
+    const lnSheet = structuredClone(baseSheet);
+    const noLnScores = computeExpertPalaceScores(lnSheet);
+    lnSheet.luuNien = {
+      ...chartWithLn.ziweiNamPhai.luuNien!,
+      luuNienSihua: [
+        { transform: 'Hóa Lộc', starName: 'Tử Vi', branchIndex: 2, palaceName: lnSheet.palaces[2]!.palaceName },
+        { transform: 'Hóa Kỵ', starName: 'Tử Vi', branchIndex: 11, palaceName: lnSheet.palaces[11]!.palaceName },
+      ],
+    };
+    const withLnScores = computeExpertPalaceScores(lnSheet);
+    expect(withLnScores[2]!.score).toBe(noLnScores[2]!.score + 4);
+    expect(withLnScores[11]!.score).toBe(noLnScores[11]!.score - 6);
+
+    // Cross-runtime TS <-> Python SHA-256 lockstep across real + synthetic sheets
+    const sheetsToVerify = [
+      chartWithLn.ziweiNamPhai,
+      chartWithLn.ziweiToanThu,
+      chartWithLn.ziweiBacPhaiPhiTinh!,
+      ttSheet,
+      vcdSheet,
+      lnSheet,
+    ];
+    const tsShas = sheetsToVerify.map((sh) => sha256Canonical(computeExpertPalaceScores(sh)));
+    const pyScript = [
+      'import json, sys',
+      'from sovana.geo_time import sha256_canonical',
+      'from sovana.solver import compute_expert_palace_scores',
+      'sheets = json.load(sys.stdin)',
+      'print(json.dumps([sha256_canonical(compute_expert_palace_scores(s)) for s in sheets]))',
+    ].join('\n');
+    const pyShas = JSON.parse(
+      execFileSync('uv', ['run', 'python', '-c', pyScript], {
+        cwd: repoRoot,
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+        input: JSON.stringify(sheetsToVerify),
+        encoding: 'utf-8',
+      }).trim(),
+    ) as string[];
+    expect(pyShas).toEqual(tsShas);
   });
 });

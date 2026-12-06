@@ -143,3 +143,23 @@ class RectificationSession(SovanaModel):
     state: RectificationState
     compiled_bank: list[RectificationQuestion]
     chart_features: list[ChartRectificationFeatures]
+
+
+ExpertScoreTierVi = Literal["Đại Cát", "Thuận Lợi", "Trung Hòa", "Cần Lưu Tâm", "Báo Động"]
+
+
+class ExpertPalaceScore(SovanaModel):
+    branch_index: int
+    branch_vi: str
+    palace_name: str
+    score: int
+    tier_vi: ExpertScoreTierVi
+    is_vo_chinh_dieu: bool
+    effective_major_stars: list[str]
+    cat_stars: list[str]
+    sat_stars: list[str]
+    external_supports: list[str]
+    external_pressures: list[str]
+    tuan_triet_flags: list[str]
+    summary_vi: str
+

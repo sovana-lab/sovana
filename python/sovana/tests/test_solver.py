@@ -12,17 +12,23 @@ import pytest
 from sovana.geo_time import canonical_json, normalize_birth_temporal, sha256_canonical
 from sovana.kernel import compile_chart_ir
 from sovana.solver import (
+    CAT_AUX_STARS,
     PUBLIC_RECTIFICATION_QUESTIONS,
+    SAT_AUX_STARS,
+    STRONG_SAT_STARS,
     answer_question,
     compute_certainty_prior_weights,
     compute_entropy_millibits,
+    compute_expert_palace_scores,
     compute_invariant_intersection,
     create_initial_rectification_state,
     create_rectification_session_from_charts,
     eval_chart_predicate,
     evaluate_rules_dag,
+    get_effective_major_stars,
     load_sample_rules,
     normalize_micro_probs,
+    score_tier_from_number,
     select_next_question,
     validate_question_bank,
 )
@@ -1471,5 +1477,185 @@ def test_ast_edge_coercion_subtype_and_relative_palace_validation_lockstep() -> 
         encoding="utf-8",
     ).strip()
     assert sha256_canonical(py_rep) == ts_sha
+
+
+def test_unified_expert_palace_scores_and_ts_lockstep() -> None:
+    assert len(CAT_AUX_STARS) == 30
+    assert len(SAT_AUX_STARS) == 23
+    assert len(STRONG_SAT_STARS) == 8
+
+    assert score_tier_from_number(98) == "Đại Cát"
+    assert score_tier_from_number(82) == "Đại Cát"
+    assert score_tier_from_number(81) == "Thuận Lợi"
+    assert score_tier_from_number(70) == "Thuận Lợi"
+    assert score_tier_from_number(69) == "Trung Hòa"
+    assert score_tier_from_number(56) == "Trung Hòa"
+    assert score_tier_from_number(55) == "Cần Lưu Tâm"
+    assert score_tier_from_number(45) == "Cần Lưu Tâm"
+    assert score_tier_from_number(44) == "Báo Động"
+    assert score_tier_from_number(25) == "Báo Động"
+
+    temporal = normalize_birth_temporal(1980, 8, 15, 0, 30, "Đà Nẵng")
+    chart = compile_chart_ir(temporal, "male", target_year=2026, include_bac_phai_phi_tinh=True)
+    scores = compute_expert_palace_scores(chart.ziwei_nam_phai)
+    assert len(scores) == 12
+    for idx, ps in enumerate(scores):
+        assert ps.branch_index == idx
+        assert 25 <= ps.score <= 98
+        assert ps.tier_vi == score_tier_from_number(ps.score)
+        assert len(ps.cat_stars) <= 4
+        assert len(ps.sat_stars) <= 4
+        assert len(ps.external_supports) <= 2
+        assert len(ps.external_pressures) <= 2
+        assert ps.summary_vi
+
+    vcd_palace = next(p for p in chart.ziwei_nam_phai.palaces if p.vo_chinh_dieu)
+    assert get_effective_major_stars(vcd_palace) == list(vcd_palace.borrowed_major_stars)
+    assert scores[vcd_palace.branch_index].is_vo_chinh_dieu is True
+    assert scores[vcd_palace.branch_index].summary_vi.startswith("Vô Chính Diệu (mượn ")
+
+    # Synthetic sheet: [25, 98] clamping, Tuần/Triệt rescue vs delay, VCD Tam Không, Lưu Niên delta
+    base_dict = chart.ziwei_nam_phai.to_canonical_dict()
+    for p in base_dict["palaces"]:
+        p["majorStars"] = [
+            {"name": "Tử Vi", "category": "major", "brightness": "Bình", "sihuaTransform": None}
+        ]
+        p["minorStars"] = []
+        p["voChinhDieu"] = False
+        p["borrowedMajorStars"] = []
+        p["tamKhongTypes"] = []
+        p["tuanTrung"] = False
+        p["trietLo"] = False
+    base_dict["luuNien"] = None
+
+    base_dict["palaces"][0]["majorStars"] = [
+        {"name": "Tử Vi", "category": "major", "brightness": "Miếu", "sihuaTransform": "Hóa Lộc"}
+    ]
+    base_dict["palaces"][0]["minorStars"] = [
+        {"name": n, "category": "auxiliary", "brightness": "Miếu", "sihuaTransform": None}
+        for n in ("Lộc Tồn", "Tả Phụ", "Hữu Bật", "Thiên Khôi", "Thiên Việt")
+    ]
+    for idx in (4, 6, 8):
+        base_dict["palaces"][idx]["majorStars"] = [
+            {
+                "name": "Thiên Phủ",
+                "category": "major",
+                "brightness": "Miếu",
+                "sihuaTransform": "Hóa Lộc",
+            }
+        ]
+        base_dict["palaces"][idx]["minorStars"] = [
+            {"name": n, "category": "auxiliary", "brightness": None, "sihuaTransform": None}
+            for n in ("Lộc Tồn", "Tả Phụ", "Hữu Bật")
+        ]
+
+    for idx in (1, 5, 7, 9):
+        base_dict["palaces"][idx]["majorStars"] = [
+            {
+                "name": "Thái Dương",
+                "category": "major",
+                "brightness": "Hãm",
+                "sihuaTransform": "Hóa Kỵ",
+            }
+        ]
+        base_dict["palaces"][idx]["minorStars"] = [
+            {"name": n, "category": "sha", "brightness": "Hãm", "sihuaTransform": None}
+            for n in ("Kình Dương", "Đà La", "Hỏa Tinh", "Linh Tinh")
+        ]
+
+    clamped = compute_expert_palace_scores(base_dict)
+    assert clamped[0].score == 98
+    assert clamped[0].tier_vi == "Đại Cát"
+    assert clamped[1].score == 25
+    assert clamped[1].tier_vi == "Báo Động"
+
+    # Tuần/Triệt delay (-5 on Miếu) & rescue (+4 on Hãm)
+    tt_dict = json.loads(json.dumps(base_dict))
+    tt_dict["palaces"][2]["majorStars"] = [
+        {"name": "Thiên Cơ", "category": "major", "brightness": "Miếu", "sihuaTransform": None}
+    ]
+    tt_dict["palaces"][3]["majorStars"] = [
+        {"name": "Cự Môn", "category": "major", "brightness": "Hãm", "sihuaTransform": None}
+    ]
+    before_tt = compute_expert_palace_scores(tt_dict)
+    tt_dict["palaces"][2]["trietLo"] = True
+    tt_dict["palaces"][3]["tuanTrung"] = True
+    tt_dict["palaces"][3]["trietLo"] = True
+    after_tt = compute_expert_palace_scores(tt_dict)
+    assert after_tt[2].score == before_tt[2].score - 5
+    assert after_tt[2].tuan_triet_flags == ["Triệt"]
+    assert after_tt[3].score == before_tt[3].score + 4
+    assert after_tt[3].tuan_triet_flags == ["Tuần", "Triệt"]
+
+    # VCD Tam Không (+3 vs -4 => +7 delta)
+    vcd_dict = json.loads(json.dumps(base_dict))
+    vcd_dict["palaces"][10]["voChinhDieu"] = True
+    vcd_dict["palaces"][10]["majorStars"] = []
+    vcd_dict["palaces"][10]["borrowedMajorStars"] = [
+        {"name": "Thiên Đồng", "category": "major", "brightness": "Vượng", "sihuaTransform": None}
+    ]
+    vcd_no_tk = compute_expert_palace_scores(vcd_dict)
+    vcd_dict["palaces"][10]["tamKhongTypes"] = ["Tuần Không"]
+    vcd_with_tk = compute_expert_palace_scores(vcd_dict)
+    assert vcd_with_tk[10].score == vcd_no_tk[10].score + 7
+
+    # Lưu Niên Tứ Hóa delta (+4 Lộc, -6 Kỵ)
+    ln_dict = json.loads(json.dumps(base_dict))
+    no_ln = compute_expert_palace_scores(ln_dict)
+    orig_ln = chart.ziwei_nam_phai.luu_nien
+    assert orig_ln is not None
+    ln_payload = orig_ln.to_canonical_dict()
+    ln_payload["luuNienSihua"] = [
+        {
+            "transform": "Hóa Lộc",
+            "starName": "Tử Vi",
+            "branchIndex": 2,
+            "palaceName": ln_dict["palaces"][2]["palaceName"],
+        },
+        {
+            "transform": "Hóa Kỵ",
+            "starName": "Tử Vi",
+            "branchIndex": 11,
+            "palaceName": ln_dict["palaces"][11]["palaceName"],
+        },
+    ]
+    ln_dict["luuNien"] = ln_payload
+    with_ln = compute_expert_palace_scores(ln_dict)
+    assert with_ln[2].score == no_ln[2].score + 4
+    assert with_ln[11].score == no_ln[11].score - 6
+
+    solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
+    if not solver_dist.exists():
+        pytest.skip("sovana-solver dist not built yet")
+
+    assert chart.ziwei_bac_phai_phi_tinh is not None
+    sheets = [
+        chart.ziwei_nam_phai.to_canonical_dict(),
+        chart.ziwei_toan_thu.to_canonical_dict(),
+        chart.ziwei_bac_phai_phi_tinh.to_canonical_dict(),
+        tt_dict,
+        vcd_dict,
+        ln_dict,
+    ]
+    py_shas = [sha256_canonical(compute_expert_palace_scores(s)) for s in sheets]
+    node_script = (
+        "import fs from 'node:fs';"
+        "import { sha256Canonical } from './packages/geo-time/dist/index.js';"
+        "import { computeExpertPalaceScores } from './packages/solver/dist/index.js';"
+        "const sheets = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+        "const hashes = sheets.map((s) => sha256Canonical(computeExpertPalaceScores(s)));"
+        "console.log(JSON.stringify(hashes));"
+    )
+    ts_shas = json.loads(
+        subprocess.check_output(
+            ["node", "--input-type=module", "-e", node_script],
+            cwd=REPO_ROOT,
+            input=json.dumps(sheets),
+            text=True,
+            encoding="utf-8",
+        ).strip()
+    )
+    assert py_shas == ts_shas
+
 
 

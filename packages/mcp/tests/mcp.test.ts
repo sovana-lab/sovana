@@ -121,11 +121,31 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     }) as {
       chartSha256: string;
       ziwei: { namPhai: { palaces: unknown[] }; toanThu: { palaces: unknown[] } };
+      palaceScores: Array<{
+        branchIndex: number;
+        palaceName: string;
+        score: number;
+        tierVi: string;
+        summaryVi: string;
+      }>;
+      overallPalaceScore: number;
       structuredPatterns: unknown[];
     };
     expect(zw.chartSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(zw.ziwei.namPhai.palaces).toHaveLength(12);
     expect(zw.ziwei.toanThu.palaces).toHaveLength(12);
+    expect(zw.palaceScores).toHaveLength(12);
+    const validTiers = new Set(['Đại Cát', 'Thuận Lợi', 'Trung Hòa', 'Cần Lưu Tâm', 'Báo Động']);
+    for (const ps of zw.palaceScores) {
+      expect(Number.isInteger(ps.score)).toBe(true);
+      expect(ps.score).toBeGreaterThanOrEqual(25);
+      expect(ps.score).toBeLessThanOrEqual(98);
+      expect(validTiers.has(ps.tierVi)).toBe(true);
+      expect(ps.summaryVi.length).toBeGreaterThan(0);
+    }
+    expect(zw.overallPalaceScore).toBe(
+      Math.round(zw.palaceScores.reduce((acc, p) => acc + p.score, 0) / zw.palaceScores.length),
+    );
     expect(Array.isArray(zw.structuredPatterns)).toBe(true);
 
     const bazi = callSovanaTool('compile_bazi_chart', {
@@ -170,6 +190,8 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       inquiryHourBranch: 4,
     }) as {
       ziwei: { namPhai: unknown; toanThu: unknown; bacPhaiPhiTinh: { silo: string } };
+      palaceScores: unknown[];
+      overallPalaceScore: number;
       multiLayerSihua: {
         silo: string;
         nhamVariant: string;
@@ -185,6 +207,9 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       };
     };
     expect(bpRes.ziwei.bacPhaiPhiTinh.silo).toBe('bac-phai-phi-tinh');
+    expect(bpRes.palaceScores).toHaveLength(12);
+    expect(bpRes.overallPalaceScore).toBeGreaterThanOrEqual(25);
+    expect(bpRes.overallPalaceScore).toBeLessThanOrEqual(98);
     expect(bpRes.multiLayerSihua.silo).toBe('bac-phai-phi-tinh');
     expect(bpRes.multiLayerSihua.nhamVariant).toBe('luong-tu-phu-vu');
     expect(bpRes.multiLayerSihua.phiCungMatrix.flat(2)).toHaveLength(48);
@@ -211,7 +236,17 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       location: 'Hà Nội',
       targetYear: 2026,
       includeDinhTapCuc: true,
-    }) as { dinhTapCuc: { targetYear: number; allHits: unknown[] } };
+    }) as {
+      palaceScores: Array<{ score: number }>;
+      overallPalaceScore: number;
+      dinhTapCuc: { targetYear: number; allHits: unknown[] };
+    };
+    expect(zwDinhTap.palaceScores).toHaveLength(12);
+    expect(zwDinhTap.overallPalaceScore).toBe(
+      Math.round(
+        zwDinhTap.palaceScores.reduce((acc, p) => acc + p.score, 0) / zwDinhTap.palaceScores.length,
+      ),
+    );
     expect(zwDinhTap.dinhTapCuc.targetYear).toBe(2026);
     expect(Array.isArray(zwDinhTap.dinhTapCuc.allHits)).toBe(true);
 
