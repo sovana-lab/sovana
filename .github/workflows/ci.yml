@@ -76,3 +76,6 @@ jobs:
 
       - name: Verify cross-runtime SHA-256 lockstep
         run: pnpm verify:lockstep
+
+      - name: Run Rust workspace SHA-256 lockstep tests
+        run: cargo test --manifest-path rust/Cargo.toml --release

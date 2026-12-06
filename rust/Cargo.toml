@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "sovana-geo-time",
+]
+
+[workspace.package]
+version = "0.2.2"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/sovana-lab/sovana"
