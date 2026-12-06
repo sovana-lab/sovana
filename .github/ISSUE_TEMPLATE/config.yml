@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ecosystem Discussions (tuvi-master)
+    url: https://github.com/sovana-lab/tuvi-master/discussions
+    about: Ask questions, discuss V2 roadmap milestones, or coordinate across SOVANA and VẬN MỆNH.
+  - name: SOVANA Engine Discussions
+    url: https://github.com/sovana-lab/sovana/discussions
+    about: Discuss ephemeris, GIS, MCP integrations, and polyglot lockstep questions.
+  - name: Report a Security Vulnerability
+    url: https://github.com/sovana-lab/sovana/security/advisories/new
+    about: Privately disclose security vulnerabilities without opening a public issue.

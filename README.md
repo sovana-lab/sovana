@@ -15,7 +15,8 @@
 <p align="center">
   <strong>Live Free Community App:</strong> <a href="https://vanmenh-tuvi.vercel.app">vanmenh-tuvi.vercel.app</a> ·
   <strong>Sponsor / Donate:</strong> <a href="https://ko-fi.com/vanmenhtuvi">ko-fi.com/vanmenhtuvi</a> ·
-  <strong>MCP:</strong> <code>npx -y sovana-mcp</code> ·
+  <strong>MCP:</strong> <code>npx -y sovana-mcp@0.2.0</code> ·
+  <strong>Community:</strong> <a href="https://github.com/sovana-lab/tuvi-master/discussions">Discussions</a> ·
   <strong>License:</strong> Clean-Room MIT
 </p>
 
@@ -28,24 +29,24 @@ LLMs cannot reliably compute lunisolar dates, solar terms, historical timezones,
 | Real-World Edge Case | Typical Calendar / Horoscope Library | SOVANA (`sovana-*` · `sovana`) |
 |---|---|---|
 | **Pre-1975 South Vietnam births** (`1960–1975` RVN `UTC+8` vs DRV `UTC+7`, `1945 UTC+9`) | Hardcodes `UTC+7` → shifts night births by 1 shichen (wrong Mệnh palace) | Statutory historical timezone regime resolver split along the 17th parallel |
-| **VN `UTC+7` (`Quyết định 121-CP`) vs CN `UTC+8` lunar divergences** (`1968`, `1985`, `2007`, `2030`) | Treats Beijing lunar calendar as Vietnam lunar calendar | Dual-calendar NASA JPL **`DE440s`** ephemeris (`58.9 KB` binary, `1900–2100`), automatically flags divergences |
-| **Vietnam 2025 Administrative Merger** (`Nghị quyết 202/2025/QH15`: `63 → 34` provinces) | Unmapped or stale province list | Bidirectional GIS: **63 legacy provinces (~705 districts) ↔ 34 post-2025 provinces** + historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`) |
+| **VN `UTC+7` (`Quyết định 121-CP`) vs CN `UTC+8` lunar divergences** (`1968`, `1985`, `2007`, `2030`) | Treats Beijing lunar calendar as Vietnam lunar calendar | Dual-calendar NASA JPL **`DE440s`** ephemeris (`58,904 B` / `58.9 KB` binary, `73,414` days `1900–2100`), automatically flags `2,874` divergent days |
+| **Vietnam 2025 Administrative Merger** (`Nghị quyết 202/2025/QH15`: `63 → 34` provinces) | Unmapped or stale province list | Bidirectional GIS: **63 legacy provinces (696 legacy districts) ↔ 34 post-2025 provinces** + `26` historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`) + `24` special zones |
 | **True Solar Time & Geodesics** | Uses civil clock time directly | Meeus Equation of Time + longitude meridian offset + WGS-84 Vincenty geodesic azimuth |
-| **Cross-School Integrity** | Mixes Vietnamese *Nam Phái* and *Toàn Thư* rules silently | Compiles isolated `nam-phai` (109 stars) & `toan-thu` charts side-by-side with explicit `empiricalForks` |
-| **AI Agents & Hallucination Control** | Prompts ask LLM to calculate dates/stars | First-class zero-dependency **MCP server (`npx -y sovana-mcp`)**, **5 Thầy Số Agent Skills**, **5 Slash Commands**, **2 Specialist Subagents** & RFC 8785 SHA-256 digests |
+| **Cross-School Integrity** | Mixes Vietnamese *Nam Phái* and *Toàn Thư* rules silently | Compiles isolated `nam-phai` (`105` natal stars: `14` major + `91` auxiliary/ring/sha, plus `9` Lưu Niên transit stars) & `toan-thu` (`104` natal stars) charts side-by-side with explicit `empiricalForks` |
+| **AI Agents & Hallucination Control** | Prompts ask LLM to calculate dates/stars | First-class zero-dependency **MCP server (`npx -y sovana-mcp@0.2.0`)**, **5 Thầy Số Agent Skills**, **5 Slash Commands**, **2 Specialist Subagents** & RFC 8785 SHA-256 digests |
 
 ---
 
-## Quickstart 1: Cross-Harness Agent Plugin + `npx -y sovana-mcp`
+## Quickstart 1: Cross-Harness Agent Plugin + `npx -y sovana-mcp@0.2.0`
 
-SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **Skills**, **Slash Commands**, **Specialist Subagents**, **Operating Rules**, and **MCP Tools** (`npx -y sovana-mcp`) with native manifests for every major AI coding harness:
+SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **Skills**, **Slash Commands**, **Specialist Subagents**, **Operating Rules**, and **MCP Tools** (`npx -y sovana-mcp@0.2.0`) with native manifests for every major AI coding harness:
 
 | Harness | Install / Connect Command | Native Manifest |
 |---|---|---|
-| **Claude Code** | `/plugin marketplace add nguyenthanhthe/sovana` then `/plugin install sovana` | `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.mcp.json` |
-| **Any Agent (`skills.sh`)** | `npx skills add nguyenthanhthe/sovana` | `skills/*/SKILL.md` |
-| **Gemini CLI** | `gemini extensions install https://github.com/nguyenthanhthe/sovana` | `gemini-extension.json`, `GEMINI.md` |
-| **Antigravity** | Install plugin from repository URL or configure `mcp_config.json` | `plugin.json`, `mcp_config.json`, `rules/AGENTS.md` |
+| **Claude Code** | `/plugin marketplace add sovana-lab/sovana` then `/plugin install sovana` | `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.mcp.json` |
+| **Any Agent (`skills.sh`)** | `npx skills add sovana-lab/sovana` | `skills/*/SKILL.md` |
+| **Gemini CLI** | `gemini extensions install https://github.com/sovana-lab/sovana` | `gemini-extension.json`, `GEMINI.md` |
+| **Antigravity** | Install plugin from `https://github.com/sovana-lab/sovana` or configure `mcp_config.json` | `plugin.json`, `mcp_config.json`, `rules/AGENTS.md` |
 | **Cursor** | Install plugin from `.cursor-plugin/plugin.json` or use `.mcp.json` | `.cursor-plugin/plugin.json`, `.mcp.json` |
 | **OpenCode** | Clone/open repo (auto-loads `opencode.json` + `AGENTS.md`) | `opencode.json`, `AGENTS.md` |
 | **OpenAI Codex** | Reads `AGENTS.md` + `skills/` natively; add 3-line `[mcp_servers.sovana]` block below | `AGENTS.md`, `skills/*/SKILL.md` |
@@ -87,7 +88,7 @@ args = ["-y", "sovana-mcp"]
 <summary><strong>Run From Local Source (Without npm Registry)</strong></summary>
 
 ```bash
-git clone https://github.com/nguyenthanhthe/sovana.git
+git clone https://github.com/sovana-lab/sovana.git
 cd sovana
 pnpm install && pnpm build
 node packages/mcp/dist/cli.js --version
@@ -100,7 +101,7 @@ Point your MCP client `command` to `node` and `args` to `["/absolute/path/to/sov
 
 | Layer | Included Components |
 |---|---|
-| **5 Specialist Skills (`skills/`)** | `thay-tu-vi` (Nam Phái 109 stars & Toàn Thư) · `thay-dinh-gio` (Blind Birth-Hour Rectification) · `thay-bat-tu` (Four Pillars & *Cùng Thông Bảo Giám* Điều Hậu) · `thay-gieo-que` (64-hexagram Chu Dịch & Lục Hào) · `thay-hop-ban` (2-chart Synastry for Marriage & Co-Founders) |
+| **5 Specialist Skills (`skills/`)** | `thay-tu-vi` (Nam Phái `105` natal + `9` Lưu Niên stars & Toàn Thư `104` natal stars) · `thay-dinh-gio` (Blind Birth-Hour Rectification) · `thay-bat-tu` (Four Pillars & *Cùng Thông Bảo Giám* Điều Hậu) · `thay-gieo-que` (64-hexagram Chu Dịch & Lục Hào) · `thay-hop-ban` (2-chart Synastry for Marriage & Co-Founders) |
 | **5 Slash Commands (`commands/`)** | `/tu-vi` · `/dinh-gio` · `/bat-tu` · `/gieo-que` · `/hop-ban` |
 | **2 Specialist Subagents (`agents/`)** | `sovana-diviner` (multi-system chart reading) · `sovana-rectifier` (ambiguous shichen & pre-1975 timezone rectification) |
 | **6 Deterministic MCP Tools (`sovana-mcp`)** | `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `compare_charts_hopban` |
@@ -113,11 +114,11 @@ See [`packages/mcp/README.md`](./packages/mcp/README.md) for full tool schemas a
 
 | Package | Runtime | Gzipped Size | Purpose |
 |---|---|---:|---|
-| [`sovana-geo-time`](./packages/geo-time) | Node.js & Browser | `16.8 KB` | NASA JPL DE440s ephemeris (`1900–2100`), VN/CN lunisolar converter, bi-temporal `63↔34` Vietnam GIS, historical timezones, Meeus True Solar Time, WGS-84 Vincenty |
-| [`sovana-kernel`](./packages/kernel) | Node.js & Browser | `23.0 KB` | Immutable `ChartIR` compiler: Tử Vi (`nam-phai` 109 stars + `toan-thu`), multi-layer Tứ Hóa, structured patterns, quantitative Bát Tự (*Cùng Thông Bảo Giám*), 64-hexagram Chu Dịch |
-| [`sovana-solver`](./packages/solver) | Node.js & Browser | `25.3 KB` | Stratified forward-chaining DAG rule solver (Church-Rosser confluent), paraconsistent conflict tracking, Shannon-entropy Bayesian birth-hour rectifier, and 2-chart Hợp Bàn synastry |
-| [`sovana-mcp`](./packages/mcp) | Node.js (`>=22`) | Zero deps | Model Context Protocol (`2025-03-26` / `2024-11-05`) stdio JSON-RPC 2.0 server (`npx -y sovana-mcp`) exposing 6 deterministic tools |
-| [`sovana`](./python/sovana) | Python `>=3.11` | Pure Python + Pydantic | Bit-exact Python mirror verified against TypeScript via RFC 8785 Canonical JSON SHA-256 lockstep |
+| [`sovana-geo-time`](./packages/geo-time) | Node.js & Browser | `17.0 KB` (`16,983 B`) | NASA JPL DE440s ephemeris (`1900–2100`), VN/CN lunisolar converter, bi-temporal `63↔34` Vietnam GIS (`696` legacy districts), historical timezones, Meeus True Solar Time, WGS-84 Vincenty |
+| [`sovana-kernel`](./packages/kernel) | Node.js & Browser | `23.2 KB` (`23,224 B`) | Immutable `ChartIR` compiler: Tử Vi (`nam-phai` `105` natal + `9` Lưu Niên stars; `toan-thu` `104` natal stars), multi-layer Tứ Hóa, structured patterns, quantitative Bát Tự (*Cùng Thông Bảo Giám*), 64-hexagram Chu Dịch |
+| [`sovana-solver`](./packages/solver) | Node.js & Browser | `25.3 KB` (`25,268 B`) | Stratified forward-chaining DAG rule solver (Church-Rosser confluent), paraconsistent conflict tracking, Shannon-entropy Bayesian birth-hour rectifier, and 2-chart Hợp Bàn synastry |
+| [`sovana-mcp`](./packages/mcp) | Node.js (`>=22`) | Zero deps | Model Context Protocol (`2025-03-26` / `2024-11-05`) stdio JSON-RPC 2.0 server (`npx -y sovana-mcp@0.2.0` live on npm) exposing 6 deterministic tools |
+| [`sovana`](./python/sovana) | Python `>=3.11` | Pure Python + Pydantic | Bit-exact Python mirror (`0.2.0` in repo; PyPI publication pending — use local workspace install today) verified via RFC 8785 Canonical JSON SHA-256 lockstep |
 | [`examples/xray-inspector`](./examples/xray-inspector) | Browser | Self-contained HTML | Standalone visual X-Ray inspector for 12-palace charts, DAG provenance graphs, and astronomical telemetry |
 
 ---
@@ -132,7 +133,7 @@ import { evaluateHopBan } from 'sovana-solver';
 // 1. Bi-temporal Vietnam GIS (63 <-> 34 merger under Nghị quyết 202/2025/QH15)
 const loc = resolveLocation('Sài Gòn');
 console.log(loc.canonicalName, loc.post2025Id, loc.tzZone);
-// -> Thành phố Hồ Chí Minh, tp-ho-chi-minh, VN_SOUTH_RVN
+// -> Sài Gòn, tp-ho-chi-minh, VN_SOUTH_RVN
 
 // 2. Historical pre-1975 timezone (South Vietnam UTC+8) + Meeus True Solar Time
 const temporal = normalizeBirthTemporal({
@@ -147,7 +148,7 @@ const temporal = normalizeBirthTemporal({
 console.log(temporal.timezone.utcOffsetLabel, temporal.trueSolarTime.formattedTime);
 // -> +08:00, 00:25:xx (exact True Solar Time via DE440s + Meeus EoT)
 
-// 3. Compile both Nam Phái (109 stars) & Toàn Thư charts + Bazi + Structured Patterns
+// 3. Compile both Nam Phái (105 natal + 9 Lưu Niên stars) & Toàn Thư (104 natal) charts + Bazi + Structured Patterns
 const chart = compileChartIR({ temporal, gender: 'male', targetYear: 2026 });
 const patterns = detectStructuredPatterns(chart.ziweiNamPhai);
 console.log(chart.ziweiNamPhai.cucNameVi, chart.empiricalForks.consensusMode, patterns.length);
@@ -156,6 +157,8 @@ console.log(chart.ziweiNamPhai.cucNameVi, chart.empiricalForks.consensusMode, pa
 ---
 
 ## Quickstart 3: Python (`sovana`)
+
+> **Installation status:** Python `sovana` (`0.2.0` in repo) is pending PyPI publication (`pip`/`uvx` registry install is not yet live). Today, install directly from this repository (`uv sync --all-packages` or `pip install -e ./python/sovana`), or use the zero-install Node/MCP server via `npx -y sovana-mcp@0.2.0`.
 
 ```python
 from sovana.geo_time import normalize_birth_temporal, resolve_location, sha256_canonical
@@ -186,29 +189,30 @@ SOVANA builds respectfully on ideas from open-source pioneers (`iztro`, `lunar-t
 
 | Capability | `lasotuvi` (Py) | `iztro` (TS) | `lunar-typescript` | **SOVANA (TS + Py + MCP + Plugin)** |
 |---|:---:|:---:|:---:|:---:|
-| NASA JPL `DE440s` binary ephemeris (`1900–2100`) | — | — | — | **Yes (`58.9 KB`)** |
+| NASA JPL `DE440s` binary ephemeris (`1900–2100`) | — | — | — | **Yes (`58,904 B` / `58.9 KB`)** |
 | Pre-1975 Vietnam North/South historical timezones | — | — | — | **Yes** |
-| VN `UTC+7` (`121-CP`) vs CN `UTC+8` divergence tracking | — | — | — | **Yes (`146,828` round-trip checks)** |
-| Vietnam `63 ↔ 34` province GIS (`202/2025/QH15`) | — | — | — | **Yes (~705 districts + aliases)** |
-| Dual-school Zi Wei (`Nam Phái` 109 stars + `Toàn Thư`) | Nam Phái | Toàn Thư | — | **Both side-by-side** |
+| VN `UTC+7` (`121-CP`) vs CN `UTC+8` divergence tracking | — | — | — | **Yes (`2,874` divergent days / `146,828` checks)** |
+| Vietnam `63 ↔ 34` province GIS (`202/2025/QH15`) | — | — | — | **Yes (`696` legacy districts + `26` aliases)** |
+| Dual-school Zi Wei (`Nam Phái` `105` natal + `9` Lưu Niên & `Toàn Thư` `104` natal) | Nam Phái | Toàn Thư | — | **Both side-by-side** |
 | Quantitative Bazi (*Cùng Thông Bảo Giám*) + 64-hex I-Ching | — | — | Bazi | **Both + Köppen climate audit** |
 | Bayesian Blind Birth-Hour Rectification + DAG Solver | — | — | — | **Yes (Church-Rosser confluent)** |
 | Bit-Exact TypeScript ↔ Python SHA-256 Lockstep | — | — | — | **Yes (RFC 8785 JCS)** |
-| Zero-Dependency MCP Server (`npx -y sovana-mcp`) | — | — | — | **Yes (`6` tools)** |
+| Zero-Dependency MCP Server (`npx -y sovana-mcp@0.2.0`) | — | — | — | **Yes (`6` tools)** |
 | Cross-Harness Agent Plugin (Claude / Antigravity / Codex / OpenCode / Cursor) | — | — | — | **Yes (`5` skills, `5` commands, `2` agents)** |
 
 ---
 
 ## Verified Benchmarks & Lockstep Proofs
 
-Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`):
+Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, e.g., CI run `47635574609` passing `42/42` TypeScript tests + `32 passed / 2 skipped` Python tests, where the 2 skipped tests require local-only reference datasets outside CI):
 
-| Verification Suite | Scope | Mismatches | Measured Speed |
+| Verification Suite | Scope | Mismatches | Measured Speed / Evidence |
 |---|---|---:|---|
-| Full Civil-Day Solar ↔ Lunar Sweep (`1900–2100`) | `73,414` days (`146,828` VN + CN checks) | **`0`** | TS `1.97 s` · Py `21.6 s` |
-| Adversarial Geo-Time Lockstep (`TS ↔ Py`) | `10,000` edge-case vectors | **`0`** | TS **`0.227 ms/op`** · Py `0.727 ms/op` |
-| Full-Stack Lockstep (`geo-time` + `kernel` + `solver`) | `1,200` full charts + DAG proofs | **`0`** | TS `3.35 ms/vec` · Py `13.64 ms/vec` |
-| Algebraic `Z12` Invariants & Kernel Throughput | `10,000` trials / `2,000` bench ops | **`0`** | **`0.0326 ms/chart`** (~30,600 charts/sec) |
+| Full Civil-Day Solar ↔ Lunar Sweep (`1900–2100`) | `73,414` days (`146,828` VN + CN checks) | **`0`** | TS `1.97 s` · Py `21.6 s` (README) / `1.63 s` · `14.10 s` (CI `47635574609`) |
+| Adversarial Geo-Time Lockstep (`TS ↔ Py`) | `10,000` edge-case vectors | **`0`** | TS **`0.0957 ms/op`** Ubuntu CI / **`0.079 ms/op`** Win CI (`0.227 ms/op` README) |
+| Full-Stack Lockstep (`geo-time` + `kernel` + `solver`) | `1,200` full charts + DAG proofs | **`0`** | TS `3.54 ms/vec` Ubuntu CI / `2.65 ms/vec` Win CI (`3.35 ms/vec` README) |
+| Algebraic `Z12` Invariants & Kernel Throughput | `10,000` trials / `2,000` bench ops | **`0`** | **`0.0326 ms/chart`** (README) · **`0.0422 ms/op`** (Cycle 1) · **`0.0481 ms/op`** Ubuntu / **`0.0336 ms/op`** Win (CI `47635574609`) |
+| Empirical Rarity & Unreachability Audit | `100,000` charts (`1900–2100`, `empirical_rarity_report.json`) | **`0`** | `7/7` invariants pass · `35` verified + `9` disputed + **`5` unreachable Toàn Thư patterns (`0` hits)** |
 | Church-Rosser Rule-Order Confluence | `100` random permutations | **`0`** | Identical RFC 8785 SHA-256 across all orders |
 | Cross-Harness Plugin & Standalone Packed `npx` Smoke | `8` manifests + `4` packed `.tgz` tarballs | **`0`** | All `6` MCP tools verified offline outside monorepo |
 
@@ -218,7 +222,7 @@ Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm ve
 
 Want to see SOVANA running in production?
 
-- **[Vận Mệnh — Tĩnh Thất Quan Tượng (`vanmenh-tuvi.vercel.app`)](https://vanmenh-tuvi.vercel.app)** — Live interactive 3D Zi Wei Dou Shu, Four Pillars, Chu Dịch & Blind Birth-Hour Rectification web application powered by `sovana-geo-time`, `sovana-kernel`, and `sovana-solver`.
+- **[Vận Mệnh (`vanmenh-tuvi.vercel.app`)](https://vanmenh-tuvi.vercel.app)** — Live mobile-first 6-chapter paper UI & AI oracle for Zi Wei Dou Shu, Four Pillars, Chu Dịch, *Hợp bàn* synastry & Blind Birth-Hour Rectification powered by `sovana-geo-time`, `sovana-kernel`, and `sovana-solver` (source at [`sovana-lab/vanmenh`](https://github.com/sovana-lab/vanmenh)).
 
 ---
 
@@ -245,6 +249,16 @@ pnpm verify:lockstep
 
 ---
 
+## Community, Contributing & Security
+
+- **Contributing Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
+- **Code of Conduct:** [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+- **Security Policy:** [SECURITY.md](./SECURITY.md)
+- **Ecosystem Discussions:** [`sovana-lab/tuvi-master` Discussions](https://github.com/sovana-lab/tuvi-master/discussions) (and [`sovana-lab/sovana` Discussions](https://github.com/sovana-lab/sovana/discussions))
+- **Support Free Open-Source Hosting:** [Ko-fi (`ko-fi.com/vanmenhtuvi`)](https://ko-fi.com/vanmenhtuvi)
+
+---
+
 ## License & Provenance
 
-Released under the **[MIT License](./LICENSE)**. All mathematical derivations, binary ephemeris tables, and GIS attributions are documented in **[CREDITS.md](./CREDITS.md)** (strict clean-room MIT; zero `CC BY-NC-SA` contamination).
+Released under the **[MIT License](./LICENSE)**. All mathematical derivations, binary ephemeris tables, and GIS attributions are documented in **[CREDITS.md](./CREDITS.md)** (strict clean-room MIT & public-domain corpus provenance; zero non-commercial or proprietary rulebook contamination).
