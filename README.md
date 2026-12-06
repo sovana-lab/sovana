@@ -4,17 +4,18 @@
 
 <p align="center">
   <strong>Zero-Dependency Astronomical Ephemeris (NASA JPL DE440s), Bi-Temporal Vietnam GIS (63↔34), Multi-System Symbolic Kernel, MCP Server &amp; Cross-Harness Agent Plugin</strong><br/>
-  <a href="https://github.com/nguyenthanhthe/sovana/actions/workflows/ci.yml"><img src="https://github.com/nguyenthanhthe/sovana/actions/workflows/ci.yml/badge.svg" alt="Polyglot Lockstep CI" /></a>
+  <a href="https://github.com/sovana-lab/sovana/actions/workflows/ci.yml"><img src="https://github.com/sovana-lab/sovana/actions/workflows/ci.yml/badge.svg" alt="Polyglot Lockstep CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="https://www.npmjs.com/package/sovana-mcp"><img src="https://img.shields.io/npm/v/sovana-mcp?color=10B981&label=npm%20sovana-mcp" alt="npm sovana-mcp" /></a>
   <img src="https://img.shields.io/badge/TypeScript-ESM%20%2B%20Browser-3178C6.svg" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/MCP-npx%20%40sovana%2Fmcp-10B981.svg" alt="MCP Server" />
-  <img src="https://img.shields.io/badge/Agent%20Plugin-Claude%20%7C%20Antigravity%20%7C%20Codex%20%7C%20OpenCode%20%7C%20Cursor-7C3AED.svg" alt="Cross-Harness Agent Plugin" />
+  <a href="https://ko-fi.com/vanmenhtuvi"><img src="https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
 </p>
 
 <p align="center">
-  <strong>Live Reference App:</strong> <a href="https://vanmenh-tuvi.vercel.app">vanmenh-tuvi.vercel.app</a> ·
-  <strong>Interactive Engine Inspector:</strong> <code>examples/xray-inspector</code> ·
+  <strong>Live Free Community App:</strong> <a href="https://vanmenh-tuvi.vercel.app">vanmenh-tuvi.vercel.app</a> ·
+  <strong>Sponsor / Donate:</strong> <a href="https://ko-fi.com/vanmenhtuvi">ko-fi.com/vanmenhtuvi</a> ·
+  <strong>MCP:</strong> <code>npx -y sovana-mcp</code> ·
   <strong>License:</strong> Clean-Room MIT
 </p>
 
