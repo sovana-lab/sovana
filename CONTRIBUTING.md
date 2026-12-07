@@ -1,6 +1,6 @@
 # Contributing to SOVANA
 
-Thank you for helping make **SOVANA** (`sovana-lab/sovana`) a deterministic, zero-hallucination, clean-room MIT astronomical ephemeris, bi-temporal Vietnam GIS, symbolic kernel, and Model Context Protocol (MCP) server for the open-source community.
+Thank you for helping make **SOVANA** (`sovana-lab/sovana`) a deterministic, zero-hallucination, clean-room AGPL-3.0 astronomical ephemeris, bi-temporal Vietnam GIS, symbolic kernel, and Model Context Protocol (MCP) server for the open-source community.
 
 Community discussions and `[MKT -> TECH]` / `[TECH -> MKT]` coordination happen primarily in the umbrella hub at **[`sovana-lab/tuvi-master` Discussions](https://github.com/sovana-lab/tuvi-master/discussions)** (and **[`sovana-lab/sovana` Discussions](https://github.com/sovana-lab/sovana/discussions)**).
 
@@ -10,7 +10,7 @@ Community discussions and `[MKT -> TECH]` / `[TECH -> MKT]` coordination happen 
 
 Every contribution must preserve four non-negotiable invariants:
 
-1. **100% Clean-Room MIT & Public-Domain Provenance:**
+1. **100% Clean-Room & Public-Domain Provenance:**
    - Never copy, import, embed, or cite proprietary rulebooks or non-commercial corpora in source code, specifications, tests, or documentation.
    - Classical citations must come strictly from verified public-domain classics (e.g., *Tử Vi Đẩu Số Toàn Thư*, *Trích Thiên Tủy*, *Cùng Thông Bảo Giám*, *Tăng San Bốc Dịch*, *Mai Hoa Dịch Số*, *Quốc Văn Chu Dịch Diễn Giải*) or clean-room MIT prior art listed in [`CREDITS.md`](./CREDITS.md).
 2. **Zero Third-Party Runtime Dependencies:**
@@ -75,6 +75,6 @@ pnpm verify:lockstep
 
 ## License & Support
 
-- **License:** [MIT](./LICENSE)
+- **License:** [AGPL-3.0-only](./LICENSE) ([NOTICE](./NOTICE) · [TRADEMARK.md](./TRADEMARK.md))
 - **Live Free Community App:** [vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
 - **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))

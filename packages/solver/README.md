@@ -82,4 +82,4 @@ console.log({
 
 ## License
 
-MIT (clean-room; non-commercial share-alike (NC-SA) corpora strictly excluded) — [https://github.com/sovana-lab/sovana/blob/main/LICENSE](https://github.com/sovana-lab/sovana/blob/main/LICENSE)
+AGPL-3.0-only (clean-room; non-commercial share-alike (NC-SA) corpora strictly excluded; Commercial Dual-License & Trademark Policy apply) — [https://github.com/sovana-lab/sovana/blob/main/LICENSE](https://github.com/sovana-lab/sovana/blob/main/LICENSE)

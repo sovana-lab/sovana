@@ -70,4 +70,4 @@ For browser bundles, import from `sovana-geo-time/data` (`initGeoTimeBrowser`, `
 
 ## License
 
-MIT — [https://github.com/sovana-lab/sovana/blob/main/LICENSE](https://github.com/sovana-lab/sovana/blob/main/LICENSE)
+AGPL-3.0-only (Commercial Dual-License & Trademark Policy apply) — [https://github.com/sovana-lab/sovana/blob/main/LICENSE](https://github.com/sovana-lab/sovana/blob/main/LICENSE)

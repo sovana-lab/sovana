@@ -23,6 +23,6 @@ This repository ships the **SOVANA** deterministic astronomical ephemeris (`NASA
 
 ## Repository Development Invariants
 
-- **Clean-Room MIT Purity**: Keep this repository 100% clean-room MIT. Never import or cite non-commercial (`CC BY-NC-SA`) corpora or external proprietary rulebooks.
+- **Clean-Room AGPL-3.0 Purity**: Keep this repository 100% clean-room (`AGPL-3.0-only`, with Commercial Dual-Licensing & Trademark Policy in `NOTICE`/`TRADEMARK.md`). Never import or cite non-commercial (`CC BY-NC-SA`) corpora or external proprietary rulebooks.
 - **Polyglot Lockstep**: Any calculation change in TypeScript (`packages/*`) MUST maintain `0` mismatches against Python (`python/sovana`) via `pnpm verify:lockstep`.
 - **Zero Runtime Dependencies**: `sovana-geo-time`, `sovana-kernel`, `sovana-solver`, and `sovana-mcp` have zero third-party runtime dependencies; preserve this invariant.

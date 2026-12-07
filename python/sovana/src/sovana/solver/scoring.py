@@ -1,6 +1,6 @@
 """Unified deterministic 12-palace Zi Wei scoring SSOT (bit-exact lockstep with sovana-solver).
 
-SPDX-License-Identifier: MIT
+SPDX-License-Identifier: AGPL-3.0-only
 Copyright (c) 2026 Nguyễn Thanh Thế — Sovana Lab
 """
 

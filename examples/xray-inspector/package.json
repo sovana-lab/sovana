@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "SOVANA DeepTech Astronomical Telemetry & Stratified Proof-DAG X-Ray Inspector Showcase",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",

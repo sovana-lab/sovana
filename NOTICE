@@ -1,0 +1,60 @@
+SOVANA
+Copyright (c) 2026 Sovana Lab (sovana-lab) / Nguyễn Thanh Thế (https://github.com/nguyenthanhthe)
+
+================================================================================
+1. LICENSE (AGPL-3.0-only)
+================================================================================
+
+This software and its accompanying specifications, data tables, and documentation
+are licensed under the GNU Affero General Public License, Version 3.0 only
+(SPDX-License-Identifier: AGPL-3.0-only). See the LICENSE file for the full text.
+
+Under AGPL-3.0 Section 13, if you modify this software or run it to provide a
+network service (including any hosted web application, SaaS platform, or API
+endpoint), you must prominently offer all users interacting with it remotely the
+opportunity to receive the Complete Corresponding Source of your version under
+AGPL-3.0 at no charge.
+
+================================================================================
+2. ADDITIONAL TERMS (AGPL-3.0 SECTION 7)
+================================================================================
+
+Pursuant to Section 7 of the GNU Affero General Public License v3.0, the
+following additional terms apply to this software:
+
+  (a) Preservation of Legal Notices & Attribution (Section 7(b)):
+      All copyright notices, license notices, SHA-256 verification headers, and
+      reasonable author attribution ("Nguyễn Thanh Thế — Sovana Lab") must be
+      preserved intact in source files, documentation, and user-facing
+      attribution surfaces.
+
+  (b) Trademark & Brand Rights Not Granted (Section 7(e)):
+      This license does NOT grant any right to use the trade names, trademarks,
+      service marks, or logos of Sovana Lab — including "SOVANA", "Sovana Lab",
+      "VẬN MỆNH", and any visual assets in `brand/` — except as required for
+      reasonable and customary attribution. See TRADEMARK.md for the full
+      Trademark & Brand Policy.
+
+================================================================================
+3. COMMERCIAL / DUAL LICENSING
+================================================================================
+
+If you wish to use, embed, white-label, or host SOVANA in a closed-source or
+proprietary commercial product, SaaS, or API without complying with the source
+disclosure obligations of AGPL-3.0, you must obtain a separate Commercial
+License from Sovana Lab:
+
+  Organization : Sovana Lab (https://github.com/sovana-lab)
+  Maintainer   : Nguyễn Thanh Thế (https://github.com/nguyenthanhthe)
+  Inquiries    : Open a licensing inquiry via https://github.com/sovana-lab/sovana
+
+================================================================================
+4. VERSION BOUNDARY & THIRD-PARTY ATTRIBUTIONS
+================================================================================
+
+- Historical releases published prior to the AGPL-3.0 transition (sovana-* <= 0.3.0
+  on npm) remain governed by the license included in those archived packages.
+  All subsequent commits, releases, and derivative works in this repository are
+  governed strictly by AGPL-3.0-only (or a separate Commercial License).
+- Clean-room third-party and public-domain classical attributions are documented
+  in CREDITS.md.

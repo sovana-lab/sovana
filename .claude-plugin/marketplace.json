@@ -13,7 +13,7 @@
       "source": "./",
       "homepage": "https://vanmenh-tuvi.vercel.app",
       "repository": "https://github.com/sovana-lab/sovana",
-      "license": "MIT",
+      "license": "AGPL-3.0-only",
       "keywords": [
         "sovana",
         "mcp",

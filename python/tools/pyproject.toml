@@ -7,7 +7,7 @@ name = "sovana-tools"
 version = "0.1.0"
 description = "Offline NASA JPL ephemeris compiler and Vietnam GIS dataset compiler for SOVANA"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "AGPL-3.0-only" }
 dependencies = [
     "skyfield>=1.49",
     "numpy>=2.0.0",

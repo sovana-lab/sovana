@@ -349,7 +349,7 @@ export function mountXrayApp(root: HTMLElement): void {
           <div class="topbar-badges">
             <span class="pill emerald"><span class="dot-live"></span> ?xray=1 TELEMETRY ACTIVE</span>
             <span class="pill cyan">SCHEMA v${esc(chart.schemaVersion)}</span>
-            <span class="pill gold">MIT OPEN-CORE</span>
+            <span class="pill gold">AGPL-3.0 OPEN-CORE</span>
           </div>
         </header>
 

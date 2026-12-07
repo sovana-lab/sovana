@@ -58,8 +58,8 @@ for (const p of pkgFiles) {
   if (!pkg) continue;
   assert(pkg.version === expectedVersion, `Version mismatch in ${p}: ${pkg.version} !== ${expectedVersion}`);
   assert(pkg.publishConfig?.access === 'public', `Missing publishConfig.access="public" in ${p}`);
-  assert(pkg.license === 'MIT', `Expected MIT license in ${p}`);
-  assert(pkg.funding === undefined, `Pure-MIT policy forbids funding field in ${p}`);
+  assert(pkg.license === 'AGPL-3.0-only', `Expected AGPL-3.0-only license in ${p}`);
+  assert(pkg.funding === undefined, `Pure open-source policy forbids funding field in ${p}`);
   assert(Array.isArray(pkg.files) && pkg.files.includes('README.md'), `Missing "README.md" in files of ${p}`);
   const pkgReadmeRel = p.replace(/package\.json$/, 'README.md');
   assert(existsSync(join(ROOT, pkgReadmeRel)), `Missing package README: ${pkgReadmeRel}`);

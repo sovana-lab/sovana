@@ -15,7 +15,7 @@ Security updates and deterministic bug fixes are actively maintained on the foll
 
 - **Zero Third-Party Runtime Dependencies:** `sovana-geo-time`, `sovana-kernel`, `sovana-solver`, and `sovana-mcp` have zero external runtime npm dependencies, minimizing supply-chain attack surface.
 - **Zero Persistence / Zero Telemetry:** `sovana-mcp` operates strictly over local stdio JSON-RPC 2.0 and does not phone home, store birth profiles, or emit telemetry.
-- **Input & Clean-Room Guardrails:** All CLI/MCP inputs undergo explicit integer/enum range checks (`year` in `[1900, 2100]`, valid school/calendar regimes), and `pnpm validate:plugin` enforces clean-room MIT checks on every CI run.
+- **Input & Clean-Room Guardrails:** All CLI/MCP inputs undergo explicit integer/enum range checks (`year` in `[1900, 2100]`, valid school/calendar regimes), and `pnpm validate:plugin` enforces clean-room AGPL-3.0 checks on every CI run.
 
 ---
 

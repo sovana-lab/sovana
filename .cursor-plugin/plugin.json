@@ -9,7 +9,7 @@
   },
   "homepage": "https://vanmenh-tuvi.vercel.app",
   "repository": "https://github.com/sovana-lab/sovana",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "skills": "./skills",
   "rules": "./rules",
   "mcpServers": "./.mcp.json"

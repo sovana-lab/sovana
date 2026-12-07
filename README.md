@@ -5,7 +5,8 @@
 <p align="center">
   <strong>Zero-Dependency Astronomical Ephemeris (NASA JPL DE440s), Bi-Temporal Vietnam GIS (63↔34), Multi-System Symbolic Kernel, MCP Server &amp; Cross-Harness Agent Plugin</strong><br/>
   <a href="https://github.com/sovana-lab/sovana/actions/workflows/ci.yml"><img src="https://github.com/sovana-lab/sovana/actions/workflows/ci.yml/badge.svg" alt="Polyglot Lockstep CI" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="AGPL-3.0-only License" /></a>
+  <a href="./TRADEMARK.md"><img src="https://img.shields.io/badge/trademark-SOVANA%E2%84%A2-D9381E.svg" alt="Trademark Policy" /></a>
   <a href="https://www.npmjs.com/package/sovana-mcp"><img src="https://img.shields.io/npm/v/sovana-mcp?color=10B981&label=npm%20sovana-mcp" alt="npm sovana-mcp" /></a>
   <img src="https://img.shields.io/badge/TypeScript-ESM%20%2B%20Browser-3178C6.svg" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" alt="Python 3.11+" />
@@ -15,7 +16,7 @@
   <strong>Live Free Community App:</strong> <a href="https://vanmenh-tuvi.vercel.app">vanmenh-tuvi.vercel.app</a> ·
   <strong>MCP:</strong> <code>npx -y sovana-mcp@0.3.0</code> ·
   <strong>Community:</strong> <a href="https://github.com/sovana-lab/tuvi-master/discussions">Discussions</a> ·
-  <strong>License:</strong> Clean-Room MIT
+  <strong>License:</strong> <a href="./LICENSE">AGPL-3.0-only</a> · <a href="./TRADEMARK.md">Trademark</a> · <a href="./NOTICE">Commercial</a>
 </p>
 
 ---
@@ -302,6 +303,11 @@ pnpm verify:lockstep
 
 ---
 
-## License & Provenance
+## License, Trademark & Provenance
 
-Released under the **[MIT License](./LICENSE)**. All mathematical derivations, binary ephemeris tables, and GIS attributions are documented in **[CREDITS.md](./CREDITS.md)** (strict clean-room MIT & public-domain corpus provenance; zero non-commercial or proprietary rulebook contamination).
+Released under the **[GNU Affero General Public License v3.0 (`AGPL-3.0-only`)](./LICENSE)** with **[Additional Terms & Commercial Dual-Licensing](./NOTICE)** and the **[SOVANA™ & VẬN MỆNH™ Trademark Policy](./TRADEMARK.md)**.
+
+- **Open-Source Copyleft (`AGPL-3.0-only`):** Free to use, study, modify, and self-host. Under AGPL-3.0 Section 13, anyone running a modified or hosted network service / SaaS / API must prominently provide the Complete Corresponding Source under AGPL-3.0.
+- **Commercial Dual-Licensing:** Need to embed, white-label, or host SOVANA in a closed-source commercial product without AGPL-3.0 disclosure? Contact **Sovana Lab** ([NOTICE](./NOTICE)) for a Commercial License.
+- **Trademark Protection:** The names **SOVANA™**, **VẬN MỆNH™**, **Sovana Lab™**, and all logos in `brand/` are protected trademarks and are **not** granted by the code license ([TRADEMARK.md](./TRADEMARK.md)).
+- **Clean-Room Provenance:** All mathematical derivations, binary ephemeris tables, and GIS attributions are documented in **[CREDITS.md](./CREDITS.md)** (strict clean-room & public-domain corpus provenance; zero non-commercial or proprietary rulebook contamination).
