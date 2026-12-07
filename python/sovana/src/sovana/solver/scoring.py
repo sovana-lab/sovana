@@ -97,7 +97,8 @@ _TOP_CAT_STARS: frozenset[str] = frozenset(
 
 @dataclass(frozen=True)
 class _RawPalaceDelta:
-    delta: float
+    natal_delta: float
+    transit_delta: float
     cat_stars: list[str]
     sat_stars: list[str]
     has_ham_major: bool
@@ -214,7 +215,8 @@ def _raw_palace_delta(
             tt_delta -= 2
 
     return _RawPalaceDelta(
-        delta=major_sum + aux_delta + transit_delta + tt_delta,
+        natal_delta=major_sum + aux_delta + tt_delta,
+        transit_delta=float(transit_delta),
         cat_stars=list(dict.fromkeys(cat_stars)),
         sat_stars=list(dict.fromkeys(sat_stars)),
         has_ham_major=has_ham_major,
@@ -272,12 +274,23 @@ def compute_expert_palace_scores(
         tri1_idx = (idx + 4) % 12
         tri2_idx = (idx + 8) % 12
 
-        self_delta = base_raw[idx].delta
-        opp_delta = base_raw[opp_idx].delta
-        tri_delta = (base_raw[tri1_idx].delta + base_raw[tri2_idx].delta) / 2.0
+        self_natal = base_raw[idx].natal_delta
+        opp_natal = base_raw[opp_idx].natal_delta
+        tri_natal = (base_raw[tri1_idx].natal_delta + base_raw[tri2_idx].natal_delta) / 2.0
 
-        score = _clamp(64 + self_delta + opp_delta * 0.25 + tri_delta * 0.18, 25, 98)
+        score = _clamp(64 + self_natal + opp_natal * 0.25 + tri_natal * 0.18, 25, 98)
         tier_vi = score_tier_from_number(score)
+
+        annual_year = ziwei.luu_nien.target_year if ziwei.luu_nien is not None else None
+        self_transit = base_raw[idx].transit_delta
+        opp_transit = base_raw[opp_idx].transit_delta
+        tri_transit = (base_raw[tri1_idx].transit_delta + base_raw[tri2_idx].transit_delta) / 2.0
+        annual_delta = (
+            int(js_round(self_transit + opp_transit * 0.25 + tri_transit * 0.18))
+            if ziwei.luu_nien is not None
+            else 0
+        )
+        annual_score = _clamp(score + annual_delta, 25, 98)
 
         external_supports: list[str] = []
         external_pressures: list[str] = []
@@ -313,6 +326,9 @@ def compute_expert_palace_scores(
                 palace_name=palace.palace_name,
                 score=score,
                 tier_vi=tier_vi,
+                annual_year=annual_year,
+                annual_delta=annual_delta,
+                annual_score=annual_score,
                 is_vo_chinh_dieu=palace.vo_chinh_dieu,
                 effective_major_stars=[_fmt_star(s) for s in effective_majors],
                 cat_stars=base_raw[idx].cat_stars[:4],

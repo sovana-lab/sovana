@@ -157,6 +157,9 @@ class ExpertPalaceScore(SovanaModel):
     palace_name: str
     score: int
     tier_vi: ExpertScoreTierVi
+    annual_year: int | None = None
+    annual_delta: int = 0
+    annual_score: int = 0
     is_vo_chinh_dieu: bool
     effective_major_stars: list[str]
     cat_stars: list[str]

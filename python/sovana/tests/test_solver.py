@@ -1604,9 +1604,13 @@ def test_unified_expert_palace_scores_and_ts_lockstep() -> None:
     vcd_with_tk = compute_expert_palace_scores(vcd_dict)
     assert vcd_with_tk[10].score == vcd_no_tk[10].score + 7
 
-    # Lưu Niên Tứ Hóa delta (+4 Lộc, -6 Kỵ)
+    # Lưu Niên Tứ Hóa maps to annual_delta/annual_score; natal score stays invariant
     ln_dict = json.loads(json.dumps(base_dict))
     no_ln = compute_expert_palace_scores(ln_dict)
+    for ps in no_ln:
+        assert ps.annual_year is None
+        assert ps.annual_delta == 0
+        assert ps.annual_score == ps.score
     orig_ln = chart.ziwei_nam_phai.luu_nien
     assert orig_ln is not None
     ln_payload = orig_ln.to_canonical_dict()
@@ -1626,8 +1630,14 @@ def test_unified_expert_palace_scores_and_ts_lockstep() -> None:
     ]
     ln_dict["luuNien"] = ln_payload
     with_ln = compute_expert_palace_scores(ln_dict)
-    assert with_ln[2].score == no_ln[2].score + 4
-    assert with_ln[11].score == no_ln[11].score - 6
+    for i in range(12):
+        assert with_ln[i].score == no_ln[i].score
+        assert with_ln[i].tier_vi == no_ln[i].tier_vi
+        assert with_ln[i].annual_year == orig_ln.target_year
+    assert with_ln[2].annual_delta == 4
+    assert with_ln[2].annual_score == no_ln[2].score + 4
+    assert with_ln[11].annual_delta == -6
+    assert with_ln[11].annual_score == no_ln[11].score - 6
 
     solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
     if not solver_dist.exists():

@@ -11,6 +11,9 @@ export interface ExpertPalaceScore {
   palaceName: string;
   score: number;
   tierVi: ExpertScoreTierVi;
+  annualYear: number | null;
+  annualDelta: number;
+  annualScore: number;
   isVoChinhDieu: boolean;
   effectiveMajorStars: string[];
   catStars: string[];
@@ -66,7 +69,8 @@ function fmtStar(s: ZiweiStarIR): string {
 }
 
 function rawPalaceDelta(palace: ZiweiPalaceIR, activeSihuaByBranch: Map<number, string[]>): {
-  delta: number;
+  natalDelta: number;
+  transitDelta: number;
   catStars: string[];
   satStars: string[];
   hasHamMajor: boolean;
@@ -134,7 +138,8 @@ function rawPalaceDelta(palace: ZiweiPalaceIR, activeSihuaByBranch: Map<number, 
   }
 
   return {
-    delta: majorSum + auxDelta + transitDelta + ttDelta,
+    natalDelta: majorSum + auxDelta + ttDelta,
+    transitDelta,
     catStars: Array.from(new Set(catStars)),
     satStars: Array.from(new Set(satStars)),
     hasHamMajor,
@@ -186,12 +191,22 @@ export function computeExpertPalaceScores(sheet: ZiweiChartIR): ExpertPalaceScor
     const tri1Idx = (idx + 4) % 12;
     const tri2Idx = (idx + 8) % 12;
 
-    const selfDelta = baseRaw[idx]!.delta;
-    const oppDelta = baseRaw[oppIdx]!.delta;
-    const triDelta = (baseRaw[tri1Idx]!.delta + baseRaw[tri2Idx]!.delta) / 2;
+    const selfNatal = baseRaw[idx]!.natalDelta;
+    const oppNatal = baseRaw[oppIdx]!.natalDelta;
+    const triNatal = (baseRaw[tri1Idx]!.natalDelta + baseRaw[tri2Idx]!.natalDelta) / 2;
 
-    const score = clamp(64 + selfDelta + oppDelta * 0.25 + triDelta * 0.18, 25, 98);
+    const score = clamp(64 + selfNatal + oppNatal * 0.25 + triNatal * 0.18, 25, 98);
     const tierVi = scoreTierFromNumber(score);
+
+    const annualYear = sheet.luuNien ? sheet.luuNien.targetYear : null;
+    const selfTransit = baseRaw[idx]!.transitDelta;
+    const oppTransit = baseRaw[oppIdx]!.transitDelta;
+    const triTransit = (baseRaw[tri1Idx]!.transitDelta + baseRaw[tri2Idx]!.transitDelta) / 2;
+    const rawAnnualDelta = sheet.luuNien
+      ? Math.round(selfTransit + oppTransit * 0.25 + triTransit * 0.18)
+      : 0;
+    const annualDelta = rawAnnualDelta === 0 ? 0 : rawAnnualDelta;
+    const annualScore = clamp(score + annualDelta, 25, 98);
 
     const externalSupports: string[] = [];
     const externalPressures: string[] = [];
@@ -220,6 +235,9 @@ export function computeExpertPalaceScores(sheet: ZiweiChartIR): ExpertPalaceScor
       palaceName: palace.palaceName,
       score,
       tierVi,
+      annualYear,
+      annualDelta,
+      annualScore,
       isVoChinhDieu: palace.voChinhDieu,
       effectiveMajorStars: effectiveMajors.map(fmtStar),
       catStars: baseRaw[idx]!.catStars.slice(0, 4),

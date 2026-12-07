@@ -2102,9 +2102,14 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
     const vcdWithTk = computeExpertPalaceScores(vcdSheet);
     expect(vcdWithTk[10]!.score).toBe(vcdNoTk[10]!.score + 7);
 
-    // Lưu Niên Tứ Hóa delta (+4 Lộc on branch 2, -6 Kỵ on branch 11)
+    // Lưu Niên Tứ Hóa is separated into annualDelta / annualScore; natal score stays 100% invariant
     const lnSheet = structuredClone(baseSheet);
     const noLnScores = computeExpertPalaceScores(lnSheet);
+    for (const ps of noLnScores) {
+      expect(ps.annualYear).toBeNull();
+      expect(ps.annualDelta).toBe(0);
+      expect(ps.annualScore).toBe(ps.score);
+    }
     lnSheet.luuNien = {
       ...chartWithLn.ziweiNamPhai.luuNien!,
       luuNienSihua: [
@@ -2113,8 +2118,15 @@ describe('sovana-solver — Shannon-Entropy Anti-Barnum Bayesian Rectification',
       ],
     };
     const withLnScores = computeExpertPalaceScores(lnSheet);
-    expect(withLnScores[2]!.score).toBe(noLnScores[2]!.score + 4);
-    expect(withLnScores[11]!.score).toBe(noLnScores[11]!.score - 6);
+    for (let i = 0; i < 12; i += 1) {
+      expect(withLnScores[i]!.score).toBe(noLnScores[i]!.score);
+      expect(withLnScores[i]!.tierVi).toBe(noLnScores[i]!.tierVi);
+      expect(withLnScores[i]!.annualYear).toBe(lnSheet.luuNien.targetYear);
+    }
+    expect(withLnScores[2]!.annualDelta).toBe(4);
+    expect(withLnScores[2]!.annualScore).toBe(noLnScores[2]!.score + 4);
+    expect(withLnScores[11]!.annualDelta).toBe(-6);
+    expect(withLnScores[11]!.annualScore).toBe(noLnScores[11]!.score - 6);
 
     // Cross-runtime TS <-> Python SHA-256 lockstep across real + synthetic sheets
     const sheetsToVerify = [
