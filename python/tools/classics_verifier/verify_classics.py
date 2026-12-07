@@ -14,7 +14,7 @@ import json
 import math
 import os
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,8 +22,8 @@ from typing import Any
 
 from sovana.geo_time import normalize_birth_temporal
 from sovana.geo_time.ephemeris import civil_from_epoch_day, epoch_day_from_civil, floor_mod
-from sovana.kernel import cast_ziwei_chart
-from sovana.kernel.models import ZiweiChartIR, ZiweiSilo
+from sovana.kernel import cast_bazi_chart, cast_liuyao_chart, cast_ziwei_chart
+from sovana.kernel.models import BaziChartIR, LiuyaoChartIR, ZiweiChartIR, ZiweiSilo
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_OUT_PATH = REPO_ROOT / "specs" / "classics" / "empirical_rarity_report.json"
@@ -164,6 +164,7 @@ class ChartIndex:
     stars_at: list[set[str]]
     major_stars_at: list[list[tuple[str, str | None, str | None]]]
     minor_stars_at: list[list[tuple[str, str | None, str | None]]]
+    raw_minor_stars_at: list[list[tuple[str, str | None, str | None]]]
     star_branches: dict[str, list[int]]
     tuan_trung: list[bool]
     triet_lo: list[bool]
@@ -185,6 +186,7 @@ def build_chart_index(
     stars_at: list[set[str]] = [set() for _ in range(12)]
     major_stars_at: list[list[tuple[str, str | None, str | None]]] = [[] for _ in range(12)]
     minor_stars_at: list[list[tuple[str, str | None, str | None]]] = [[] for _ in range(12)]
+    raw_minor_stars_at: list[list[tuple[str, str | None, str | None]]] = [[] for _ in range(12)]
     star_branches: dict[str, list[int]] = {}
     tuan_trung = [False] * 12
     triet_lo = [False] * 12
@@ -219,6 +221,7 @@ def build_chart_index(
             if s.sihua_transform is not None:
                 bucket.add(s.sihua_transform)
                 star_branches.setdefault(s.sihua_transform, []).append(b)
+            raw_minor_stars_at[b].append((s.name, s.brightness, s.sihua_transform))
             eff_br = s.brightness
             if eff_br is None and s.name in minor_table:
                 eff_br = minor_table[s.name][b]
@@ -241,6 +244,7 @@ def build_chart_index(
         stars_at=stars_at,
         major_stars_at=major_stars_at,
         minor_stars_at=minor_stars_at,
+        raw_minor_stars_at=raw_minor_stars_at,
         star_branches=star_branches,
         tuan_trung=tuan_trung,
         triet_lo=triet_lo,
@@ -1120,21 +1124,853 @@ def run_verification(count: int = 100_000, workers: int | None = None) -> dict[s
     }
 
 
+# ─────────── Multi-Silo KB Rules Empirical Rarity Calibration (--rules) ───────────
+
+_ELEMENT_INDEX: dict[str, int] = {
+    "Mộc": 0,
+    "Hỏa": 1,
+    "Thổ": 2,
+    "Kim": 3,
+    "Thủy": 4,
+}
+
+_BRANCH_ELEMENT_INDEX: tuple[int, ...] = (
+    4,  # 0 Tý: Thủy
+    2,  # 1 Sửu: Thổ
+    0,  # 2 Dần: Mộc
+    0,  # 3 Mão: Mộc
+    2,  # 4 Thìn: Thổ
+    1,  # 5 Tỵ: Hỏa
+    1,  # 6 Ngọ: Hỏa
+    2,  # 7 Mùi: Thổ
+    3,  # 8 Thân: Kim
+    3,  # 9 Dậu: Kim
+    2,  # 10 Tuất: Thổ
+    4,  # 11 Hợi: Thủy
+)
+
+_TIEN_THAN_PAIRS: frozenset[str] = frozenset(
+    {"11->0", "2->3", "5->6", "8->9", "1->4", "4->7", "7->10"}
+)
+_THOAI_THAN_PAIRS: frozenset[str] = frozenset(
+    {"0->11", "3->2", "6->5", "9->8", "4->1", "7->4", "10->7"}
+)
+_VALID_LIUYAO_FLAGS: frozenset[str] = frozenset(
+    {
+        "theTuanKhong",
+        "theNguyetPha",
+        "ungTuanKhong",
+        "ungNguyetPha",
+        "theDong",
+        "ungDong",
+        "hoaTienThan",
+        "hoaThoaiThan",
+        "hoaHoiDauSinh",
+        "hoaHoiDauKhac",
+        "theVuongTuong",
+        "theHuuTu",
+        "hasPhucThan",
+        "phiSinhPhuc",
+        "phiKhacPhuc",
+        "phiLamKhongPha",
+        "theAmDong",
+    }
+)
+# Physical 3-coin toss distribution (3 bits -> 0..7):
+# 000 (0 heads) -> 6 (1/8); 1 head -> 7 (3/8); 2 heads -> 8 (3/8); 3 heads -> 9 (1/8)
+_THREE_COIN_MAP: tuple[int, ...] = (6, 7, 7, 8, 7, 8, 8, 9)
+
+
+def deterministic_liuyao_lines(sample_index: int) -> tuple[int, int, int, int, int, int]:
+    """Deterministically sample 6 authentic 3-coin throws (6/7/8/9) via SplitMix64."""
+    x = (sample_index + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
+    x = ((x ^ (x >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+    x = ((x ^ (x >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+    z = x ^ (x >> 31)
+    return (
+        _THREE_COIN_MAP[z & 7],
+        _THREE_COIN_MAP[(z >> 3) & 7],
+        _THREE_COIN_MAP[(z >> 6) & 7],
+        _THREE_COIN_MAP[(z >> 9) & 7],
+        _THREE_COIN_MAP[(z >> 12) & 7],
+        _THREE_COIN_MAP[(z >> 15) & 7],
+    )
+
+
+@dataclass(slots=True)
+class BaziIndex:
+    """O(1) lookup index over a cast BaziChartIR and temporal pillars."""
+
+    bazi_year_stem: int
+    lunar_year_stem: int
+    day_stem: int
+    month_branch: int
+    strength_class: str
+    ten_gods: frozenset[str]
+
+
+@dataclass(slots=True)
+class LiuyaoIndex:
+    """O(1) lookup index over a cast LiuyaoChartIR."""
+
+    has_moving: bool
+    the_ung_relation: str | None
+    flags: frozenset[str]
+
+
+@dataclass(slots=True)
+class RuleEvalBundle:
+    """Unified multi-silo index bundle for evaluating all 25 shared ConditionAST ops."""
+
+    ziwei: dict[str, ChartIndex]
+    bazi: BaziIndex
+    liuyao: LiuyaoIndex | None
+
+
+def build_bazi_index(
+    bazi: BaziChartIR,
+    bazi_year_stem: int,
+    lunar_year_stem: int,
+    day_stem: int,
+    month_branch: int,
+) -> BaziIndex:
+    ten_gods: set[str] = set()
+    for p in (bazi.year_pillar, bazi.month_pillar, bazi.day_pillar, bazi.hour_pillar):
+        if p.position != "day":
+            ten_gods.add(p.stem_ten_god)
+        for hs in p.hidden_stems:
+            ten_gods.add(hs.ten_god)
+    return BaziIndex(
+        bazi_year_stem=bazi_year_stem,
+        lunar_year_stem=lunar_year_stem,
+        day_stem=day_stem,
+        month_branch=month_branch,
+        strength_class=str(bazi.strength_class),
+        ten_gods=frozenset(ten_gods),
+    )
+
+
+def build_liuyao_index(ly: LiuyaoChartIR) -> LiuyaoIndex:
+    lines = ly.lines
+    the_line = next((ln for ln in lines if ln.is_the), None)
+    ung_line = next((ln for ln in lines if ln.is_ung), None)
+
+    the_ung_rel: str | None = None
+    if the_line is not None and ung_line is not None:
+        e_the = _ELEMENT_INDEX.get(the_line.element_vi)
+        e_ung = _ELEMENT_INDEX.get(ung_line.element_vi)
+        if e_the is not None and e_ung is not None:
+            if e_the == e_ung:
+                the_ung_rel = "TY_HOA"
+            elif (e_the + 1) % 5 == e_ung:
+                the_ung_rel = "THE_SINH_UNG"
+            elif (e_ung + 1) % 5 == e_the:
+                the_ung_rel = "UNG_SINH_THE"
+            elif (e_the + 2) % 5 == e_ung:
+                the_ung_rel = "THE_KHAC_UNG"
+            else:
+                the_ung_rel = "UNG_KHAC_THE"
+
+    flags: set[str] = set()
+    if the_line is not None:
+        if the_line.is_tuan_khong:
+            flags.add("theTuanKhong")
+        if the_line.is_nguyet_pha:
+            flags.add("theNguyetPha")
+        if the_line.is_moving:
+            flags.add("theDong")
+        e_the = _ELEMENT_INDEX.get(the_line.element_vi)
+        e_month = _BRANCH_ELEMENT_INDEX[floor_mod(ly.month_branch_index, 12)]
+        if e_the is not None:
+            is_vt = e_the == e_month or (e_month + 1) % 5 == e_the
+            flags.add("theVuongTuong" if is_vt else "theHuuTu")
+            if (
+                not the_line.is_moving
+                and is_vt
+                and floor_mod(ly.nhat_than_branch + 6, 12) == the_line.branch_index
+            ):
+                flags.add("theAmDong")
+
+    if ung_line is not None:
+        if ung_line.is_tuan_khong:
+            flags.add("ungTuanKhong")
+        if ung_line.is_nguyet_pha:
+            flags.add("ungNguyetPha")
+        if ung_line.is_moving:
+            flags.add("ungDong")
+
+    for ln in lines:
+        if not ln.is_moving:
+            continue
+        if ln.transformed_branch_index is not None:
+            pair = f"{ln.branch_index}->{ln.transformed_branch_index}"
+            if pair in _TIEN_THAN_PAIRS:
+                flags.add("hoaTienThan")
+            if pair in _THOAI_THAN_PAIRS:
+                flags.add("hoaThoaiThan")
+        if ln.transformed_element_vi is not None:
+            e_prim = _ELEMENT_INDEX.get(ln.element_vi)
+            e_trans = _ELEMENT_INDEX.get(ln.transformed_element_vi)
+            if e_prim is not None and e_trans is not None:
+                if (e_trans + 1) % 5 == e_prim:
+                    flags.add("hoaHoiDauSinh")
+                elif (e_trans + 2) % 5 == e_prim:
+                    flags.add("hoaHoiDauKhac")
+
+    if ly.phuc_than:
+        flags.add("hasPhucThan")
+        for p in ly.phuc_than:
+            a = _ELEMENT_INDEX.get(p.phi_than_element_vi)
+            b = _ELEMENT_INDEX.get(p.element_vi)
+            if a is not None and b is not None:
+                if (a + 1) % 5 == b:
+                    flags.add("phiSinhPhuc")
+                elif (a + 2) % 5 == b:
+                    flags.add("phiKhacPhuc")
+            idx_line = p.line_number - 1
+            if 0 <= idx_line < len(lines):
+                ln = lines[idx_line]
+                if ln.is_tuan_khong or ln.is_nguyet_pha:
+                    flags.add("phiLamKhongPha")
+
+    return LiuyaoIndex(
+        has_moving=len(ly.moving_lines) > 0,
+        the_ung_relation=the_ung_rel,
+        flags=frozenset(flags),
+    )
+
+
+def _select_ziwei_silo(rule_silo: str, explicit_silo: Any) -> str:
+    if explicit_silo in ("nam-phai", "toan-thu"):
+        return str(explicit_silo)
+    return "toan-thu" if rule_silo == "toan-thu" else "nam-phai"
+
+
+_CompiledPredicate = Callable[[RuleEvalBundle, set[str]], bool]
+
+
+def compile_rule_condition_ast(cond: Mapping[str, Any], rule_silo: str) -> _CompiledPredicate:
+    """Pre-compile any of the 25 shared ConditionAST ops into an O(1) callable."""
+    op = str(cond["op"])
+
+    if op == "star_in_palace":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        star = str(cond["star"])
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            return b is not None and star in idx.stars_at[b]
+
+        return _eval
+
+    if op == "star_in_tam_phuong":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        star = str(cond["star"])
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            if b is None:
+                return False
+            stars_at = idx.stars_at
+            return (
+                star in stars_at[b]
+                or star in stars_at[(b + 4) % 12]
+                or star in stars_at[(b + 8) % 12]
+                or star in stars_at[(b + 6) % 12]
+            )
+
+        return _eval
+
+    if op == "star_brightness_in":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        star = str(cond["star"])
+        levels = frozenset(str(lv) for lv in cond["levels"])
+        palace_raw = cond.get("palace")
+        pal = (
+            _normalize_palace_key(palace_raw)
+            if isinstance(palace_raw, str) and palace_raw
+            else None
+        )
+
+        if pal is not None:
+
+            def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+                idx = bundle.ziwei[silo]
+                b = idx.palace_by_name.get(pal)
+                if b is None:
+                    return False
+                for name, ir_br, sihua in idx.major_stars_at[b]:
+                    if (name == star or sihua == star) and ir_br in levels:
+                        return True
+                for name, ir_br, sihua in idx.raw_minor_stars_at[b]:
+                    if (name == star or sihua == star) and ir_br in levels:
+                        return True
+                return False
+
+            return _eval
+
+        def _eval_any(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            for br in range(12):
+                for name, ir_br, sihua in idx.major_stars_at[br]:
+                    if (name == star or sihua == star) and ir_br in levels:
+                        return True
+                for name, ir_br, sihua in idx.raw_minor_stars_at[br]:
+                    if (name == star or sihua == star) and ir_br in levels:
+                        return True
+            return False
+
+        return _eval_any
+
+    if op == "sihua_in_palace":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        transform = str(cond["transform"])
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            return b is not None and transform in idx.stars_at[b]
+
+        return _eval
+
+    if op == "palace_has_flag":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        is_tuan = str(cond["flag"]) == "tuanTrung"
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            if b is None:
+                return False
+            return idx.tuan_trung[b] if is_tuan else idx.triet_lo[b]
+
+        return _eval
+
+    if op == "palace_branch_in":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        branches = frozenset(int(x) for x in cond["branches"])
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            return b is not None and b in branches
+
+        return _eval
+
+    if op == "star_in_relative_palace":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        star = str(cond["star"])
+        rel = str(cond["relation"])
+        if rel not in ("opposite", "prev", "next", "nhi_hop"):
+            raise ValueError(f"Unknown relative palace relation: {rel!r}")
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            if b is None:
+                return False
+            if rel == "opposite":
+                tb = (b + 6) % 12
+            elif rel == "prev":
+                tb = (b + 11) % 12
+            elif rel == "next":
+                tb = (b + 1) % 12
+            else:
+                tb = (13 - b) % 12
+            return star in idx.stars_at[tb]
+
+        return _eval
+
+    if op == "palace_major_count":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        exact_v = int(cond["exact"]) if cond.get("exact") is not None else None
+        min_v = int(cond["min"]) if cond.get("min") is not None else None
+        max_v = int(cond["max"]) if cond.get("max") is not None else None
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            if b is None:
+                return False
+            cnt = len(idx.major_stars_at[b])
+            if exact_v is not None and cnt != exact_v:
+                return False
+            if min_v is not None and cnt < min_v:
+                return False
+            if max_v is not None and cnt > max_v:
+                return False
+            return True
+
+        return _eval
+
+    if op == "palace_star_count_in":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        unique_stars = tuple(dict.fromkeys(str(s) for s in cond["stars"]))
+        min_v = int(cond["min"])
+        max_v = int(cond["max"]) if cond.get("max") is not None else None
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            if b is None:
+                return False
+            bucket = idx.stars_at[b]
+            cnt = sum(1 for s in unique_stars if s in bucket)
+            if cnt < min_v:
+                return False
+            return max_v is None or cnt <= max_v
+
+        return _eval
+
+    if op == "star_co_located":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        stars = tuple(dict.fromkeys(str(s) for s in cond["stars"]))
+        if not stars:
+            return lambda _b, _m: False
+        palace_raw = cond.get("palace")
+        pal = (
+            _normalize_palace_key(palace_raw)
+            if isinstance(palace_raw, str) and palace_raw
+            else None
+        )
+
+        if pal is not None:
+
+            def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+                idx = bundle.ziwei[silo]
+                b = idx.palace_by_name.get(pal)
+                if b is None:
+                    return False
+                bucket = idx.stars_at[b]
+                return all(s in bucket for s in stars)
+
+            return _eval
+
+        def _eval_any(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            stars_at = bundle.ziwei[silo].stars_at
+            return any(all(s in stars_at[br] for s in stars) for br in range(12))
+
+        return _eval_any
+
+    if op == "vo_chinh_dieu":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        expected = bool(cond["value"])
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            return b is not None and (len(idx.major_stars_at[b]) == 0) == expected
+
+        return _eval
+
+    if op == "tam_khong_in_tam_phuong":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        pal = _normalize_palace_key(str(cond["palace"]))
+        min_count = int(cond["minCount"])
+
+        def _eval(bundle: RuleEvalBundle, _matched: set[str]) -> bool:
+            idx = bundle.ziwei[silo]
+            b = idx.palace_by_name.get(pal)
+            if b is None:
+                return False
+            tk = idx.tam_khong_at
+            found = {
+                tok
+                for br in (b, (b + 4) % 12, (b + 8) % 12, (b + 6) % 12)
+                for tok in tk[br]
+            }
+            return len(found) >= min_count
+
+        return _eval
+
+    if op == "thai_tue_tu_linh":
+        silo = _select_ziwei_silo(rule_silo, cond.get("silo"))
+        scope = str(cond["scope"])
+        if scope == "tam_hop":
+            return lambda bundle, _m: (
+                bundle.ziwei[silo].menh_in_thai_tue_tam_hop
+                and bundle.ziwei[silo].has_full_tu_linh_tam_hop
+            )
+        if scope == "tam_phuong":
+            return lambda bundle, _m: (
+                bundle.ziwei[silo].menh_in_thai_tue_tam_hop
+                and bundle.ziwei[silo].has_full_tu_linh_tam_phuong
+            )
+        raise ValueError(f"Unsupported thai_tue_tu_linh scope: {scope!r}")
+
+    if op == "year_stem_in":
+        stems = frozenset(int(x) for x in cond["stems"])
+        if rule_silo == "bazi":
+            return lambda bundle, _m: bundle.bazi.bazi_year_stem in stems
+        return lambda bundle, _m: bundle.bazi.lunar_year_stem in stems
+
+    if op == "day_stem_in":
+        stems = frozenset(int(x) for x in cond["stems"])
+        return lambda bundle, _m: bundle.bazi.day_stem in stems
+
+    if op == "month_branch_in":
+        branches = frozenset(int(x) for x in cond["branches"])
+        return lambda bundle, _m: bundle.bazi.month_branch in branches
+
+    if op == "bazi_strength_is":
+        target = str(cond["value"])
+        return lambda bundle, _m: bundle.bazi.strength_class == target
+
+    if op == "bazi_has_ten_god":
+        ten_god = str(cond["tenGod"])
+        return lambda bundle, _m: ten_god in bundle.bazi.ten_gods
+
+    if op == "liuyao_has_moving":
+        expected = bool(cond["value"])
+        return lambda bundle, _m: bundle.liuyao is not None and bundle.liuyao.has_moving == expected
+
+    if op == "liuyao_the_ung_relation":
+        rel = str(cond["relation"])
+        return lambda bundle, _m: (
+            bundle.liuyao is not None and bundle.liuyao.the_ung_relation == rel
+        )
+
+    if op == "liuyao_state_flag":
+        flag = str(cond["flag"])
+        if flag not in _VALID_LIUYAO_FLAGS:
+            raise ValueError(f"Unsupported liuyao_state_flag: {flag!r}")
+        return lambda bundle, _m: bundle.liuyao is not None and flag in bundle.liuyao.flags
+
+    if op == "derived_node":
+        target_id = str(cond["nodeId"])
+        return lambda _b, matched: target_id in matched
+
+    if op == "and":
+        subs = tuple(compile_rule_condition_ast(arg, rule_silo) for arg in cond["args"])
+
+        def _eval_and(bundle: RuleEvalBundle, matched: set[str]) -> bool:
+            for fn in subs:
+                if not fn(bundle, matched):
+                    return False
+            return True
+
+        return _eval_and
+
+    if op == "or":
+        subs = tuple(compile_rule_condition_ast(arg, rule_silo) for arg in cond["args"])
+
+        def _eval_or(bundle: RuleEvalBundle, matched: set[str]) -> bool:
+            for fn in subs:
+                if fn(bundle, matched):
+                    return True
+            return False
+
+        return _eval_or
+
+    if op == "not":
+        sub = compile_rule_condition_ast(cond["arg"], rule_silo)
+        return lambda bundle, matched: not sub(bundle, matched)
+
+    raise ValueError(f"Unsupported ConditionAST op in rules verifier: {op!r}")
+
+
+def eval_rule_condition_ast(
+    cond: Mapping[str, Any],
+    rule_silo: str,
+    bundle: RuleEvalBundle,
+    matched_ids: set[str] | None = None,
+) -> bool:
+    """Evaluate any of the 25 shared ConditionAST ops against a RuleEvalBundle."""
+    fn = compile_rule_condition_ast(cond, rule_silo)
+    return fn(bundle, matched_ids if matched_ids is not None else set())
+
+
+_RULES_WORKER_STATE: dict[str, Any] = {}
+
+
+def _ast_uses_liuyao(cond: Mapping[str, Any]) -> bool:
+    op = str(cond.get("op", ""))
+    if op.startswith("liuyao_"):
+        return True
+    if op in ("and", "or"):
+        return any(_ast_uses_liuyao(arg) for arg in cond.get("args", ()))
+    if op == "not":
+        return _ast_uses_liuyao(cond.get("arg", {}))
+    return False
+
+
+def _ast_derived_node_refs(cond: Mapping[str, Any]) -> set[str]:
+    op = str(cond.get("op", ""))
+    if op == "derived_node":
+        return {str(cond["nodeId"])}
+    if op in ("and", "or"):
+        refs: set[str] = set()
+        for arg in cond.get("args", ()):
+            refs.update(_ast_derived_node_refs(arg))
+        return refs
+    if op == "not":
+        return _ast_derived_node_refs(cond.get("arg", {}))
+    return set()
+
+
+def _init_rules_worker(rules: list[dict[str, Any]]) -> None:
+    by_stratum: dict[int, list[tuple[int, dict[str, Any]]]] = {}
+    for orig_idx, rule in enumerate(rules):
+        stratum = int(rule.get("stratum", 1))
+        by_stratum.setdefault(stratum, []).append((orig_idx, rule))
+
+    compiled_strata: list[tuple[bool, list[tuple[int, str, _CompiledPredicate]]]] = []
+    need_liuyao = False
+    for stratum in sorted(by_stratum):
+        # Match dag.py & dag.ts canonical rule order within each stratum: (id, orig_idx)
+        entries = sorted(by_stratum[stratum], key=lambda item: (str(item[1]["id"]), item[0]))
+        stratum_ids = {str(rule["id"]) for _, rule in entries}
+        needs_fixpoint = False
+        compiled_group: list[tuple[int, str, _CompiledPredicate]] = []
+        for orig_idx, rule in entries:
+            rule_id = str(rule["id"])
+            rule_silo = str(rule["silo"])
+            when = rule["when"]
+            if rule_silo == "liuyao" or _ast_uses_liuyao(when):
+                need_liuyao = True
+            if not needs_fixpoint and (_ast_derived_node_refs(when) & stratum_ids):
+                needs_fixpoint = True
+            compiled_group.append((orig_idx, rule_id, compile_rule_condition_ast(when, rule_silo)))
+        compiled_strata.append((needs_fixpoint, compiled_group))
+
+    _RULES_WORKER_STATE["rule_count"] = len(rules)
+    _RULES_WORKER_STATE["compiled_strata"] = compiled_strata
+    _RULES_WORKER_STATE["need_liuyao"] = need_liuyao
+
+
+def _process_rules_chunk(args: tuple[int, int]) -> list[int]:
+    start_idx, end_idx = args
+    rule_count: int = _RULES_WORKER_STATE["rule_count"]
+    compiled_strata: list[tuple[bool, list[tuple[int, str, _CompiledPredicate]]]] = (
+        _RULES_WORKER_STATE["compiled_strata"]
+    )
+    need_liuyao: bool = _RULES_WORKER_STATE["need_liuyao"]
+    hits = [0] * rule_count
+
+    for i in range(start_idx, end_idx):
+        ed = START_EPOCH_DAY + ((i * COPRIME_STRIDE) % SPAN_DAYS)
+        y, m, d = civil_from_epoch_day(ed)
+        h_branch = (i * 7 + (i // 12)) % 12
+        gender: str = "male" if (i % 2 == 0) else "female"
+
+        temporal = normalize_birth_temporal(
+            year=y,
+            month=m,
+            day=d,
+            hour=h_branch * 2,
+            minute=30,
+            location="Hà Nội",
+            calendar_mode="VN_UTC7",
+        )
+        pillars = temporal.pillars
+        y_stem = pillars.lunar_year_pillar.stem_index
+        y_branch = pillars.lunar_year_pillar.branch_index
+        lunar_year = temporal.lunar_active.lunar_year
+        tst_h = temporal.true_solar_time.shichen_branch
+
+        zw_np = cast_ziwei_chart(temporal, gender, "nam-phai")  # type: ignore[arg-type]
+        zw_tt = cast_ziwei_chart(temporal, gender, "toan-thu")  # type: ignore[arg-type]
+        bazi_chart = cast_bazi_chart(temporal, gender)  # type: ignore[arg-type]
+
+        liuyao_idx: LiuyaoIndex | None = None
+        if need_liuyao:
+            lines = deterministic_liuyao_lines(i)
+            ly_chart = cast_liuyao_chart(temporal, lines, "manual-lines")
+            liuyao_idx = build_liuyao_index(ly_chart)
+
+        bundle = RuleEvalBundle(
+            ziwei={
+                "nam-phai": build_chart_index(zw_np, y_stem, y_branch, lunar_year, tst_h),
+                "toan-thu": build_chart_index(zw_tt, y_stem, y_branch, lunar_year, tst_h),
+            },
+            bazi=build_bazi_index(
+                bazi_chart,
+                bazi_year_stem=pillars.bazi_year_pillar.stem_index,
+                lunar_year_stem=y_stem,
+                day_stem=pillars.day_pillar.stem_index,
+                month_branch=pillars.bazi_month_pillar.branch_index,
+            ),
+            liuyao=liuyao_idx,
+        )
+
+        matched_ids: set[str] = set()
+        for needs_fixpoint, stratum_rules in compiled_strata:
+            if not needs_fixpoint:
+                for orig_idx, rule_id, pred_fn in stratum_rules:
+                    if pred_fn(bundle, matched_ids):
+                        hits[orig_idx] += 1
+                        matched_ids.add(rule_id)
+            else:
+                changed = True
+                while changed:
+                    changed = False
+                    for orig_idx, rule_id, pred_fn in stratum_rules:
+                        if rule_id in matched_ids:
+                            continue
+                        if pred_fn(bundle, matched_ids):
+                            hits[orig_idx] += 1
+                            matched_ids.add(rule_id)
+                            changed = True
+
+    return hits
+
+
+def run_rules_calibration(
+    rules_path: Path,
+    count: int = 100_000,
+    workers: int | None = None,
+) -> dict[str, Any]:
+    """Calibrate empirical rarityPct & frequencyBps for all KB rules over N deterministic charts."""
+    if count <= 0:
+        raise ValueError(f"count must be positive; got {count}")
+
+    t0 = time.perf_counter()
+    raw_rules = json.loads(rules_path.read_text(encoding="utf-8"))
+    if not isinstance(raw_rules, list) or len(raw_rules) == 0:
+        raise ValueError(f"Rules file must be a non-empty JSON array: {rules_path}")
+
+    for rule in raw_rules:
+        compile_rule_condition_ast(rule["when"], str(rule["silo"]))
+
+    effective_workers = workers if workers is not None else min(os.cpu_count() or 4, 8)
+    if count < 500 or effective_workers <= 1:
+        _init_rules_worker(raw_rules)
+        partials = [_process_rules_chunk((0, count))]
+        effective_workers = 1
+    else:
+        chunk_size = math.ceil(count / effective_workers)
+        ranges = [
+            (s, min(count, s + chunk_size))
+            for s in range(0, count, chunk_size)
+        ]
+        with ProcessPoolExecutor(
+            max_workers=effective_workers,
+            initializer=_init_rules_worker,
+            initargs=(raw_rules,),
+        ) as pool:
+            partials = list(pool.map(_process_rules_chunk, ranges))
+
+    total_hits = [0] * len(raw_rules)
+    for part in partials:
+        for idx_r, h in enumerate(part):
+            total_hits[idx_r] += h
+
+    elapsed = round(time.perf_counter() - t0, 3)
+
+    rules_out: dict[str, dict[str, Any]] = {}
+    zero_hit_non_unreachable: list[str] = []
+    unreachable_with_hits: list[str] = []
+    for idx_r, rule in enumerate(raw_rules):
+        rid = str(rule["id"])
+        hits = total_hits[idx_r]
+        status = str(rule.get("classicalStatus", "verified"))
+        if hits == 0 and status != "unreachable":
+            zero_hit_non_unreachable.append(rid)
+        elif hits > 0 and status == "unreachable":
+            unreachable_with_hits.append(rid)
+        rules_out[rid] = {
+            "hitCount": hits,
+            "frequencyBps": round(hits * 10_000 / count),
+            "rarityPct": round(hits * 100.0 / count, 3),
+        }
+
+    return {
+        "schemaVersion": "1.0.0",
+        "meta": {
+            "count": count,
+            "dateRange": "1900-01-01..2100-12-31",
+            "calendarDaysSpan": SPAN_DAYS,
+            "stride": COPRIME_STRIDE,
+            "liuyaoSampling": "deterministic-3coin-splitmix64",
+            "rulesCount": len(raw_rules),
+            "workersUsed": effective_workers,
+            "elapsedSeconds": elapsed,
+            "zeroHitNonUnreachableCount": len(zero_hit_non_unreachable),
+            "zeroHitNonUnreachable": zero_hit_non_unreachable,
+            "unreachableWithHitsCount": len(unreachable_with_hits),
+            "unreachableWithHits": unreachable_with_hits,
+        },
+        "rules": rules_out,
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Verify classical Ziwei patterns across real 1900-2100 charts."
+        description=(
+            "Verify classical Ziwei patterns or calibrate KB rules across real 1900-2100 charts."
+        )
     )
     parser.add_argument("--count", type=int, default=100_000, help="Number of charts to sample")
     parser.add_argument(
         "--out",
         type=Path,
         default=DEFAULT_OUT_PATH,
-        help="Output path for empirical_rarity_report.json",
+        help="Output path for empirical_rarity_report.json (legacy classics mode)",
+    )
+    parser.add_argument(
+        "--rules",
+        type=Path,
+        default=None,
+        help="Optional path to vanmenh_rules.json for multi-silo KB empirical rarity calibration",
+    )
+    parser.add_argument(
+        "--rules-out",
+        type=Path,
+        default=None,
+        help="Output path for kb_empirical_rarity.json when --rules is provided",
     )
     parser.add_argument(
         "--workers", type=int, default=None, help="ProcessPoolExecutor worker count"
     )
     args = parser.parse_args(argv)
+
+    if args.rules is not None:
+        rules_path: Path = args.rules
+        if not rules_path.is_absolute():
+            rules_path = Path.cwd() / rules_path
+        rules_out_path: Path = (
+            args.rules_out
+            if args.rules_out is not None
+            else rules_path.parent / "kb_empirical_rarity.json"
+        )
+        if not rules_out_path.is_absolute():
+            rules_out_path = Path.cwd() / rules_out_path
+        cal = run_rules_calibration(
+            rules_path=rules_path,
+            count=args.count,
+            workers=args.workers,
+        )
+        rules_out_path.parent.mkdir(parents=True, exist_ok=True)
+        rules_out_path.write_text(
+            json.dumps(cal, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        zero_list: list[str] = cal["meta"]["zeroHitNonUnreachable"]
+        unreachable_hits_list: list[str] = cal["meta"]["unreachableWithHits"]
+        print(
+            f"Calibrated {cal['meta']['rulesCount']} KB rules across {cal['meta']['count']} "
+            f"multi-silo charts in {cal['meta']['elapsedSeconds']}s "
+            f"(workers={cal['meta']['workersUsed']}): zeroHitNonUnreachable={len(zero_list)}, "
+            f"unreachableWithHits={len(unreachable_hits_list)}"
+        )
+        failed = False
+        if zero_list:
+            print(f"ERROR: Non-unreachable rules with 0 hits: {zero_list[:20]}")
+            failed = True
+        if unreachable_hits_list:
+            print(f"ERROR: Unreachable rules with > 0 hits: {unreachable_hits_list[:20]}")
+            failed = True
+        return 1 if failed else 0
 
     report = run_verification(count=args.count, workers=args.workers)
     out_path: Path = args.out
