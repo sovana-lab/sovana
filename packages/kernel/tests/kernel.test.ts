@@ -395,26 +395,33 @@ describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
     const np = ir.ziweiNamPhai;
     const tt = ir.ziweiToanThu;
 
-    // 1. Exact star count: 14 major + 91 minor/ring/sha = 105 in nam-phai; 104 in toan-thu
+    // 1. Exact star count: 14 major + 91 minor/ring/sha = 105 in nam-phai & toan-thu; 104 in bac-phai-phi-tinh
     const npMinorCount = np.palaces.reduce((acc, p) => acc + p.minorStars.length, 0);
     const ttMinorCount = tt.palaces.reduce((acc, p) => acc + p.minorStars.length, 0);
+    const bp = castZiweiChart(tVcd, 'male', 'bac-phai-phi-tinh', 2026);
+    const bpMinorCount = bp.palaces.reduce((acc, p) => acc + p.minorStars.length, 0);
     expect(npMinorCount).toBe(91);
-    expect(ttMinorCount).toBe(90);
+    expect(ttMinorCount).toBe(91);
+    expect(bpMinorCount).toBe(90);
 
     const findBranch = (chart: ZiweiChartIR, name: string): number =>
       chart.palaces.find(
         (p) => p.majorStars.some((s) => s.name === name) || p.minorStars.some((s) => s.name === name),
       )!.branchIndex;
 
-    // Thiên Không only in nam-phai; Nguyệt Đức silo divergence
+    // F4b: Thiên Không in nam-phai & toan-thu (105 stars), omitted in bac-phai-phi-tinh (104 stars); Nguyệt Đức silo divergence
     expect(
       np.palaces.some((p) => p.minorStars.some((s) => s.name === 'Thiên Không')),
     ).toBe(true);
     expect(
       tt.palaces.some((p) => p.minorStars.some((s) => s.name === 'Thiên Không')),
+    ).toBe(true);
+    expect(
+      bp.palaces.some((p) => p.minorStars.some((s) => s.name === 'Thiên Không')),
     ).toBe(false);
     const yb = tVcd.pillars.lunarYearPillar.branchIndex;
     expect(findBranch(np, 'Thiên Không')).toBe((yb + 1) % 12);
+    expect(findBranch(tt, 'Thiên Không')).toBe((yb + 1) % 12);
     expect(findBranch(np, 'Nguyệt Đức')).toBe((5 + yb) % 12);
     expect(findBranch(tt, 'Nguyệt Đức')).toBe(yb);
 
@@ -422,11 +429,53 @@ describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
     const effMonth = tVcd.lunarActive.effectiveLunarMonth;
     expect(findBranch(np, 'Thiên Giải')).toBe((8 + effMonth - 1) % 12);
 
-    // Linh Tinh moves opposite to Hỏa Tinh relative to start
+    // F1 (Phá Toái) & F4a (Hỏa Tinh / Linh Tinh) & F4b (Thiên Không) across all 12 year branches, both genders, and all 3 silos
     const hBranch = tVcd.trueSolarTime.shichenBranch;
-    const linhStarts = { 8: 10 }; // Thân -> 10 Tuất
-    const expectedLinh = (((linhStarts[yb as 8] - np.direction * hBranch) % 12) + 12) % 12;
+    const expectedLinh = (((10 - np.direction * hBranch) % 12) + 12) % 12;
     expect(findBranch(np, 'Linh Tinh')).toBe(expectedLinh);
+
+    const phaToaiNp = [9, 1, 5] as const;
+    const phaToaiTt = [5, 1, 9] as const;
+    const hlStartsNp = [[2, 10], [10, 3], [1, 3], [9, 10]] as const;
+    const hlStartsTt = [[2, 10], [3, 10], [1, 3], [9, 10]] as const;
+    const mod12 = (n: number): number => ((n % 12) + 12) % 12;
+    for (let y = 2000; y <= 2011; y++) {
+      const ty = normalizeBirthTemporal({
+        year: y,
+        month: 6,
+        day: 15,
+        hour: (y % 12) * 2 + 1,
+        minute: 30,
+        location: 'Hà Nội',
+      });
+      const br = ty.pillars.lunarYearPillar.branchIndex;
+      const hb = ty.trueSolarTime.shichenBranch;
+      for (const gender of ['male', 'female'] as const) {
+        const cNp = castZiweiChart(ty, gender, 'nam-phai');
+        const cTt = castZiweiChart(ty, gender, 'toan-thu');
+        const cBp = castZiweiChart(ty, gender, 'bac-phai-phi-tinh');
+
+        // F1: Phá Toái
+        expect(findBranch(cNp, 'Phá Toái')).toBe(phaToaiNp[br % 3]);
+        expect(findBranch(cTt, 'Phá Toái')).toBe(phaToaiTt[br % 3]);
+        expect(findBranch(cBp, 'Phá Toái')).toBe(phaToaiTt[br % 3]);
+
+        // F4a: Hỏa Tinh & Linh Tinh
+        const [npHs, npLs] = hlStartsNp[br % 4]!;
+        const [ttHs, ttLs] = hlStartsTt[br % 4]!;
+        expect(findBranch(cNp, 'Hỏa Tinh')).toBe(mod12(npHs + cNp.direction * hb));
+        expect(findBranch(cNp, 'Linh Tinh')).toBe(mod12(npLs - cNp.direction * hb));
+        expect(findBranch(cTt, 'Hỏa Tinh')).toBe(mod12(ttHs + hb));
+        expect(findBranch(cTt, 'Linh Tinh')).toBe(mod12(ttLs + hb));
+        expect(findBranch(cBp, 'Hỏa Tinh')).toBe(mod12(ttHs + cBp.direction * hb));
+        expect(findBranch(cBp, 'Linh Tinh')).toBe(mod12(ttLs - cBp.direction * hb));
+
+        // F4b: Thiên Không
+        expect(findBranch(cNp, 'Thiên Không')).toBe(mod12(br + 1));
+        expect(findBranch(cTt, 'Thiên Không')).toBe(mod12(br + 1));
+        expect(cBp.palaces.some((p) => p.minorStars.some((s) => s.name === 'Thiên Không'))).toBe(false);
+      }
+    }
 
     // Minor star brightness populated on Nam Phái 17 minor/ring stars
     const namPhai17 = [

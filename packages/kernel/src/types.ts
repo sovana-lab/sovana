@@ -117,6 +117,7 @@ export interface BaziAxiomSpec {
     quans: number[];
     phucs: number[];
     toais: number[];
+    toaisNamPhai?: number[] | undefined;
     has: number[];
     trus: number[];
     tuLinh: string[];

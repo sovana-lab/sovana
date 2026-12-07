@@ -1,5 +1,5 @@
 ---
-description: Cast and interpret a zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) chart via sovana-mcp (Nam Phái 105 natal + 9 Lưu Niên stars, Toàn Thư 104 natal, & Bắc Phái Phi Tinh)
+description: Cast and interpret a zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) chart via sovana-mcp (Nam Phái 105 natal + 9 Lưu Niên stars, Toàn Thư 105 natal, & Bắc Phái Phi Tinh)
 ---
 
 # `/tu-vi` — Deterministic Tử Vi Đẩu Số Chart & Reading

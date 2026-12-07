@@ -466,22 +466,62 @@ def test_nam_phai_105_stars_vcd_tu_linh_luu_nien_and_real_time_divination() -> N
     np = ir.ziwei_nam_phai
     tt = ir.ziwei_toan_thu
 
+    bp = cast_ziwei_chart(t_vcd, "male", "bac-phai-phi-tinh", target_year=2026)
     assert sum(len(p.minor_stars) for p in np.palaces) == 91
-    assert sum(len(p.minor_stars) for p in tt.palaces) == 90
+    assert sum(len(p.minor_stars) for p in tt.palaces) == 91
+    assert sum(len(p.minor_stars) for p in bp.palaces) == 90
 
     np_map = _star_branch_map(np)
     tt_map = _star_branch_map(tt)
+    bp_map = _star_branch_map(bp)
     yb = t_vcd.pillars.lunar_year_pillar.branch_index
     eff_m = t_vcd.lunar_active.effective_lunar_month
     hb = t_vcd.true_solar_time.shichen_branch
 
     assert "Thiên Không" in np_map
-    assert "Thiên Không" not in tt_map
+    assert "Thiên Không" in tt_map
+    assert "Thiên Không" not in bp_map
     assert np_map["Thiên Không"] == (yb + 1) % 12
+    assert tt_map["Thiên Không"] == (yb + 1) % 12
     assert np_map["Nguyệt Đức"] == (5 + yb) % 12
     assert tt_map["Nguyệt Đức"] == yb
     assert np_map["Thiên Giải"] == (8 + eff_m - 1) % 12
     assert np_map["Linh Tinh"] == (10 - np.direction * hb) % 12
+
+    # F1 (Phá Toái), F4a (Hỏa/Linh), and F4b (Thiên Không) across 12 year branches & 3 silos
+    pha_toai_np = (9, 1, 5)
+    pha_toai_tt = (5, 1, 9)
+    hl_starts_np = ((2, 10), (10, 3), (1, 3), (9, 10))
+    hl_starts_tt = ((2, 10), (3, 10), (1, 3), (9, 10))
+    for yr in range(2000, 2012):
+        ty = normalize_birth_temporal(yr, 6, 15, (yr % 12) * 2 + 1, 30, "Hà Nội")
+        br = ty.pillars.lunar_year_pillar.branch_index
+        shb = ty.true_solar_time.shichen_branch
+        for g_val in ("male", "female"):
+            g_typed: Gender = g_val
+            c_np = cast_ziwei_chart(ty, g_typed, "nam-phai")
+            c_tt = cast_ziwei_chart(ty, g_typed, "toan-thu")
+            c_bp = cast_ziwei_chart(ty, g_typed, "bac-phai-phi-tinh")
+            m_np = _star_branch_map(c_np)
+            m_tt = _star_branch_map(c_tt)
+            m_bp = _star_branch_map(c_bp)
+
+            assert m_np["Phá Toái"] == pha_toai_np[br % 3]
+            assert m_tt["Phá Toái"] == pha_toai_tt[br % 3]
+            assert m_bp["Phá Toái"] == pha_toai_tt[br % 3]
+
+            np_hs, np_ls = hl_starts_np[br % 4]
+            tt_hs, tt_ls = hl_starts_tt[br % 4]
+            assert m_np["Hỏa Tinh"] == (np_hs + c_np.direction * shb) % 12
+            assert m_np["Linh Tinh"] == (np_ls - c_np.direction * shb) % 12
+            assert m_tt["Hỏa Tinh"] == (tt_hs + shb) % 12
+            assert m_tt["Linh Tinh"] == (tt_ls + shb) % 12
+            assert m_bp["Hỏa Tinh"] == (tt_hs + c_bp.direction * shb) % 12
+            assert m_bp["Linh Tinh"] == (tt_ls - c_bp.direction * shb) % 12
+
+            assert m_np["Thiên Không"] == (br + 1) % 12
+            assert m_tt["Thiên Không"] == (br + 1) % 12
+            assert "Thiên Không" not in m_bp
 
     nam_phai_17 = (
         "Kình Dương", "Đà La", "Hỏa Tinh", "Linh Tinh", "Văn Xương", "Văn Khúc",

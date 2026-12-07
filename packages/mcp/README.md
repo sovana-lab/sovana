@@ -1,6 +1,6 @@
 # `sovana-mcp`
 
-Zero-dependency **Model Context Protocol (MCP)** stdio server (`Node.js >= 22`) for [SOVANA](https://github.com/sovana-lab/sovana) — deterministic NASA JPL `DE440s` astronomical ephemeris (`1900–2100`), bi-temporal `63 ↔ 34` Vietnam GIS (`Nghị quyết 202/2025/QH15`), historical pre-1975 Vietnam timezones, Meeus True Solar Time, Zi Wei Dou Shu (*Nam Phái* `105` natal + `9` Lưu Niên transit stars, *Toàn Thư* `104` natal stars & *Bắc Phái Phi Tinh*), BaZi Four Pillars (*Cùng Thông Bảo Giám*), 64-hexagram Chu Dịch (*Tăng San Bốc Dịch*), and 2-chart *Hợp Bàn* synastry.
+Zero-dependency **Model Context Protocol (MCP)** stdio server (`Node.js >= 22`) for [SOVANA](https://github.com/sovana-lab/sovana) — deterministic NASA JPL `DE440s` astronomical ephemeris (`1900–2100`), bi-temporal `63 ↔ 34` Vietnam GIS (`Nghị quyết 202/2025/QH15`), historical pre-1975 Vietnam timezones, Meeus True Solar Time, Zi Wei Dou Shu (*Nam Phái* `105` natal + `9` Lưu Niên transit stars, *Toàn Thư* `105` natal stars & *Bắc Phái Phi Tinh*), BaZi Four Pillars (*Cùng Thông Bảo Giám*), 64-hexagram Chu Dịch (*Tăng San Bốc Dịch*), and 2-chart *Hợp Bàn* synastry.
 
 - **Source Repository:** [https://github.com/sovana-lab/sovana](https://github.com/sovana-lab/sovana)
 - **Live Free Community App (Paper UI):** [https://vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
@@ -16,7 +16,7 @@ LLMs routinely hallucinate lunar dates, solar terms, Can-Chi pillars, pre-1975 S
 ## Quickstart (`npx` — Zero Setup)
 
 ```bash
-npx -y sovana-mcp@0.2.4 --version
+npx -y sovana-mcp@0.3.0 --version
 ```
 
 *(Note: Python `sovana` on PyPI is currently pending (`HTTP 404`); use `npx -y sovana-mcp` today.)*
@@ -87,7 +87,7 @@ args = ["-y", "sovana-mcp"]
 ```yaml
 # ~/.continue/mcpServers/sovana.yaml
 name: sovana
-version: 0.2.4
+version: 0.3.0
 schema: v1
 mcpServers:
   - name: sovana
@@ -114,7 +114,7 @@ All `7` tools expose MCP tool annotations (`readOnlyHint: true`, `destructiveHin
 
 1. **`resolve_vietnam_location`** — Resolve any province, `696` legacy districts, `26` historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`), `24` special zones, or WGS-84 coordinates with bidirectional `63 ↔ 34` province mapping (`Nghị quyết 202/2025/QH15`).
 2. **`convert_vietnam_calendar`** — Bidirectional solar ↔ lunar (`1900–2100`), pre-1975 South (`UTC+8`) / North (`UTC+7`) timezone resolver, Meeus True Solar Time, 24 Solar Terms, and Vietnam `UTC+7` (`121-CP`) vs Beijing `UTC+8` divergence flag (`isLunarDivergentVnCn`).
-3. **`compile_ziwei_chart`** — Compile `nam-phai` (`105` natal + `9` Lưu Niên transit stars), `toan-thu` (`104` natal stars), `bac-phai-phi-tinh`, `both`, or `all` with deterministic 12-palace scoring (`palaceScores`, `overallPalaceScore`), `empiricalForks`, structured patterns (`42` patterns), optional `includeDinhTapCuc` (`8` *Định Tạp Cục* rules), multi-layer Tứ Hóa (`gengVariant`, `nhamVariant`, `inquiryDayStemIndex`, `inquiryHourBranch`), 12×12 Phi Cung matrix, `phiTinhSummary`, and `chartSha256`.
+3. **`compile_ziwei_chart`** — Compile `nam-phai` (`105` natal + `9` Lưu Niên transit stars), `toan-thu` (`105` natal stars), `bac-phai-phi-tinh` (`104` natal stars), `both`, or `all` with deterministic 12-palace scoring (`palaceScores`, `overallPalaceScore`), `empiricalForks`, structured patterns (`42` patterns), optional `includeDinhTapCuc` (`8` *Định Tạp Cục* rules), multi-layer Tứ Hóa (`gengVariant`, `nhamVariant`, `inquiryDayStemIndex`, `inquiryHourBranch`), 12×12 Phi Cung matrix, `phiTinhSummary`, and `chartSha256`.
 4. **`compile_bazi_chart`** — Compile Four Pillars, hidden stems, Ten Gods, quantitative Day Master strength (`bps`), `10` *Đại Vận* cycles, *Thần Sát*, Chi/Can interactions, *Dụng Thần* synthesis (*Phù Ức + Điều Hậu + Thông Quan*), optional `targetYear` (*Lưu Niên / Lưu Nguyệt*), *Cùng Thông Bảo Giám* Điều Hậu, Köppen climate audit, and `baziSha256`.
 5. **`cast_iching_hexagram`** — Cast 64-hexagram Chu Dịch via `mai-hoa` (timestamp) or `manual-lines` (`6` coin values `[6|7|8|9]`) with optional `focusRelative`, returning *Tăng San Bốc Dịch* diagnostics (*Chân/Giả Không*, *Ám Động*, *Nhật Phá*, *Động Tán*, 10-way transformations), *Phục Thần* (`HUU_DUNG`/`VO_DUNG`), *Dụng/Nguyên/Kỵ/Cừu Thần*, and `sha256`.
 6. **`compare_charts_hopban`** — Compare two charts across Marriage (`HON_NHAN`), Business Co-founder (`HOP_TAC`), and Parent–Child (`CHA_ME_CON_CAI`) with optional `mode` (`HON_NHAN`, `HOP_TAC`, `CHA_ME_CON_CAI`, or `ALL`), 5-pillar scoring, and cross-chart Phi Hóa flights (`nam-phai`, `toan-thu`, or `bac-phai-phi-tinh`).

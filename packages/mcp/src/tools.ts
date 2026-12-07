@@ -112,7 +112,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'compile_ziwei_chart',
     description:
-      'Compile a deterministic 12-palace Zi Wei Dou Shu (Tử Vi Đẩu Số) chart across Vietnamese Nam Phái (105 natal + 9 Lưu Niên stars), Toàn Thư (104 natal stars), and Bắc Phái Phi Tinh Tứ Hóa schools, including deterministic 12-palace scoring (palaceScores, overallPalaceScore), Vô Chính Diệu, Tam Không, Tứ Linh, multi-layer Tứ Hóa, Phi Cung 12x12 matrix, structured classical patterns, Đại Hạn, Lưu Niên, and RFC 8785 SHA-256 verification digest.',
+      'Compile a deterministic 12-palace Zi Wei Dou Shu (Tử Vi Đẩu Số) chart across Vietnamese Nam Phái (105 natal + 9 Lưu Niên stars), Toàn Thư (105 natal stars), and Bắc Phái Phi Tinh Tứ Hóa (104 natal stars) schools, including deterministic 12-palace scoring (palaceScores, overallPalaceScore), Vô Chính Diệu, Tam Không, Tứ Linh, multi-layer Tứ Hóa, Phi Cung 12x12 matrix, structured classical patterns, Đại Hạn, Lưu Niên, and RFC 8785 SHA-256 verification digest.',
     annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -328,15 +328,26 @@ function asInt(val: unknown, name: string, min: number, max: number, fallback?: 
   return val === 0 ? 0 : val;
 }
 
+function fmtVal(val: unknown): string {
+  if (val === null) return 'null';
+  if (typeof val === 'string') {
+    return val.length > 128 ? `${val.slice(0, 125)}...` : val;
+  }
+  if (typeof val === 'number' || typeof val === 'boolean') {
+    return String(val);
+  }
+  return typeof val;
+}
+
 function asGender(val: unknown): Gender {
   if (val === 'male' || val === 'female') return val;
-  throw new Error(`Field 'gender' must be "male" or "female", got ${String(val)}`);
+  throw new Error(`Field 'gender' must be "male" or "female", got ${fmtVal(val)}`);
 }
 
 function asCalendarMode(val: unknown): CalendarMode {
   if (val === undefined) return 'VN_HISTORICAL';
   if (val === 'VN_HISTORICAL' || val === 'VN_UTC7' || val === 'CN_UTC8') return val;
-  throw new Error(`Invalid calendarMode: ${String(val)}`);
+  throw new Error(`Invalid calendarMode: ${fmtVal(val)}`);
 }
 
 function asLeapPolicy(val: unknown): LeapMonthPolicy {
@@ -344,19 +355,19 @@ function asLeapPolicy(val: unknown): LeapMonthPolicy {
   if (val === 'keep' || val === 'split-15' || val === 'next-month' || val === 'prev-month') {
     return val;
   }
-  throw new Error(`Invalid leapMonthPolicy: ${String(val)}`);
+  throw new Error(`Invalid leapMonthPolicy: ${fmtVal(val)}`);
 }
 
 function asLateZiPolicy(val: unknown): LateZiPolicy {
   if (val === undefined) return 'next-day';
   if (val === 'next-day' || val === 'current-day') return val;
-  throw new Error(`Invalid lateZiPolicy: ${String(val)}`);
+  throw new Error(`Invalid lateZiPolicy: ${fmtVal(val)}`);
 }
 
 function asSilo(val: unknown): ZiweiSilo {
   if (val === undefined || val === 'nam-phai') return 'nam-phai';
   if (val === 'toan-thu' || val === 'bac-phai-phi-tinh') return val;
-  throw new Error(`Invalid silo: ${String(val)}`);
+  throw new Error(`Invalid silo: ${fmtVal(val)}`);
 }
 
 type HopBanRequestMode = HopBanMode | 'ALL';
@@ -367,7 +378,7 @@ function asHopBanMode(val: unknown): HopBanRequestMode {
     return val;
   }
   throw new Error(
-    `Invalid mode: ${val === null ? 'null' : typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean' ? String(val) : typeof val} (expected HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, or ALL)`,
+    `Invalid mode: ${fmtVal(val)} (expected HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, or ALL)`,
   );
 }
 
@@ -383,13 +394,13 @@ const VALID_GENG_VARIANTS = new Set<string>([
 function asGengVariant(val: unknown): GengSihuaVariant {
   if (val === undefined) return 'default';
   if (typeof val === 'string' && VALID_GENG_VARIANTS.has(val)) return val as GengSihuaVariant;
-  throw new Error(`Invalid gengVariant: ${String(val)}`);
+  throw new Error(`Invalid gengVariant: ${fmtVal(val)}`);
 }
 
 function asNhamVariant(val: unknown): NhamSihuaVariant {
   if (val === undefined) return 'default';
   if (val === 'default' || val === 'luong-tu-ta-vu' || val === 'luong-tu-phu-vu') return val;
-  throw new Error(`Invalid nhamVariant: ${String(val)}`);
+  throw new Error(`Invalid nhamVariant: ${fmtVal(val)}`);
 }
 
 function asBool(val: unknown, name: string, fallback: boolean): boolean {
@@ -411,7 +422,7 @@ const VALID_FOCUS_RELATIVES = new Set<string>([
 function asFocusRelative(val: unknown): LiuyaoFocusRelative | undefined {
   if (val === undefined) return undefined;
   if (typeof val === 'string' && VALID_FOCUS_RELATIVES.has(val)) return val as LiuyaoFocusRelative;
-  throw new Error(`Invalid focusRelative: ${String(val)}`);
+  throw new Error(`Invalid focusRelative: ${fmtVal(val)}`);
 }
 
 function hasControlChar(s: string): boolean {
@@ -527,7 +538,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         if (args.mode === 'solar_to_lunar' || args.mode === 'lunar_to_solar') {
           mode = args.mode;
         } else {
-          throw new Error(`Invalid conversion mode: ${String(args.mode)}`);
+          throw new Error(`Invalid conversion mode: ${fmtVal(args.mode)}`);
         }
       }
       const calendarMode = asCalendarMode(args.calendarMode);
@@ -600,7 +611,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         siloArg !== 'both' &&
         siloArg !== 'all'
       ) {
-        throw new Error(`Invalid silo: ${String(siloArg)}`);
+        throw new Error(`Invalid silo: ${fmtVal(siloArg)}`);
       }
       const needBacPhai = siloArg === 'bac-phai-phi-tinh' || siloArg === 'all';
       const { temporal, chart } = compilePerson(args, targetYear, needBacPhai);
@@ -752,10 +763,18 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         if (!Array.isArray(args.lines) || args.lines.length !== 6) {
           throw new Error('Field "lines" must be an array of exactly 6 integers from {6, 7, 8, 9}');
         }
-        const parsed = args.lines.map((v) => {
-          if (v === 6 || v === 7 || v === 8 || v === 9) return v as LiuyaoLineValue;
-          throw new Error(`Invalid coin line value: ${String(v)} (expected 6, 7, 8, or 9)`);
-        });
+        const parsed: LiuyaoLineValue[] = [];
+        for (let i = 0; i < 6; i++) {
+          if (!Object.prototype.hasOwnProperty.call(args.lines, i)) {
+            throw new Error('Invalid coin line value: undefined (expected 6, 7, 8, or 9)');
+          }
+          const v: unknown = args.lines[i];
+          if (v === 6 || v === 7 || v === 8 || v === 9) {
+            parsed.push(v);
+          } else {
+            throw new Error(`Invalid coin line value: ${fmtVal(v)} (expected 6, 7, 8, or 9)`);
+          }
+        }
         lines = parsed as [
           LiuyaoLineValue,
           LiuyaoLineValue,

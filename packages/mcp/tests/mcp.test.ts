@@ -50,6 +50,10 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
         openWorldHint: false,
       });
     }
+    const ziweiTool = tools.find((t) => t.name === 'compile_ziwei_chart');
+    expect(ziweiTool?.description).toContain('Toàn Thư (105 natal stars)');
+    expect(ziweiTool?.description).toContain('Bắc Phái Phi Tinh Tứ Hóa (104 natal stars)');
+    expect(ziweiTool?.description).not.toContain('Toàn Thư (104 natal stars)');
   });
 
   it('resolves Vietnam 63<->34 locations and detects 1968 Saigon UTC+8 historical timezone & VN/CN lunar divergence', () => {
@@ -617,6 +621,76 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       expect(p.isError, `Expected isError=true for case #${idx} (${tc.name}): ${JSON.stringify(tc.arguments)}`).toBe(true);
     });
 
+    // Null-prototype objects (Object.create(null)) must never throw TypeError: Cannot convert object to primitive value
+    const nullProto = Object.create(null) as Record<string, unknown>;
+    const nullProtoCases: Array<{ name: string; arguments: Record<string, unknown>; expectedSubstr: string }> = [
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          silo: nullProto,
+        },
+        expectedSubstr: 'Invalid silo: object',
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          mode: nullProto,
+        },
+        expectedSubstr: 'Invalid mode: object',
+      },
+      {
+        name: 'compile_ziwei_chart',
+        arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', silo: nullProto },
+        expectedSubstr: 'Invalid silo: object',
+      },
+      {
+        name: 'compile_ziwei_chart',
+        arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: nullProto },
+        expectedSubstr: 'Field \'gender\' must be "male" or "female", got object',
+      },
+      {
+        name: 'compile_ziwei_chart',
+        arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', gengVariant: nullProto },
+        expectedSubstr: 'Invalid gengVariant: object',
+      },
+      {
+        name: 'compile_ziwei_chart',
+        arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', nhamVariant: nullProto },
+        expectedSubstr: 'Invalid nhamVariant: object',
+      },
+      {
+        name: 'convert_vietnam_calendar',
+        arguments: { mode: nullProto, year: 1990, month: 6, day: 15 },
+        expectedSubstr: 'Invalid conversion mode: object',
+      },
+      {
+        name: 'cast_iching_hexagram',
+        arguments: { nowMs: 1700000000000, focusRelative: nullProto },
+        expectedSubstr: 'Invalid focusRelative: object',
+      },
+      {
+        name: 'cast_iching_hexagram',
+        arguments: { nowMs: 1700000000000, lines: [nullProto, 7, 8, 7, 8, 7] },
+        expectedSubstr: 'Invalid coin line value: object',
+      },
+    ];
+    nullProtoCases.forEach((tc, idx) => {
+      const r = handleJsonRpcRequest({
+        jsonrpc: '2.0',
+        id: 350 + idx,
+        method: 'tools/call',
+        params: { name: tc.name, arguments: tc.arguments },
+      });
+      const p = r?.result as { isError: boolean; content: Array<{ text: string }> };
+      expect(p.isError).toBe(true);
+      expect(p.content[0]?.text).toContain(tc.expectedSubstr);
+      expect(p.content[0]?.text).not.toContain('Cannot convert object to primitive value');
+    });
+
     // Non-object tools/call params.arguments (null, array, primitive) must return JSON-RPC -32602
     for (const [idx, badArgs] of ([null, [], 'bogus'] as const).entries()) {
       const r = handleJsonRpcRequest({
@@ -647,6 +721,213 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       params: { name: 'resolve_vietnam_location', arguments: { lat: 21.0285, lon: 105.8542 } },
     });
     expect((validCoord?.result as { isError: boolean }).isError).toBe(false);
+  });
+
+  it('safely handles throwing Proxy traps, hostile Error subclasses, sparse lines arrays, and oversized invalid enum strings', () => {
+    const proxyNullProto = new Proxy(
+      {},
+      {
+        get() {
+          throw Object.create(null);
+        },
+      },
+    );
+
+    // 1. All 4 exact throwing-Proxy tool-call repros return clean MCP isError: true without uncaught TypeError
+    const getterThrowLines = [6, 7, 8, 9, 6, 7];
+    Object.defineProperty(getterThrowLines, 2, {
+      get() {
+        throw Object.create(null);
+      },
+    });
+    const proxyToolCases: Array<{ id: number; name: string; arguments: Record<string, unknown> }> = [
+      {
+        id: 501,
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: proxyNullProto,
+          personB: { year: 1990, month: 5, day: 15, hour: 10, gender: 'male' },
+        },
+      },
+      {
+        id: 502,
+        name: 'find_auspicious_dates',
+        arguments: { startDate: '2026-05-01', birth: proxyNullProto },
+      },
+      {
+        id: 503,
+        name: 'resolve_vietnam_location',
+        arguments: proxyNullProto as Record<string, unknown>,
+      },
+      {
+        id: 504,
+        name: 'cast_iching_hexagram',
+        arguments: { nowMs: 1700000000000, lines: getterThrowLines },
+      },
+    ];
+    for (const tc of proxyToolCases) {
+      const r = handleJsonRpcRequest({
+        jsonrpc: '2.0',
+        id: tc.id,
+        method: 'tools/call',
+        params: { name: tc.name, arguments: tc.arguments },
+      });
+      expect(r?.id).toBe(tc.id);
+      const p = r?.result as { isError: boolean; content: Array<{ text: string }> };
+      expect(p.isError).toBe(true);
+      expect(p.content[0]?.text).toContain(`Error executing ${tc.name}: Non-Error exception (object)`);
+      expect(p.content[0]?.text).not.toContain('Cannot convert object to primitive value');
+    }
+
+    // 2. Hostile Error whose .message getter throws + throwing getPrototypeOf Proxy + Proxy throwing Symbol / huge string
+    const hostileErr = new Error('ignored');
+    Object.defineProperty(hostileErr, 'message', {
+      get() {
+        throw Object.create(null);
+      },
+    });
+    const proxyHostileError = new Proxy(
+      {},
+      {
+        get() {
+          throw hostileErr;
+        },
+      },
+    );
+    const hostileErrRes = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 505,
+      method: 'tools/call',
+      params: { name: 'resolve_vietnam_location', arguments: proxyHostileError as Record<string, unknown> },
+    });
+    const hostileErrPayload = hostileErrRes?.result as { isError: boolean; content: Array<{ text: string }> };
+    expect(hostileErrPayload.isError).toBe(true);
+    expect(hostileErrPayload.content[0]?.text).toContain('Error (unreadable message)');
+
+    const hostileProtoObj = new Proxy(
+      {},
+      {
+        getPrototypeOf() {
+          throw Object.create(null);
+        },
+      },
+    );
+    const proxyHostileProto = new Proxy(
+      {},
+      {
+        get() {
+          throw hostileProtoObj;
+        },
+      },
+    );
+    const hostileProtoRes = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 509,
+      method: 'tools/call',
+      params: { name: 'resolve_vietnam_location', arguments: proxyHostileProto as Record<string, unknown> },
+    });
+    const hostileProtoPayload = hostileProtoRes?.result as { isError: boolean; content: Array<{ text: string }> };
+    expect(hostileProtoPayload.isError).toBe(true);
+    expect(hostileProtoPayload.content[0]?.text).toContain('Non-Error exception (object)');
+
+    const proxySymbol = new Proxy(
+      {},
+      {
+        get() {
+          throw Symbol('hostile');
+        },
+      },
+    );
+    const symRes = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 506,
+      method: 'tools/call',
+      params: { name: 'resolve_vietnam_location', arguments: proxySymbol as Record<string, unknown> },
+    });
+    const symPayload = symRes?.result as { isError: boolean; content: Array<{ text: string }> };
+    expect(symPayload.isError).toBe(true);
+    expect(symPayload.content[0]?.text).toContain('Non-Error exception (symbol)');
+
+    const proxyHugeString = new Proxy(
+      {},
+      {
+        get() {
+          throw 'Z'.repeat(50_000);
+        },
+      },
+    );
+    const hugeStrThrowRes = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 507,
+      method: 'tools/call',
+      params: { name: 'resolve_vietnam_location', arguments: proxyHugeString as Record<string, unknown> },
+    });
+    const hugeStrThrowPayload = hugeStrThrowRes?.result as { isError: boolean; content: Array<{ text: string }> };
+    expect(hugeStrThrowPayload.isError).toBe(true);
+    expect(hugeStrThrowPayload.content[0]?.text.length).toBeLessThanOrEqual(320);
+
+    // 3. Top-level raw throwing Proxy (getOwnPropertyDescriptor / get) & params: proxyNullProto -> clean JSON-RPC -32600
+    const rawDescProxy = new Proxy(
+      {},
+      {
+        getOwnPropertyDescriptor() {
+          throw new Error('boom-proxy-desc');
+        },
+      },
+    );
+    const rawDescRes = handleJsonRpcRequest(rawDescProxy);
+    expect(rawDescRes?.error?.code).toBe(-32600);
+    expect(rawDescRes?.error?.message).toContain('boom-proxy-desc');
+
+    const rawNullProtoRes = handleJsonRpcRequest(proxyNullProto);
+    expect(rawNullProtoRes?.error?.code).toBe(-32600);
+    expect(rawNullProtoRes?.error?.message).toContain('Non-Error exception (object)');
+
+    const paramsProxyRes = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 508,
+      method: 'tools/call',
+      params: proxyNullProto as Record<string, unknown>,
+    });
+    expect(paramsProxyRes?.id).toBe(508);
+    expect(paramsProxyRes?.error?.code).toBe(-32600);
+    expect(paramsProxyRes?.error?.message).toContain('Non-Error exception (object)');
+
+    // 4. Sparse arrays for cast_iching_hexagram lines must be rejected directly at the MCP boundary
+    const sparseAll = new Array(6);
+    // eslint-disable-next-line no-sparse-arrays
+    const sparseHole = [6, , 7, 8, 9, 6];
+    for (const [idx, sparseLines] of [sparseAll, sparseHole].entries()) {
+      const r = handleJsonRpcRequest({
+        jsonrpc: '2.0',
+        id: 520 + idx,
+        method: 'tools/call',
+        params: {
+          name: 'cast_iching_hexagram',
+          arguments: { nowMs: 1700000000000, lines: sparseLines },
+        },
+      });
+      const p = r?.result as { isError: boolean; content: Array<{ text: string }> };
+      expect(p.isError).toBe(true);
+      expect(p.content[0]?.text).toContain('Invalid coin line value: undefined (expected 6, 7, 8, or 9)');
+    }
+
+    // 5. Oversized invalid enum string (200,000 chars) must be capped in reflected error message (<= 256 chars)
+    const oversizedSilo = 'A'.repeat(200_000);
+    const siloRes = handleJsonRpcRequest({
+      jsonrpc: '2.0',
+      id: 530,
+      method: 'tools/call',
+      params: {
+        name: 'compile_ziwei_chart',
+        arguments: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male', silo: oversizedSilo },
+      },
+    });
+    const siloPayload = siloRes?.result as { isError: boolean; content: Array<{ text: string }> };
+    expect(siloPayload.isError).toBe(true);
+    const siloErrText = siloPayload.content[0]?.text ?? '';
+    expect(siloErrText.length).toBeLessThanOrEqual(256);
+    expect(siloErrText).toContain(`Invalid silo: ${'A'.repeat(125)}...`);
   });
 
   it('speaks valid newline-delimited JSON-RPC 2.0 over real stdio subprocess', async () => {

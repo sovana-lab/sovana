@@ -662,6 +662,8 @@ function run10kAlgebraicAndConfluenceGates() {
   const v2ScoreTsShas = [];
   const gengVars = ['default', 'duong-vu-am-dong', 'duong-vu-dong-am', 'duong-vu-phu-dong', 'duong-vu-phu-tuong', 'duong-vu-dong-tuong'];
   const nhamVars = ['default', 'luong-tu-ta-vu', 'luong-tu-phu-vu'];
+  const v2YbMod3 = new Set();
+  const v2YbMod4 = new Set();
   for (let i = 0; i < 120; i++) {
     const year = 1965 + ((i * 7) % 45);
     const month = 1 + ((i * 5) % 12);
@@ -676,8 +678,17 @@ function run10kAlgebraicAndConfluenceGates() {
     const inquiryHourBranch = (i * 3) % 12;
 
     const t = normalizeBirthTemporal({ year, month, day, hour, minute: 15, location });
+    const yB = t.pillars.lunarYearPillar.branchIndex;
+    v2YbMod3.add(yB % 3);
+    v2YbMod4.add(yB % 4);
     const ch = compileChartIR({ temporal: t, gender, targetYear, includeBacPhaiPhiTinh: true });
     const bp = ch.ziweiBacPhaiPhiTinh;
+    const npMinors = ch.ziweiNamPhai.palaces.reduce((a, p) => a + p.minorStars.length, 0);
+    const ttMinors = ch.ziweiToanThu.palaces.reduce((a, p) => a + p.minorStars.length, 0);
+    const bpMinors = bp.palaces.reduce((a, p) => a + p.minorStars.length, 0);
+    if (npMinors !== 91 || ttMinors !== 91 || bpMinors !== 90) {
+      throw new Error(`F4b minor count invariant failed at v2Vector ${i}: np=${npMinors} tt=${ttMinors} bp=${bpMinors}`);
+    }
     const ml = analyzeZiweiMultiLayerSihua(bp, t, {
       gengVariant,
       nhamVariant,
@@ -694,6 +705,9 @@ function run10kAlgebraicAndConfluenceGates() {
       year, month, day, hour, minute: 15, location, gender, targetYear,
       gengVariant, nhamVariant, inquiryDayStemIndex, inquiryHourBranch,
     });
+  }
+  if (v2YbMod3.size !== 3 || v2YbMod4.size !== 4) {
+    throw new Error(`v2Vectors failed branch-mod coverage: mod3=${v2YbMod3.size}, mod4=${v2YbMod4.size}`);
   }
   const pyV2Script = [
     'import json, sys',

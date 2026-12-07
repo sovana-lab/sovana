@@ -6,8 +6,8 @@ Security updates and deterministic bug fixes are actively maintained on the foll
 
 | Version | Supported | Notes |
 | --- | --- | --- |
-| `0.2.x` | Yes | Current npm release (`sovana-geo-time`, `sovana-kernel`, `sovana-solver`, `sovana-mcp`) and `main` branch |
-| `< 0.2.0` | No | Please upgrade to `0.2.x` (`npx -y sovana-mcp@0.2.4`) |
+| `0.3.x` | Yes | Current npm release (`sovana-geo-time`, `sovana-kernel`, `sovana-solver`, `sovana-mcp`) and `main` branch |
+| `< 0.3.0` | No | Please upgrade to `0.3.x` (`npx -y sovana-mcp@0.3.0`) |
 
 ---
 

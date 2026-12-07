@@ -58,7 +58,8 @@ _THIEN_PHU_OFFSETS: tuple[tuple[str, int], ...] = (
 
 _THIEN_QUAN_BY_STEM = (7, 4, 5, 2, 3, 9, 11, 9, 10, 6)
 _THIEN_PHUC_BY_STEM = (9, 8, 0, 11, 3, 2, 6, 5, 6, 5)
-_PHA_TOAI_BY_BRANCH_MOD3 = (5, 1, 9)
+_PHA_TOAI_NAM_PHAI_MOD3 = (9, 1, 5)
+_PHA_TOAI_TOAN_THU_MOD3 = (5, 1, 9)
 _LUU_HA_BY_STEM = (9, 10, 7, 4, 5, 6, 8, 3, 11, 2)
 _THIEN_TRU_BY_STEM = (5, 6, 0, 5, 6, 8, 2, 6, 9, 10)
 _TU_LINH_STARS = frozenset({"Bạch Hổ", "Hoa Cái", "Long Trì", "Phượng Các"})
@@ -72,13 +73,13 @@ def compare_code_point(a: str, b: str) -> int:
     return -1 if a < b else (1 if a > b else 0)
 
 
-def _compute_hoa_linh_starts(y_branch: int) -> tuple[int, int]:
+def _compute_hoa_linh_starts(y_branch: int, silo: ZiweiSilo) -> tuple[int, int]:
     if y_branch in (2, 6, 10):
         return (1, 3)
     if y_branch in (8, 0, 4):
         return (2, 10)
     if y_branch in (5, 9, 1):
-        return (3, 10)
+        return (10, 3) if silo == "nam-phai" else (3, 10)
     return (9, 10)
 
 
@@ -207,9 +208,13 @@ def cast_ziwei_chart(
     add_minor("Địa Kiếp", floor_mod(11 + h_branch, 12), "sha")
     add_minor("Địa Không", floor_mod(11 - h_branch, 12), "sha")
 
-    hoa_start, linh_start = _compute_hoa_linh_starts(y_branch)
-    add_minor("Hỏa Tinh", floor_mod(hoa_start + direction * h_branch, 12), "sha")
-    add_minor("Linh Tinh", floor_mod(linh_start - direction * h_branch, 12), "sha")
+    hoa_start, linh_start = _compute_hoa_linh_starts(y_branch, silo)
+    if silo == "toan-thu":
+        add_minor("Hỏa Tinh", floor_mod(hoa_start + h_branch, 12), "sha")
+        add_minor("Linh Tinh", floor_mod(linh_start + h_branch, 12), "sha")
+    else:
+        add_minor("Hỏa Tinh", floor_mod(hoa_start + direction * h_branch, 12), "sha")
+        add_minor("Linh Tinh", floor_mod(linh_start - direction * h_branch, 12), "sha")
 
     thien_ma_branch = _compute_thien_ma_branch(y_branch)
     add_minor("Thiên Mã", thien_ma_branch, "auxiliary")
@@ -220,7 +225,7 @@ def cast_ziwei_chart(
     add_minor("Thiên Riêu", floor_mod(1 + (m - 1), 12), "sha")
 
     # Extended Nam Phái / Toàn Thư auxiliary & sha stars
-    if silo == "nam-phai":
+    if silo != "bac-phai-phi-tinh":
         add_minor("Thiên Không", floor_mod(y_branch + 1, 12), "sha")
     add_minor(
         "Nguyệt Đức",
@@ -260,7 +265,13 @@ def cast_ziwei_chart(
     add_minor("Hoa Cái", floor_mod(thien_ma_branch + 2, 12), "auxiliary")
     add_minor("Kiếp Sát", floor_mod(thien_ma_branch + 3, 12), "sha")
     add_minor("Đào Hoa", floor_mod(thien_ma_branch + 7, 12), "auxiliary")
-    add_minor("Phá Toái", _PHA_TOAI_BY_BRANCH_MOD3[y_branch % 3], "sha")
+    add_minor(
+        "Phá Toái",
+        (_PHA_TOAI_NAM_PHAI_MOD3 if silo == "nam-phai" else _PHA_TOAI_TOAN_THU_MOD3)[
+            y_branch % 3
+        ],
+        "sha",
+    )
     add_minor("Đẩu Quân", floor_mod(y_branch - (m - 1) + h_branch, 12), "sha")
     add_minor("Lưu Hà", _LUU_HA_BY_STEM[y_stem], "sha")
     add_minor("Thiên Trù", _THIEN_TRU_BY_STEM[y_stem], "auxiliary")

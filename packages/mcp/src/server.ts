@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import { SOVANA_MCP_TOOLS, callSovanaTool } from './tools.js';
 
 export const MCP_SERVER_NAME = 'sovana-mcp';
-export const MCP_SERVER_VERSION = '0.2.4';
+export const MCP_SERVER_VERSION = '0.3.0';
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-03-26', '2024-11-05'] as const;
 
 export interface JsonRpcRequest {
@@ -36,117 +36,156 @@ function makeError(
   };
 }
 
+function formatUnknownError(err: unknown): string {
+  if (err === null) return 'null';
+  if (typeof err === 'string') {
+    return err.length > 256 ? `${err.slice(0, 253)}...` : err;
+  }
+  if (typeof err === 'number' || typeof err === 'boolean') {
+    return String(err);
+  }
+  let isError = false;
+  try {
+    isError = err instanceof Error;
+  } catch {
+    return `Non-Error exception (${typeof err})`;
+  }
+  if (isError) {
+    try {
+      const msg: unknown = (err as Error).message;
+      if (typeof msg === 'string') {
+        return msg.length > 512 ? `${msg.slice(0, 509)}...` : msg;
+      }
+      return 'Error (non-string message)';
+    } catch {
+      return 'Error (unreadable message)';
+    }
+  }
+  return `Non-Error exception (${typeof err})`;
+}
+
 /**
  * Pure, zero-dependency MCP JSON-RPC 2.0 dispatcher.
  * Returns `null` for JSON-RPC notifications (no `id`), which must not emit a response.
  */
 export function handleJsonRpcRequest(raw: unknown): JsonRpcResponse | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return makeError(null, -32600, 'Invalid Request: expected JSON-RPC 2.0 object');
-  }
-  const req = raw as Partial<JsonRpcRequest>;
-  const hasId = Object.prototype.hasOwnProperty.call(req, 'id');
-  const id: string | number | null =
-    typeof req.id === 'string' || typeof req.id === 'number' || req.id === null ? req.id : null;
+  let id: string | number | null = null;
+  try {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return makeError(null, -32600, 'Invalid Request: expected JSON-RPC 2.0 object');
+    }
+    const req = raw as Partial<JsonRpcRequest>;
+    const hasId = Object.prototype.hasOwnProperty.call(req, 'id');
+    const rawId: unknown = req.id;
+    id = typeof rawId === 'string' || typeof rawId === 'number' || rawId === null ? rawId : null;
 
-  if (req.jsonrpc !== '2.0' || typeof req.method !== 'string') {
-    return hasId ? makeError(id, -32600, 'Invalid Request: missing jsonrpc="2.0" or method') : null;
-  }
-
-  // Notifications carry no id and expect no reply
-  if (!hasId) {
-    return null;
-  }
-
-  const params =
-    req.params && typeof req.params === 'object' && !Array.isArray(req.params)
-      ? req.params
-      : {};
-
-  switch (req.method) {
-    case 'initialize': {
-      const requested = typeof params.protocolVersion === 'string' ? params.protocolVersion : '';
-      const negotiated = (SUPPORTED_PROTOCOL_VERSIONS as readonly string[]).includes(requested)
-        ? requested
-        : SUPPORTED_PROTOCOL_VERSIONS[0];
-      return {
-        jsonrpc: '2.0',
-        id,
-        result: {
-          protocolVersion: negotiated,
-          capabilities: {
-            tools: { listChanged: false },
-          },
-          serverInfo: {
-            name: MCP_SERVER_NAME,
-            version: MCP_SERVER_VERSION,
-          },
-          instructions:
-            'SOVANA deterministic astronomical ephemeris (NASA JPL DE440s), bi-temporal Vietnam GIS (63<->34 provinces), lunar calendar (VN 121-CP vs CN UTC+8), Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, and Trạch Nhật auspicious date selection (find_auspicious_dates) engine. Always invoke these tools instead of estimating lunar dates, solar terms, Can-Chi pillars, 12 Trực, 28 Tú, or star placements.',
-        },
-      };
+    const jsonrpc: unknown = req.jsonrpc;
+    const method: unknown = req.method;
+    if (jsonrpc !== '2.0' || typeof method !== 'string') {
+      return hasId ? makeError(id, -32600, 'Invalid Request: missing jsonrpc="2.0" or method') : null;
     }
 
-    case 'ping':
-      return { jsonrpc: '2.0', id, result: {} };
+    // Notifications carry no id and expect no reply
+    if (!hasId) {
+      return null;
+    }
 
-    case 'tools/list':
-      return {
-        jsonrpc: '2.0',
-        id,
-        result: {
-          tools: SOVANA_MCP_TOOLS,
-        },
-      };
+    const rawParams: unknown = req.params;
+    const params =
+      rawParams && typeof rawParams === 'object' && !Array.isArray(rawParams)
+        ? (rawParams as Record<string, unknown>)
+        : {};
 
-    case 'tools/call': {
-      const toolName = typeof params.name === 'string' ? params.name : '';
-      if (
-        params.arguments !== undefined &&
-        (params.arguments === null || typeof params.arguments !== 'object' || Array.isArray(params.arguments))
-      ) {
-        return makeError(id, -32602, 'Invalid params: arguments must be an object');
-      }
-      const rawArgs = (params.arguments ?? {}) as Record<string, unknown>;
-      if (!toolName) {
-        return makeError(id, -32602, 'Invalid params: missing tool name');
-      }
-      try {
-        const output = callSovanaTool(toolName, rawArgs);
+    switch (method) {
+      case 'initialize': {
+        const rawProtocolVersion: unknown = params.protocolVersion;
+        const requested = typeof rawProtocolVersion === 'string' ? rawProtocolVersion : '';
+        const negotiated = (SUPPORTED_PROTOCOL_VERSIONS as readonly string[]).includes(requested)
+          ? requested
+          : SUPPORTED_PROTOCOL_VERSIONS[0];
         return {
           jsonrpc: '2.0',
           id,
           result: {
-            content: [
-              {
-                type: 'text',
-                text: JSON.stringify(output, null, 2),
-              },
-            ],
-            structuredContent: output,
-            isError: false,
+            protocolVersion: negotiated,
+            capabilities: {
+              tools: { listChanged: false },
+            },
+            serverInfo: {
+              name: MCP_SERVER_NAME,
+              version: MCP_SERVER_VERSION,
+            },
+            instructions:
+              'SOVANA deterministic astronomical ephemeris (NASA JPL DE440s), bi-temporal Vietnam GIS (63<->34 provinces), lunar calendar (VN 121-CP vs CN UTC+8), Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, and Trạch Nhật auspicious date selection (find_auspicious_dates) engine. Always invoke these tools instead of estimating lunar dates, solar terms, Can-Chi pillars, 12 Trực, 28 Tú, or star placements.',
           },
         };
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+      }
+
+      case 'ping':
+        return { jsonrpc: '2.0', id, result: {} };
+
+      case 'tools/list':
         return {
           jsonrpc: '2.0',
           id,
           result: {
-            content: [
-              {
-                type: 'text',
-                text: `Error executing ${toolName}: ${message}`,
-              },
-            ],
-            isError: true,
+            tools: SOVANA_MCP_TOOLS,
           },
         };
-      }
-    }
 
-    default:
-      return makeError(id, -32601, `Method not found: ${req.method}`);
+      case 'tools/call': {
+        const rawToolName: unknown = params.name;
+        const toolName = typeof rawToolName === 'string' ? rawToolName : '';
+        const maybeArgs: unknown = params.arguments;
+        if (
+          maybeArgs !== undefined &&
+          (maybeArgs === null || typeof maybeArgs !== 'object' || Array.isArray(maybeArgs))
+        ) {
+          return makeError(id, -32602, 'Invalid params: arguments must be an object');
+        }
+        const rawArgs = (maybeArgs ?? {}) as Record<string, unknown>;
+        if (!toolName) {
+          return makeError(id, -32602, 'Invalid params: missing tool name');
+        }
+        try {
+          const output = callSovanaTool(toolName, rawArgs);
+          return {
+            jsonrpc: '2.0',
+            id,
+            result: {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(output, null, 2),
+                },
+              ],
+              structuredContent: output,
+              isError: false,
+            },
+          };
+        } catch (err) {
+          const message = formatUnknownError(err);
+          return {
+            jsonrpc: '2.0',
+            id,
+            result: {
+              content: [
+                {
+                  type: 'text',
+                  text: `Error executing ${toolName}: ${message}`,
+                },
+              ],
+              isError: true,
+            },
+          };
+        }
+      }
+
+      default:
+        return makeError(id, -32601, `Method not found: ${method}`);
+    }
+  } catch (err) {
+    return makeError(id, -32600, `Invalid Request: ${formatUnknownError(err)}`);
   }
 }
 
@@ -166,7 +205,7 @@ export function startStdioServer(
     try {
       parsed = JSON.parse(trimmed);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = formatUnknownError(err);
       output.write(`${JSON.stringify(makeError(null, -32700, `Parse error: ${msg}`))}\n`);
       return;
     }

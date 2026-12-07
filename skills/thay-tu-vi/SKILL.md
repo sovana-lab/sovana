@@ -1,6 +1,6 @@
 ---
 name: thay-tu-vi
-description: Zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) reading workflow supporting Vietnamese Nam Phái (105 natal + 9 Lưu Niên stars), Toàn Thư (104 natal stars), and Bắc Phái Phi Tinh Tứ Hóa (bac-phai-phi-tinh) via sovana-mcp. Use when the user asks to cast, verify, or interpret a Tử Vi chart, Phi Tinh Tứ Hóa, Lai Nhân Cung, Tự Hóa Ly Tâm/Hướng Tâm, Đại Hạn, Lưu Niên, Vô Chính Diệu, or compare schools.
+description: Zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) reading workflow supporting Vietnamese Nam Phái (105 natal + 9 Lưu Niên stars), Toàn Thư (105 natal stars), and Bắc Phái Phi Tinh Tứ Hóa (bac-phai-phi-tinh) via sovana-mcp. Use when the user asks to cast, verify, or interpret a Tử Vi chart, Phi Tinh Tứ Hóa, Lai Nhân Cung, Tự Hóa Ly Tâm/Hướng Tâm, Đại Hạn, Lưu Niên, Vô Chính Diệu, or compare schools.
 ---
 
 # Thầy Tử Vi — Deterministic Zi Wei Dou Shu (`sovana-mcp`)
