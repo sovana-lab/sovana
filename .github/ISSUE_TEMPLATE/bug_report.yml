@@ -47,4 +47,4 @@ body:
         OS: Ubuntu / Windows / macOS
         Node.js: v22.x
         Python: 3.12.x
-        sovana-mcp version: 0.2.3
+        sovana-mcp version: 0.2.4

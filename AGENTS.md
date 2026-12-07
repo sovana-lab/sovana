@@ -19,7 +19,7 @@ This repository ships the **SOVANA** deterministic astronomical ephemeris (`NASA
    - `thay-dinh-gio` — Blind Birth-Hour Rectification (*Định Bàn*)
    - `thay-bat-tu` — Four Pillars (*Bát Tự*) & *Cùng Thông Bảo Giám* (*Điều Hậu*)
    - `thay-gieo-que` — 64-Hexagram Chu Dịch (*Mai Hoa* & *Lục Hào*)
-   - `thay-hop-ban` — 2-Chart Synastry (*Hợp Bàn* Marriage & Business Partnership)
+   - `thay-hop-ban` — 3-Mode 2-Chart Synastry (*Hợp Bàn*: Marriage, Business Partnership & Parent–Child)
 
 ## Repository Development Invariants
 

@@ -16,7 +16,7 @@ LLMs routinely hallucinate lunar dates, solar terms, Can-Chi pillars, pre-1975 S
 ## Quickstart (`npx` — Zero Setup)
 
 ```bash
-npx -y sovana-mcp@0.2.3 --version
+npx -y sovana-mcp@0.2.4 --version
 ```
 
 *(Note: Python `sovana` on PyPI is currently pending (`HTTP 404`); use `npx -y sovana-mcp` today.)*
@@ -87,7 +87,7 @@ args = ["-y", "sovana-mcp"]
 ```yaml
 # ~/.continue/mcpServers/sovana.yaml
 name: sovana
-version: 0.2.3
+version: 0.2.4
 schema: v1
 mcpServers:
   - name: sovana
@@ -117,7 +117,7 @@ All `7` tools expose MCP tool annotations (`readOnlyHint: true`, `destructiveHin
 3. **`compile_ziwei_chart`** — Compile `nam-phai` (`105` natal + `9` Lưu Niên transit stars), `toan-thu` (`104` natal stars), `bac-phai-phi-tinh`, `both`, or `all` with deterministic 12-palace scoring (`palaceScores`, `overallPalaceScore`), `empiricalForks`, structured patterns (`42` patterns), optional `includeDinhTapCuc` (`8` *Định Tạp Cục* rules), multi-layer Tứ Hóa (`gengVariant`, `nhamVariant`, `inquiryDayStemIndex`, `inquiryHourBranch`), 12×12 Phi Cung matrix, `phiTinhSummary`, and `chartSha256`.
 4. **`compile_bazi_chart`** — Compile Four Pillars, hidden stems, Ten Gods, quantitative Day Master strength (`bps`), `10` *Đại Vận* cycles, *Thần Sát*, Chi/Can interactions, *Dụng Thần* synthesis (*Phù Ức + Điều Hậu + Thông Quan*), optional `targetYear` (*Lưu Niên / Lưu Nguyệt*), *Cùng Thông Bảo Giám* Điều Hậu, Köppen climate audit, and `baziSha256`.
 5. **`cast_iching_hexagram`** — Cast 64-hexagram Chu Dịch via `mai-hoa` (timestamp) or `manual-lines` (`6` coin values `[6|7|8|9]`) with optional `focusRelative`, returning *Tăng San Bốc Dịch* diagnostics (*Chân/Giả Không*, *Ám Động*, *Nhật Phá*, *Động Tán*, 10-way transformations), *Phục Thần* (`HUU_DUNG`/`VO_DUNG`), *Dụng/Nguyên/Kỵ/Cừu Thần*, and `sha256`.
-6. **`compare_charts_hopban`** — Compare two charts across Marriage (`HON_NHAN`) and Business Co-founder (`HOP_TAC`) with 5-pillar scoring and cross-chart Phi Hóa flights (`nam-phai`, `toan-thu`, or `bac-phai-phi-tinh`).
+6. **`compare_charts_hopban`** — Compare two charts across Marriage (`HON_NHAN`), Business Co-founder (`HOP_TAC`), and Parent–Child (`CHA_ME_CON_CAI`) with optional `mode` (`HON_NHAN`, `HOP_TAC`, `CHA_ME_CON_CAI`, or `ALL`), 5-pillar scoring, and cross-chart Phi Hóa flights (`nam-phai`, `toan-thu`, or `bac-phai-phi-tinh`).
 7. **`find_auspicious_dates`** — Deterministic personalized *Trạch Nhật* electional astrology (`1900–2100`, bounded range `<= 93` days): computes 12 Trực (*Kiến–Trừ*), 28 Lunar Mansions (*Nhị Thập Bát Tú*), 12 Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, classical taboos, and optional birth-chart *Thái Tuế / Nhật Trụ / Bát Tự Dụng Thần* resonance with RFC 8785 `sha256`.
 
 ---

@@ -474,7 +474,7 @@ export interface InvariantIntersectionReport {
 
 export type { BaziChartIR, ChartIR };
 
-export type HopBanMode = 'HON_NHAN' | 'HOP_TAC';
+export type HopBanMode = 'HON_NHAN' | 'HOP_TAC' | 'CHA_ME_CON_CAI';
 
 export type HopBanBondType =
   | 'SONG_LOC_GIAO_DUYEN'
@@ -543,6 +543,8 @@ export interface HopBanPersonSummaryIR {
   phucDucMajorStars: string[];
   quanLocMajorStars: string[];
   taiBachMajorStars: string[];
+  phuMauMajorStars: string[];
+  tuTucMajorStars: string[];
   dayMasterVi: string;
   dayMasterElementVi: string;
   dungThanElementVi: string;
@@ -567,5 +569,6 @@ export interface HopBanReportIR {
   crossPhiHoaFlights: HopBanCrossPhiHoaFlightIR[];
   honNhan: HopBanModeEvaluationIR;
   hopTac: HopBanModeEvaluationIR;
+  chaMeConCai: HopBanModeEvaluationIR;
 }
 

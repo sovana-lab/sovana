@@ -271,12 +271,14 @@
     },
     "modeLabels": {
       "HON_NHAN": "Hợp Hôn & Tình Duyên Gia Đạo",
-      "HOP_TAC": "Hợp Tác Kinh Doanh & Đồng Sự"
+      "HOP_TAC": "Hợp Tác Kinh Doanh & Đồng Sự",
+      "CHA_ME_CON_CAI": "Tình Thân Cha Mẹ – Con Cái"
     },
     "pillarMeta": {
       "cot_cach_menh_phuc": ["Cốt Cách Mệnh – Phúc Đức", "Đồng điệu cao", "Hài hòa", "Cần nhường nhịn"],
       "doi_chieu_cung_chuyen_trach_hon_nhan": ["Phu Thê ↔ Mệnh & Nhật Nguyệt", "Ứng hợp sâu", "Thuận lợi", "Cần quy ước rõ"],
       "doi_chieu_cung_chuyen_trach_hop_tac": ["Trục Quan – Tài – Cộng Sự", "Ứng hợp sâu", "Thuận lợi", "Cần quy ước rõ"],
+      "doi_chieu_cung_chuyen_trach_cha_me_con_cai": ["Trục Phụ Mẫu – Tử Tức – Gia Đạo", "Gắn kết sâu", "Thuận hòa", "Cần lắng nghe"],
       "phi_hoa_tuong_tac_cheo": ["Phi Hóa Tương Tác Chéo"],
       "bo_khuyet_bat_tu_ngu_hanh": ["Bổ Khuyết Bát Tự & Dụng Thần", "Tương trợ mạnh", "Cân bằng", "Cần dung hòa"],
       "dong_pha_dai_han_luu_nien": ["Đồng Pha Đại Hạn ({0})", "Thuận thời điểm", "Ổn định", "Củng cố nội lực"]
@@ -331,7 +333,21 @@
       "Thiết lập báo cáo tài chính minh bạch định kỳ theo trục Quan – Tài.",
       "Căn cứ nhịp Đại Hạn {0} để giải ngân vừa sức, ưu tiên dòng tiền thực.",
       "Giai đoạn {0}–{1}, năm Lưu Niên ghé Phu Thê/Phúc Đức hoặc hội Đào Hồng – Hóa Lộc rất thuận việc lớn.",
-      "Giai đoạn {0}–{1}, ưu tiên ký kết vào tháng Nguyệt Hạn ghé Quan/Tài hội Lưu Lộc – Lưu Khoa."
+      "Giai đoạn {0}–{1}, ưu tiên ký kết vào tháng Nguyệt Hạn ghé Quan/Tài hội Lưu Lộc – Lưu Khoa.",
+      "Hai thế hệ cùng hệ Sát Phá Tham cá tính mạnh, dễ đối đầu quan điểm — cần tôn trọng ranh giới tự chủ.",
+      "Thế tương thông hai chiều: cung Phụ Mẫu – Tử Tức ứng thẳng Chính tinh Mệnh của nhau.",
+      "Cung Phụ Mẫu hoặc Tử Tức ứng trực tiếp Chính tinh Mệnh đối phương, dễ đồng cảm sâu.",
+      "Cung Phụ Mẫu – Tử Tức giao hội hai chiều với Tam Phương Mệnh của nhau.",
+      "Trục Phụ Mẫu – Tử Tức có mạch liên thông Tam Hợp Mệnh giữa hai thế hệ.",
+      "Trục Phụ Mẫu – Tử Tức của {0} hội cát tinh / ấm tinh, giàu sự che chở và dẫn dắt.",
+      "Trục Phụ Mẫu – Tử Tức của {0} hội sát tinh hoặc Hóa Kỵ: cần tiết chế kỳ vọng và áp lực lời nói.",
+      "Lưu Niên {0} kích hoạt trục Phụ Mẫu – Tử Tức – Gia Đạo, thuận gắn kết và đồng hành thế hệ.",
+      "Tình thân Cha mẹ – Con cái",
+      "Lấy lắng nghe không áp đặt và tôn trọng nhịp trưởng thành riêng làm nền tảng giao tiếp gia đình.",
+      "Có mạch Hóa Kỵ bay chéo giữa hai thế hệ: tránh so sánh hay kỳ vọng ngầm, diễn đạt yêu thương bằng lời cụ thể.",
+      "Phát huy mạch cát hóa để đồng hành định hướng học tập, sự nghiệp và bồi đắp gia phong Phúc – Điền.",
+      "Giai đoạn {0}–{1}, năm Lưu Niên ghé Phụ Mẫu/Tử Tức/Điền Trạch hoặc hội Khoa – Lộc rất thuận gắn kết và bàn kế hoạch lớn cùng gia đình.",
+      "Hài hòa cách đồng hành theo cốt cách: {0} ({1}) & {2} ({3})."
     ]
   }
 }

@@ -35,9 +35,9 @@ const SIHUA: readonly SihuaTransform[] = ['Hóa Lộc', 'Hóa Quyền', 'Hóa Kh
 const SAT = new Set(['Kình Dương', 'Đà La', 'Hỏa Tinh', 'Linh Tinh', 'Địa Không', 'Địa Kiếp']);
 const CAT = new Set(['Tả Phụ', 'Hữu Bật', 'Văn Xương', 'Văn Khúc', 'Thiên Khôi', 'Thiên Việt', 'Lộc Tồn']);
 const DAO = new Set(['Hồng Loan', 'Thiên Hỷ', 'Đào Hoa']);
-const LH = new Set([1, 23, 34, 49, 58, 67]);
 const GEN: Readonly<Record<string, string>> = { Mộc: 'Hỏa', Hỏa: 'Thổ', Thổ: 'Kim', Kim: 'Thủy', Thủy: 'Mộc' };
 const GBY: Readonly<Record<string, string>> = { Hỏa: 'Mộc', Thổ: 'Hỏa', Kim: 'Thổ', Thủy: 'Kim', Mộc: 'Thủy' };
+const EL_ORD = Object.keys(GEN);
 
 function getCatalog(): HopBanCatalog {
   try {
@@ -62,7 +62,7 @@ function getCatalog(): HopBanCatalog {
       KHOA_LOC_TUONG_TRO: 'KHOA_LOC_TUONG_TRO',
       QUYEN_LOC_BO_KHUYET: 'QUYEN_LOC_BO_KHUYET',
     },
-    modeLabels: { HON_NHAN: 'HON_NHAN', HOP_TAC: 'HOP_TAC' },
+    modeLabels: { HON_NHAN: 'HON_NHAN', HOP_TAC: 'HOP_TAC', CHA_ME_CON_CAI: 'CHA_ME_CON_CAI' },
     pillarMeta: {},
     templates: [],
   };
@@ -83,9 +83,9 @@ const hasSh = (p: ZiweiPalaceIR, t: SihuaTransform): boolean => allSt(p).some((x
 const hostOf = (z: ZiweiChartIR, star: string): ZiweiPalaceIR =>
   z.palaces.find((p) => allSt(p).some((x) => x.name === star)) ?? z.palaces[z.menhBranch]!;
 
-function triad(z: ZiweiChartIR, b: number): Set<string> {
+function triad(z: ZiweiChartIR, b: number, opp = true): Set<string> {
   const s = new Set<string>();
-  for (const d of [0, 4, 8, 6]) for (const n of majors(z.palaces[floorMod(b + d, 12)]!)) s.add(n);
+  for (const d of opp ? [0, 4, 8, 6] : [0, 4, 8]) for (const n of majors(z.palaces[floorMod(b + d, 12)]!)) s.add(n);
   return s;
 }
 
@@ -99,7 +99,7 @@ function inferDungHy(b: BaziChartIR): [string, string] {
 }
 
 function archOf(z: ZiweiChartIR, cat: HopBanCatalog): Pick<HopBanPersonSummaryIR, 'archetypeId' | 'archetypeLabelVi'> {
-  const s = triad(z, z.menhBranch);
+  const s = triad(z, z.menhBranch, false);
   const id: HopBanPersonSummaryIR['archetypeId'] =
     s.has('Thất Sát') || s.has('Phá Quân') || s.has('Tham Lang')
       ? 'SAT_PHA_THAM'
@@ -130,6 +130,8 @@ function summarize(c: ChartIR, z: ZiweiChartIR, label: string, yr: number, cat: 
     phucDucMajorStars: majors(palOf(z, 'Phúc Đức')),
     quanLocMajorStars: majors(palOf(z, 'Quan Lộc')),
     taiBachMajorStars: majors(palOf(z, 'Tài Bạch')),
+    phuMauMajorStars: majors(palOf(z, 'Phụ Mẫu')),
+    tuTucMajorStars: majors(palOf(z, 'Tử Tức')),
     dayMasterVi: c.bazi.dayMasterStemVi,
     dayMasterElementVi: c.bazi.dayMasterElementVi,
     dungThanElementVi,
@@ -149,7 +151,7 @@ function buildFlights(
   cat: HopBanCatalog,
 ): HopBanCrossPhiHoaFlightIR[] {
   const out: HopBanCrossPhiHoaFlightIR[] = [];
-  const keyAll = new Set(['Mệnh', 'Phu Thê', 'Phúc Đức', 'Quan Lộc', 'Tài Bạch', 'Điền Trạch']);
+  const keyAll = new Set(['Mệnh', 'Phu Thê', 'Phúc Đức', 'Quan Lộc', 'Tài Bạch', 'Điền Trạch', 'Phụ Mẫu', 'Tử Tức']);
   const emit = (dir: 'A_TO_B' | 'B_TO_A', from: string, to: string, stem: number, dst: ZiweiChartIR) => {
     const tup = getSihuaTupleByStem(stem, dst.silo);
     const stemVi = STEMS_VI[stem]!;
@@ -164,7 +166,11 @@ function buildFlights(
       if ((tr === 'Hóa Lộc' || tr === 'Hóa Khoa') && isKey) {
         impact = 'CAT';
         noteVi = fmt(cat, 4, from, tr, star, h.palaceName, to);
-      } else if (tr === 'Hóa Kỵ' && (['Mệnh', 'Phu Thê', 'Quan Lộc', 'Tài Bạch'].includes(h.palaceName) || opp === 'Mệnh' || opp === 'Phu Thê')) {
+      } else if (
+        tr === 'Hóa Kỵ' &&
+        (['Mệnh', 'Phu Thê', 'Quan Lộc', 'Tài Bạch', 'Phụ Mẫu', 'Tử Tức'].includes(h.palaceName) ||
+          ['Mệnh', 'Phu Thê', 'Phụ Mẫu', 'Tử Tức'].includes(opp))
+      ) {
         impact = 'CANH_BAO';
         noteVi = fmt(cat, 5, from, star, h.palaceName, opp, to);
       }
@@ -201,7 +207,7 @@ function dxGrade(z: ZiweiChartIR, birthYr: number, yr: number): 0 | 1 | 2 {
 }
 
 function strongEls(b: BaziChartIR): Set<string> {
-  const e = Object.entries(b.elementScoresBps).sort((a, c) => c[1] - a[1]);
+  const e = Object.entries(b.elementScoresBps).sort((a, c) => c[1] - a[1] || EL_ORD.indexOf(a[0]) - EL_ORD.indexOf(c[0]));
   const s = new Set([b.dayMasterElementVi]);
   for (const x of e.slice(0, 2)) if (x[1] >= 2200) s.add(x[0]);
   return s;
@@ -220,6 +226,7 @@ function evalMode(
   cat: HopBanCatalog,
 ): HopBanModeEvaluationIR {
   const mar = mode === 'HON_NHAN';
+  const fam = mode === 'CHA_ME_CON_CAI';
   const tA = triad(zA, zA.menhBranch);
   const tB = triad(zB, zB.menhBranch);
   const [aA, aB] = [sA.archetypeId, sB.archetypeId];
@@ -246,8 +253,8 @@ function evalMode(
   const p1C: string[] = [];
   if (aA === aB) {
     if (aA === 'SAT_PHA_THAM') {
-      p1 = mar ? 11 : 15;
-      (mar ? p1C : p1H).push(t(mar ? 6 : 7));
+      p1 = mar ? 11 : fam ? 13 : 15;
+      (mar || fam ? p1C : p1H).push(t(mar ? 6 : fam ? 50 : 7));
     } else {
       p1 = 17;
       p1H.push(t(8, sA.archetypeLabelVi.split(' (')[0]!));
@@ -289,6 +296,29 @@ function evalMode(
       const pt = palOf(z, 'Phu Thê');
       if (hasSh(pt, 'Hóa Kỵ') || cnt(pt, SAT) >= 2) { p2 -= 2; p2C.push(t(20, lb)); }
     }
+  } else if (fam) {
+    const mA = new Set(sA.menhMajorStars);
+    const mB = new Set(sB.menhMajorStars);
+    const aTuM = sA.tuTucMajorStars.some((s) => mB.has(s));
+    const bPhM = sB.phuMauMajorStars.some((s) => mA.has(s));
+    const bTuM = sB.tuTucMajorStars.some((s) => mA.has(s));
+    const aPhM = sA.phuMauMajorStars.some((s) => mB.has(s));
+    const aTuT = sA.tuTucMajorStars.some((s) => tB.has(s));
+    const bPhT = sB.phuMauMajorStars.some((s) => tA.has(s));
+    const bTuT = sB.tuTucMajorStars.some((s) => tA.has(s));
+    const aPhT = sA.phuMauMajorStars.some((s) => tB.has(s));
+    if ((aTuM && bPhM) || (bTuM && aPhM)) { p2 += 9; p2H.push(t(51)); }
+    else if (aTuM || bPhM || bTuM || aPhM) { p2 += 6; p2H.push(t(52)); }
+    else if ((aTuT && bPhT) || (bTuT && aPhT)) { p2 += 5; p2H.push(t(53)); }
+    else if (aTuT || bPhT || bTuT || aPhT) { p2 += 2; p2H.push(t(54)); }
+    for (const [z, lb] of [[zA, sA.label], [zB, sB.label]] as const) {
+      const pm = palOf(z, 'Phụ Mẫu');
+      const tt = palOf(z, 'Tử Tức');
+      const ky = hasSh(pm, 'Hóa Kỵ') || hasSh(tt, 'Hóa Kỵ');
+      const warm = [...majors(pm), ...majors(tt)].some((x) => x === 'Thiên Đồng' || x === 'Thiên Lương');
+      if ((cnt(pm, CAT) + cnt(tt, CAT) >= 2 || warm) && !ky) { p2 += 2; p2H.push(t(55, lb)); }
+      if (ky || cnt(pm, SAT) >= 2 || cnt(tt, SAT) >= 2) { p2 -= 2; p2C.push(t(56, lb)); }
+    }
   } else {
     const ab = [...sA.quanLocMajorStars, ...sA.taiBachMajorStars].some((s) => tB.has(s));
     const ba = [...sB.quanLocMajorStars, ...sB.taiBachMajorStars].some((s) => tA.has(s));
@@ -307,7 +337,13 @@ function evalMode(
   let p3 = 15;
   const p3H: string[] = [];
   const p3C: string[] = [];
-  const kPal = new Set(mar ? ['Mệnh', 'Phu Thê', 'Phúc Đức', 'Điền Trạch', 'Tài Bạch'] : ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Thiên Di', 'Nô Bộc']);
+  const kPal = new Set(
+    mar
+      ? ['Mệnh', 'Phu Thê', 'Phúc Đức', 'Điền Trạch', 'Tài Bạch']
+      : fam
+        ? ['Mệnh', 'Phụ Mẫu', 'Tử Tức', 'Phúc Đức', 'Điền Trạch']
+        : ['Mệnh', 'Quan Lộc', 'Tài Bạch', 'Thiên Di', 'Nô Bộc'],
+  );
   let [lkAB, lkBA, qn] = [0, 0, 0];
   let [kyAB, kyBA] = [false, false];
   for (const fl of flights) {
@@ -318,7 +354,12 @@ function evalMode(
       p3H.push(fl.noteVi);
     } else if (fl.transform === 'Hóa Quyền' && kPal.has(fl.targetPalaceName)) {
       p3 += 2; qn++; p3H.push(fl.noteVi);
-    } else if (fl.transform === 'Hóa Kỵ' && (kPal.has(fl.targetPalaceName) || opp === 'Mệnh' || (mar ? opp === 'Phu Thê' : opp === 'Quan Lộc' || opp === 'Tài Bạch'))) {
+    } else if (
+      fl.transform === 'Hóa Kỵ' &&
+      (kPal.has(fl.targetPalaceName) ||
+        opp === 'Mệnh' ||
+        (mar ? opp === 'Phu Thê' : fam ? opp === 'Phụ Mẫu' || opp === 'Tử Tức' : opp === 'Quan Lộc' || opp === 'Tài Bạch'))
+    ) {
       p3 -= 4;
       if (fl.direction === 'A_TO_B') kyAB = true; else kyBA = true;
       p3C.push(fl.noteVi);
@@ -344,7 +385,7 @@ function evalMode(
   }
   const [dA, dB] = [cA.bazi.dayPillar.pillar.branchIndex, cB.bazi.dayPillar.pillar.branchIndex];
   const diff = floorMod(dA - dB, 12);
-  if (LH.has(Math.min(dA, dB) * 10 + Math.max(dA, dB)) || diff === 4 || diff === 8) {
+  if (floorMod(dA + dB, 12) === 1 || diff === 4 || diff === 8) {
     p4 += 2; p4H.push(t(27, BRANCHES_VI[dA]!, BRANCHES_VI[dB]!));
   } else if (diff === 6) {
     p4 -= 2; p4C.push(t(28, BRANCHES_VI[dA]!, BRANCHES_VI[dB]!));
@@ -366,16 +407,23 @@ function evalMode(
   else { p5H.push(t(34)); }
   const tyB = floorMod(yr - 4, 12);
   const [lnA, lnB] = [zA.palaces[tyB]!.palaceName, zB.palaces[tyB]!.palaceName];
-  if (mar && (lnA === 'Phu Thê' || lnB === 'Phu Thê' || cnt(zA.palaces[tyB]!, DAO) > 0)) {
+  if (mar && (lnA === 'Phu Thê' || lnB === 'Phu Thê' || cnt(zA.palaces[tyB]!, DAO) > 0 || cnt(zB.palaces[tyB]!, DAO) > 0)) {
     p5 = clamp(p5 + 1, 4, 15); p5H.push(t(35, yr));
-  } else if (!mar && ['Quan Lộc', 'Tài Bạch'].some((n) => lnA === n || lnB === n)) {
+  } else if (fam && ['Phụ Mẫu', 'Tử Tức', 'Điền Trạch', 'Phúc Đức'].some((n) => lnA === n || lnB === n)) {
+    p5 = clamp(p5 + 1, 4, 15); p5H.push(t(57, yr));
+  } else if (!mar && !fam && ['Quan Lộc', 'Tài Bạch'].some((n) => lnA === n || lnB === n)) {
     p5 = clamp(p5 + 1, 4, 15); p5H.push(t(36, yr));
   }
 
   const p5Title = (cat.pillarMeta.dong_pha_dai_han_luu_nien?.[0] ?? '{0}').replace('{0}', String(yr));
+  const p2Key = mar
+    ? 'doi_chieu_cung_chuyen_trach_hon_nhan'
+    : fam
+      ? 'doi_chieu_cung_chuyen_trach_cha_me_con_cai'
+      : 'doi_chieu_cung_chuyen_trach_hop_tac';
   const pillars: HopBanPillarScoreIR[] = [
     mk('cot_cach_menh_phuc', 'cot_cach_menh_phuc', p1, 20, [16, 13], p1H, p1C),
-    mk('doi_chieu_cung_chuyen_trach', mar ? 'doi_chieu_cung_chuyen_trach_hon_nhan' : 'doi_chieu_cung_chuyen_trach_hop_tac', p2, 25, [20, 15], p2H, p2C),
+    mk('doi_chieu_cung_chuyen_trach', p2Key, p2, 25, [20, 15], p2H, p2C),
     mk('phi_hoa_tuong_tac_cheo', 'phi_hoa_tuong_tac_cheo', p3, 25, [20, 15], p3H, p3C, undefined, bondTypeLabelVi),
     mk('bo_khuyet_bat_tu_ngu_hanh', 'bo_khuyet_bat_tu_ngu_hanh', p4, 15, [12, 9], p4H, p4C),
     mk('dong_pha_dai_han_luu_nien', 'dong_pha_dai_han_luu_nien', p5, 15, [13, 10], p5H, p5C, p5Title),
@@ -394,20 +442,28 @@ function evalMode(
     ratingLabelVi,
     bondType,
     bondTypeLabelVi,
-    headlineVi: t(37, t(mar ? 38 : 39), sA.label, sB.label, totalScore, ratingLabelVi, bondTypeLabelVi),
+    headlineVi: t(37, t(mar ? 38 : fam ? 58 : 39), sA.label, sB.label, totalScore, ratingLabelVi, bondTypeLabelVi),
     pillars,
     strengthsVi,
     frictionPointsVi,
     actionableAdviceVi: mar
       ? [t(40), t(kyAB || kyBA ? 41 : 42), t(43, sA.label, sA.archetypeLabelVi.split(' (')[0]!, sB.label, sB.archetypeLabelVi.split(' (')[0]!)]
-      : [t(44), t(frictionPointsVi.length > 0 ? 45 : 46), t(47, yr)],
-    bestTimingHintVi: t(mar ? 48 : 49, yr, yr + 2),
+      : fam
+        ? [t(59), t(kyAB || kyBA ? 60 : 61), t(63, sA.label, sA.archetypeLabelVi.split(' (')[0]!, sB.label, sB.archetypeLabelVi.split(' (')[0]!)]
+        : [t(44), t(frictionPointsVi.length > 0 ? 45 : 46), t(47, yr)],
+    bestTimingHintVi: t(mar ? 48 : fam ? 62 : 49, yr, yr + 2),
   };
 }
 
 export function evaluateHopBan(chartA: ChartIR, chartB: ChartIR, options?: HopBanOptions): HopBanReportIR {
   const cat = getCatalog();
-  const silo: ZiweiSilo = options?.silo ?? 'nam-phai';
+  const rawSilo: unknown = options?.silo;
+  if (rawSilo !== undefined && rawSilo !== 'nam-phai' && rawSilo !== 'toan-thu' && rawSilo !== 'bac-phai-phi-tinh') {
+    throw new RangeError(
+      `Invalid silo: ${rawSilo === null ? 'null' : typeof rawSilo === 'string' || typeof rawSilo === 'number' || typeof rawSilo === 'boolean' ? String(rawSilo) : typeof rawSilo}`,
+    );
+  }
+  const silo: ZiweiSilo = rawSilo ?? 'nam-phai';
   const pickZw = (c: ChartIR): ZiweiChartIR =>
     silo === 'nam-phai'
       ? c.ziweiNamPhai
@@ -417,9 +473,13 @@ export function evaluateHopBan(chartA: ChartIR, chartB: ChartIR, options?: HopBa
           castZiweiChart(c.temporal, c.gender, 'bac-phai-phi-tinh', c.ziweiNamPhai.luuNien?.targetYear));
   const zA = pickZw(chartA);
   const zB = pickZw(chartB);
-  const targetYear = options?.targetYear ?? zA.luuNien?.targetYear ?? zB.luuNien?.targetYear ?? new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
-  const labelA = options?.labelA?.trim() || fmt(cat, 0);
-  const labelB = options?.labelB?.trim() || fmt(cat, 1);
+  const rawYr: unknown = options?.targetYear;
+  if (rawYr !== undefined && (typeof rawYr !== 'number' || !Number.isInteger(rawYr))) {
+    throw new RangeError(`Invalid targetYear: ${rawYr === null ? 'null' : typeof rawYr === 'number' ? rawYr : typeof rawYr}`);
+  }
+  const targetYear = rawYr ?? zA.luuNien?.targetYear ?? zB.luuNien?.targetYear ?? new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
+  const labelA = (typeof options?.labelA === 'string' ? options.labelA.trim() : '') || fmt(cat, 0);
+  const labelB = (typeof options?.labelB === 'string' ? options.labelB.trim() : '') || fmt(cat, 1);
   const personA = summarize(chartA, zA, labelA, targetYear, cat);
   const personB = summarize(chartB, zB, labelB, targetYear, cat);
   const crossPhiHoaFlights = buildFlights(chartA, zA, labelA, chartB, zB, labelB, cat);
@@ -432,5 +492,6 @@ export function evaluateHopBan(chartA: ChartIR, chartB: ChartIR, options?: HopBa
     crossPhiHoaFlights,
     honNhan: evalMode('HON_NHAN', chartA, zA, personA, chartB, zB, personB, crossPhiHoaFlights, targetYear, cat),
     hopTac: evalMode('HOP_TAC', chartA, zA, personA, chartB, zB, personB, crossPhiHoaFlights, targetYear, cat),
+    chaMeConCai: evalMode('CHA_ME_CON_CAI', chartA, zA, personA, chartB, zB, personB, crossPhiHoaFlights, targetYear, cat),
   };
 }

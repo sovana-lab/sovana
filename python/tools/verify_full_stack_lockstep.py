@@ -198,6 +198,73 @@ def main() -> None:
         trach_nhat_hashes.append(tn_h)
         tn_agg.update(tn_h.encode("ascii"))
 
+    hop_ban_cases: list[dict[str, Any]] = payload.get("hopBanCases", [])
+    hop_ban_hashes: list[str] = []
+    hb_agg = hashlib.sha256()
+    for hc in hop_ban_cases:
+        b_a = hc["personA"]
+        b_b = hc["personB"]
+        t_a = normalize_birth_temporal(
+            year=b_a["year"],
+            month=b_a["month"],
+            day=b_a["day"],
+            hour=b_a["hour"],
+            minute=b_a.get("minute", 0),
+            second=b_a.get("second", 0),
+            location=b_a.get("location", "Hà Nội"),
+            calendar_mode=b_a.get("calendarMode", "VN_HISTORICAL"),
+        )
+        t_b = normalize_birth_temporal(
+            year=b_b["year"],
+            month=b_b["month"],
+            day=b_b["day"],
+            hour=b_b["hour"],
+            minute=b_b.get("minute", 0),
+            second=b_b.get("second", 0),
+            location=b_b.get("location", "Hà Nội"),
+            calendar_mode=b_b.get("calendarMode", "VN_HISTORICAL"),
+        )
+        silo = hc.get("silo", "nam-phai")
+        need_bp = silo == "bac-phai-phi-tinh"
+        chart_ty = hc.get("chartTargetYear", hc.get("targetYear"))
+        c_a = compile_chart_ir(
+            t_a, b_a["gender"], target_year=chart_ty, include_bac_phai_phi_tinh=need_bp
+        )
+        c_b = compile_chart_ir(
+            t_b, b_b["gender"], target_year=chart_ty, include_bac_phai_phi_tinh=need_bp
+        )
+        hb_rep = solver_pkg.evaluate_hop_ban(
+            c_a,
+            c_b,
+            silo=silo,
+            target_year=hc.get("targetYear"),
+            label_a=hc.get("labelA"),
+            label_b=hc.get("labelB"),
+        )
+        hb_h = sha256_canonical(hb_rep)
+        hop_ban_hashes.append(hb_h)
+        hb_agg.update(hb_h.encode("ascii"))
+
+    rect_clamp_spec: dict[str, Any] = payload.get("rectifyClampSpec", {})
+    rect_clamp_bank: list[dict[str, Any]] = rect_clamp_spec.get("questionBank", [])
+    rect_clamp_ages: list[int | float | None] = rect_clamp_spec.get("ages", [])
+    rect_clamp_hashes: list[str] = []
+    rc_agg = hashlib.sha256()
+    for age in rect_clamp_ages:
+        st = solver_pkg.create_initial_rectification_state(user_age=age)
+        sel = solver_pkg.select_next_question(st, rect_clamp_bank)
+        assert st.user_age == age
+        gain_mb = sel.expected_info_gain_millibits if sel is not None else 0
+        rc_h = sha256_canonical(
+            {
+                "state": st,
+                "selectedQuestionId": sel.question_id if sel is not None else None,
+                "expectedInfoGainMillibits": gain_mb,
+            }
+        )
+        rect_clamp_hashes.append(rc_h)
+        rc_agg.update(rc_h.encode("ascii"))
+
     res = {
         "vectorCount": len(vectors),
         "aggregateSha256": agg.hexdigest(),
@@ -209,6 +276,10 @@ def main() -> None:
         "palaceScoreHashes": palace_score_hashes,
         "trachNhatAggregateSha256": tn_agg.hexdigest(),
         "trachNhatHashes": trach_nhat_hashes,
+        "hopBanAggregateSha256": hb_agg.hexdigest(),
+        "hopBanHashes": hop_ban_hashes,
+        "rectifyClampAggregateSha256": rc_agg.hexdigest(),
+        "rectifyClampHashes": rect_clamp_hashes,
         "elapsedMs": round(elapsed_ms, 2),
         "msPerVector": round(elapsed_ms / max(1, len(vectors)), 4),
         "pyChurchRosserVerified": cr_ok,

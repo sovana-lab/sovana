@@ -220,6 +220,16 @@ try {
   ) {
     throw new Error('Packed Zi Wei bac-phai-phi-tinh or phiTinhSummary missing!');
   }
+  const hb = replies[7].result.structuredContent;
+  if (
+    !/^[0-9a-f]{64}$/.test(hb.sha256) ||
+    hb.report?.chaMeConCai?.mode !== 'CHA_ME_CON_CAI' ||
+    hb.report?.chaMeConCai?.pillars?.length !== 5 ||
+    hb.report?.chaMeConCai?.totalScore < 15 ||
+    hb.report?.chaMeConCai?.totalScore > 99
+  ) {
+    throw new Error('Packed compare_charts_hopban 3-mode (CHA_ME_CON_CAI) verification failed!');
+  }
   const tn = replies[8].result.structuredContent;
   if (
     !/^[0-9a-f]{64}$/.test(tn.sha256) ||
@@ -232,7 +242,7 @@ try {
   }
 
   console.log(
-    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 7 tools + 3 Ziwei silos + Trạch Nhật + DE440s ephemeris + bundled axioms verified outside monorepo)`,
+    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 7 tools + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + DE440s ephemeris + bundled axioms verified outside monorepo)`,
   );
 } finally {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

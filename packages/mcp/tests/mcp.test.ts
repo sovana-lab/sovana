@@ -172,9 +172,95 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       personA: { label: 'A', year: 1992, month: 3, day: 9, hour: 10, gender: 'male', location: 'Hà Nội' },
       personB: { label: 'B', year: 1994, month: 9, day: 21, hour: 16, gender: 'female', location: 'Đà Nẵng' },
       targetYear: 2026,
-    }) as { report: { honNhan: { totalScore: number }; hopTac: { totalScore: number } } };
-    expect(hopban.report.honNhan.totalScore).toBeGreaterThanOrEqual(0);
-    expect(hopban.report.hopTac.totalScore).toBeGreaterThanOrEqual(0);
+    }) as {
+      sha256: string;
+      mode?: string;
+      activeEvaluation?: unknown;
+      report: {
+        honNhan: { totalScore: number; pillars: unknown[] };
+        hopTac: { totalScore: number; pillars: unknown[] };
+        chaMeConCai: { mode: string; totalScore: number; pillars: unknown[] };
+      };
+    };
+    expect(hopban.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(hopban.mode).toBeUndefined();
+    expect(hopban.activeEvaluation).toBeUndefined();
+    expect(hopban.report.honNhan.totalScore).toBeGreaterThanOrEqual(15);
+    expect(hopban.report.hopTac.totalScore).toBeGreaterThanOrEqual(15);
+    expect(hopban.report.chaMeConCai.mode).toBe('CHA_ME_CON_CAI');
+    expect(hopban.report.chaMeConCai.totalScore).toBeGreaterThanOrEqual(15);
+    expect(hopban.report.chaMeConCai.totalScore).toBeLessThanOrEqual(99);
+    expect(hopban.report.chaMeConCai.pillars).toHaveLength(5);
+
+    // Explicit mode: CHA_ME_CON_CAI & ALL
+    const hopbanParentChild = callSovanaTool('compare_charts_hopban', {
+      personA: { label: 'Phụ Huynh', year: 1978, month: 5, day: 12, hour: 8, gender: 'male', location: 'Hà Nội' },
+      personB: { label: 'Con', year: 2006, month: 9, day: 19, hour: 15, gender: 'female', location: 'Hà Nội' },
+      mode: 'CHA_ME_CON_CAI',
+      targetYear: 2026,
+    }) as {
+      sha256: string;
+      mode: string;
+      activeEvaluation: { mode: string; totalScore: number; pillars: unknown[] };
+      report: { chaMeConCai: { mode: string; totalScore: number; pillars: unknown[] } };
+    };
+    expect(hopbanParentChild.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(hopbanParentChild.mode).toBe('CHA_ME_CON_CAI');
+    expect(hopbanParentChild.activeEvaluation).toEqual(hopbanParentChild.report.chaMeConCai);
+    expect(hopbanParentChild.activeEvaluation.pillars).toHaveLength(5);
+
+    const hopbanAll = callSovanaTool('compare_charts_hopban', {
+      personA: { label: 'Phụ Huynh', year: 1978, month: 5, day: 12, hour: 8, gender: 'male', location: 'Hà Nội' },
+      personB: { label: 'Con', year: 2006, month: 9, day: 19, hour: 15, gender: 'female', location: 'Hà Nội' },
+      mode: 'ALL',
+      targetYear: 2026,
+    }) as {
+      sha256: string;
+      mode: string;
+      activeEvaluation?: unknown;
+      report: { honNhan: unknown; hopTac: unknown; chaMeConCai: unknown };
+    };
+    expect(hopbanAll.sha256).toBe(hopbanParentChild.sha256);
+    expect(hopbanAll.mode).toBe('ALL');
+    expect(hopbanAll.activeEvaluation).toBeUndefined();
+
+    const hopbanMarriage = callSovanaTool('compare_charts_hopban', {
+      personA: { label: 'Phụ Huynh', year: 1978, month: 5, day: 12, hour: 8, gender: 'male', location: 'Hà Nội' },
+      personB: { label: 'Con', year: 2006, month: 9, day: 19, hour: 15, gender: 'female', location: 'Hà Nội' },
+      mode: 'HON_NHAN',
+      targetYear: 2026,
+    }) as {
+      sha256: string;
+      mode: string;
+      activeEvaluation: unknown;
+      report: { honNhan: unknown };
+    };
+    expect(hopbanMarriage.sha256).toBe(hopbanParentChild.sha256);
+    expect(hopbanMarriage.mode).toBe('HON_NHAN');
+    expect(hopbanMarriage.activeEvaluation).toEqual(hopbanMarriage.report.honNhan);
+
+    const hopbanBusiness = callSovanaTool('compare_charts_hopban', {
+      personA: { label: 'Phụ Huynh', year: 1978, month: 5, day: 12, hour: 8, gender: 'male', location: 'Hà Nội' },
+      personB: { label: 'Con', year: 2006, month: 9, day: 19, hour: 15, gender: 'female', location: 'Hà Nội' },
+      mode: 'HOP_TAC',
+      targetYear: 2026,
+    }) as {
+      sha256: string;
+      mode: string;
+      activeEvaluation: unknown;
+      report: { hopTac: unknown };
+    };
+    expect(hopbanBusiness.sha256).toBe(hopbanParentChild.sha256);
+    expect(hopbanBusiness.mode).toBe('HOP_TAC');
+    expect(hopbanBusiness.activeEvaluation).toEqual(hopbanBusiness.report.hopTac);
+
+    expect(() =>
+      callSovanaTool('compare_charts_hopban', {
+        personA: { year: 1978, month: 4, day: 15, hour: 9, gender: 'male' },
+        personB: { year: 1978, month: 4, day: 15, hour: 9, gender: 'male' },
+        mode: Object.create(null),
+      }),
+    ).toThrow(/^Invalid mode: object \(expected HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, or ALL\)$/);
 
     // Bắc Phái Phi Tinh & silo="all" + nhamVariant + inquiry day/hour layers
     const bpRes = callSovanaTool('compile_ziwei_chart', {
@@ -414,6 +500,38 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
           personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
           personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
           silo: null,
+        },
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          mode: 'INVALID_MODE',
+        },
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          mode: null,
+        },
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          mode: '',
+        },
+      },
+      {
+        name: 'compare_charts_hopban',
+        arguments: {
+          personA: { year: 1990, month: 6, day: 15, hour: 12, gender: 'male' },
+          personB: { year: 1992, month: 6, day: 15, hour: 10, gender: 'female' },
+          mode: 123,
         },
       },
       { name: 'convert_vietnam_calendar', arguments: { mode: 'solar_to_lunar', year: 1990, month: 6, day: 15, hour: null, minute: null, second: null } },

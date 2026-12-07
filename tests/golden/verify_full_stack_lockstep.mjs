@@ -864,10 +864,191 @@ function main() {
   }
   const tsTrachNhatRoot = tsTrachNhatAgg.digest('hex');
 
+  // V2-M5a 3-Mode Hợp Bàn (HON_NHAN, HOP_TAC, CHA_ME_CON_CAI) TS <-> Python SHA-256 lockstep gate (36 diverse pairs)
+  const hbRng = makeRng(0x2026_0501);
+  const hbSilos = ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'];
+  const hbLocs = ['Hà Nội', 'Sài Gòn', 'Đà Nẵng', 'Huế', 'Cần Thơ', 'Hải Phòng'];
+  const hbCalModes = ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'];
+  const hopBanCases = [
+    // Curated Parent-Child pairs (forward & reversed order), identical charts, historical Saigon, Can Canh/Nham, Đồng hạn
+    {
+      personA: { year: 1978, month: 4, day: 15, hour: 9, minute: 30, gender: 'male', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL' },
+      personB: { year: 2006, month: 8, day: 20, hour: 14, minute: 15, gender: 'female', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL' },
+      silo: 'nam-phai', targetYear: 2026, labelA: 'Phụ Huynh', labelB: 'Con Gái',
+    },
+    {
+      personA: { year: 2006, month: 8, day: 20, hour: 14, minute: 15, gender: 'female', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL' },
+      personB: { year: 1978, month: 4, day: 15, hour: 9, minute: 30, gender: 'male', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL' },
+      silo: 'nam-phai', targetYear: 2026, labelA: 'Con Gái', labelB: 'Phụ Huynh',
+    },
+    {
+      personA: { year: 1968, month: 5, day: 15, hour: 1, minute: 15, gender: 'female', location: 'Sài Gòn', calendarMode: 'VN_HISTORICAL' },
+      personB: { year: 1996, month: 11, day: 3, hour: 21, minute: 40, gender: 'male', location: 'Đà Nẵng', calendarMode: 'VN_HISTORICAL' },
+      silo: 'toan-thu', targetYear: 2026, labelA: 'Mẹ', labelB: 'Con Trai',
+    },
+    {
+      personA: { year: 1980, month: 8, day: 15, hour: 10, minute: 30, gender: 'male', location: 'Đà Nẵng', calendarMode: 'VN_UTC7' },
+      personB: { year: 2012, month: 2, day: 19, hour: 6, minute: 0, gender: 'male', location: 'Huế', calendarMode: 'VN_UTC7' },
+      silo: 'bac-phai-phi-tinh', targetYear: 2026, labelA: 'Cha (Canh)', labelB: 'Con (Nhâm)',
+    },
+    {
+      // Identical chart edge case (same birth instant & gender)
+      personA: { year: 1992, month: 6, day: 15, hour: 10, minute: 0, gender: 'female', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL' },
+      personB: { year: 1992, month: 6, day: 15, hour: 10, minute: 0, gender: 'female', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL' },
+      silo: 'nam-phai', targetYear: 2026, labelA: 'Bản A', labelB: 'Bản B',
+    },
+    {
+      // Young child in Đồng hạn (age < cucNumber) + default whitespace labels
+      personA: { year: 1995, month: 3, day: 10, hour: 7, minute: 45, gender: 'female', location: 'Cần Thơ', calendarMode: 'VN_HISTORICAL' },
+      personB: { year: 2024, month: 9, day: 5, hour: 15, minute: 20, gender: 'male', location: 'Cần Thơ', calendarMode: 'VN_HISTORICAL' },
+      silo: 'bac-phai-phi-tinh', targetYear: 2026, labelA: '   ', labelB: undefined,
+    },
+    {
+      // Omitted targetYear falling back to chart luuNien.targetYear
+      personA: { year: 1985, month: 4, day: 16, hour: 10, minute: 0, gender: 'male', location: 'Huế', calendarMode: 'CN_UTC8' },
+      personB: { year: 1988, month: 12, day: 28, hour: 23, minute: 15, gender: 'female', location: 'Hải Phòng', calendarMode: 'VN_UTC7' },
+      silo: 'toan-thu', chartTargetYear: 2027, labelA: 'Minh', labelB: 'Lan',
+    },
+    {
+      // Same-gender male/male business & mentorship pair across all 3 modes
+      personA: { year: 1972, month: 7, day: 22, hour: 17, minute: 5, gender: 'male', location: 'Hà Nội', calendarMode: 'VN_HISTORICAL' },
+      personB: { year: 1998, month: 1, day: 9, hour: 3, minute: 50, gender: 'male', location: 'Sài Gòn', calendarMode: 'VN_HISTORICAL' },
+      silo: 'bac-phai-phi-tinh', targetYear: 2028, labelA: 'Đối tác A', labelB: 'Đối tác B',
+    },
+  ];
+  for (let i = hopBanCases.length; i < 36; i++) {
+    const isParentChildGap = i % 3 === 0;
+    const yearA = isParentChildGap ? 1958 + (hbRng() % 30) : 1970 + (hbRng() % 35);
+    const yearB = isParentChildGap ? yearA + 22 + (hbRng() % 14) : 1970 + (hbRng() % 35);
+    hopBanCases.push({
+      personA: {
+        year: yearA,
+        month: 1 + (hbRng() % 12),
+        day: 1 + (hbRng() % 28),
+        hour: hbRng() % 24,
+        minute: (hbRng() % 4) * 15,
+        gender: i % 2 === 0 ? 'male' : 'female',
+        location: hbLocs[hbRng() % hbLocs.length],
+        calendarMode: hbCalModes[hbRng() % hbCalModes.length],
+      },
+      personB: {
+        year: yearB,
+        month: 1 + (hbRng() % 12),
+        day: 1 + (hbRng() % 28),
+        hour: hbRng() % 24,
+        minute: (hbRng() % 4) * 15,
+        gender: (i + (i % 4 === 0 ? 0 : 1)) % 2 === 0 ? 'male' : 'female',
+        location: hbLocs[hbRng() % hbLocs.length],
+        calendarMode: hbCalModes[hbRng() % hbCalModes.length],
+      },
+      silo: hbSilos[i % hbSilos.length],
+      targetYear: 2024 + (i % 7),
+      labelA: `Người A#${i}`,
+      labelB: `Người B#${i}`,
+    });
+  }
+
+  const tsHopBanHashes = [];
+  const tsHopBanAgg = createHash('sha256');
+  for (const hc of hopBanCases) {
+    const tA = normalizeBirthTemporal(hc.personA);
+    const tB = normalizeBirthTemporal(hc.personB);
+    const needBp = hc.silo === 'bac-phai-phi-tinh';
+    const chartTy = hc.chartTargetYear ?? hc.targetYear;
+    const cA = compileChartIR({ temporal: tA, gender: hc.personA.gender, targetYear: chartTy, includeBacPhaiPhiTinh: needBp });
+    const cB = compileChartIR({ temporal: tB, gender: hc.personB.gender, targetYear: chartTy, includeBacPhaiPhiTinh: needBp });
+    const rep = solverPkg.evaluateHopBan(cA, cB, {
+      silo: hc.silo,
+      ...(hc.targetYear !== undefined ? { targetYear: hc.targetYear } : {}),
+      ...(hc.labelA !== undefined ? { labelA: hc.labelA } : {}),
+      ...(hc.labelB !== undefined ? { labelB: hc.labelB } : {}),
+    });
+    for (const ev of [rep.honNhan, rep.hopTac, rep.chaMeConCai]) {
+      if (ev.pillars.length !== 5 || ev.totalScore < 15 || ev.totalScore > 99) {
+        throw new Error(`Invalid Hợp Bàn evaluation bounds for mode ${ev.mode}: score=${ev.totalScore}, pillars=${ev.pillars.length}`);
+      }
+    }
+    const h = sha256Canonical(rep);
+    tsHopBanHashes.push(h);
+    tsHopBanAgg.update(h, 'ascii');
+  }
+  const tsHopBanRoot = tsHopBanAgg.digest('hex');
+
+  // V2-M4 carry-over: [0, 120] rectify age-clamp lockstep parity across age-stratified cohorts
+  const rectClampQuestionBank = [
+    {
+      id: 'CLAMP-YOUNG',
+      category: 'RETRODICTIVE_TIMELINE',
+      ageCohort: 'UNDER_25',
+      minAge: 0,
+      maxAge: 24,
+      promptVi: 'Câu hỏi nhóm dưới 25 tuổi',
+      options: [
+        { id: 'Y_A', labelVi: 'Phương án A' },
+        { id: 'Y_B', labelVi: 'Phương án B' },
+      ],
+      likelihoodMatrixMicro: {
+        Y_A: [900000, 900000, 900000, 900000, 900000, 900000, 100000, 100000, 100000, 100000, 100000, 100000],
+        Y_B: [100000, 100000, 100000, 100000, 100000, 100000, 900000, 900000, 900000, 900000, 900000, 900000],
+      },
+    },
+    {
+      id: 'CLAMP-MID',
+      category: 'SOMATIC_MEDICAL',
+      ageCohort: 'AGE_25_40',
+      minAge: 25,
+      maxAge: 40,
+      promptVi: 'Câu hỏi nhóm 25 đến 40 tuổi',
+      options: [
+        { id: 'M_A', labelVi: 'Phương án A' },
+        { id: 'M_B', labelVi: 'Phương án B' },
+      ],
+      likelihoodMatrixMicro: {
+        M_A: [850000, 850000, 850000, 850000, 850000, 850000, 150000, 150000, 150000, 150000, 150000, 150000],
+        M_B: [150000, 150000, 150000, 150000, 150000, 150000, 850000, 850000, 850000, 850000, 850000, 850000],
+      },
+    },
+    {
+      id: 'CLAMP-SENIOR',
+      category: 'KINSHIP_TOPOLOGY',
+      ageCohort: 'OVER_40',
+      minAge: 41,
+      maxAge: 120,
+      promptVi: 'Câu hỏi nhóm trên 40 tuổi',
+      options: [
+        { id: 'S_A', labelVi: 'Phương án A' },
+        { id: 'S_B', labelVi: 'Phương án B' },
+      ],
+      likelihoodMatrixMicro: {
+        S_A: [800000, 800000, 800000, 800000, 800000, 800000, 200000, 200000, 200000, 200000, 200000, 200000],
+        S_B: [200000, 200000, 200000, 200000, 200000, 200000, 800000, 800000, 800000, 800000, 800000, 800000],
+      },
+    },
+  ];
+  const rectClampAges = [-5, -0.5, 0, 0.9, 24.9, 25, 40.9, 41, 120, 120.7, 126, null];
+  const rectifyClampSpec = { questionBank: rectClampQuestionBank, ages: rectClampAges };
+  const tsRectClampHashes = [];
+  const tsRectClampAgg = createHash('sha256');
+  for (const age of rectClampAges) {
+    const st = solverPkg.createInitialRectificationState({ userAge: age });
+    const sel = solverPkg.selectNextQuestion(st, rectClampQuestionBank);
+    if (st.userAge !== age) {
+      throw new Error(`Rectify age clamp mutated state.userAge: ${st.userAge} !== ${age}`);
+    }
+    const h = sha256Canonical({
+      state: st,
+      selectedQuestionId: sel ? sel.questionId : null,
+      expectedInfoGainMillibits: sel ? sel.expectedInfoGainMillibits : 0,
+    });
+    tsRectClampHashes.push(h);
+    tsRectClampAgg.update(h, 'ascii');
+  }
+  const tsRectClampRoot = tsRectClampAgg.digest('hex');
+
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sovana-fullstack-lockstep-'));
   const inFile = path.join(tmpDir, 'vectors.json');
   const outFile = path.join(tmpDir, 'py_out.json');
-  fs.writeFileSync(inFile, JSON.stringify({ vectors, electionalCases }), 'utf-8');
+  fs.writeFileSync(inFile, JSON.stringify({ vectors, electionalCases, hopBanCases, rectifyClampSpec }), 'utf-8');
 
   execFileSync('uv', ['run', 'python', 'python/tools/verify_full_stack_lockstep.py', inFile, outFile], {
     cwd: repoRoot,
@@ -951,6 +1132,52 @@ function main() {
     process.exit(1);
   }
 
+  let hopBanMismatches = 0;
+  let firstHopBanMismatch = null;
+  for (let i = 0; i < hopBanCases.length; i++) {
+    if (tsHopBanHashes[i] !== pyOut.hopBanHashes[i]) {
+      hopBanMismatches++;
+      if (!firstHopBanMismatch) {
+        firstHopBanMismatch = {
+          index: i,
+          spec: hopBanCases[i],
+          tsSha256: tsHopBanHashes[i],
+          pySha256: pyOut.hopBanHashes[i],
+        };
+      }
+    }
+  }
+  if (hopBanMismatches > 0 || tsHopBanRoot !== pyOut.hopBanAggregateSha256) {
+    console.error(
+      'HOP BAN 3-MODE LOCKSTEP MISMATCH:',
+      JSON.stringify({ hopBanMismatches, firstHopBanMismatch }, null, 2),
+    );
+    process.exit(1);
+  }
+
+  let rectClampMismatches = 0;
+  let firstRectClampMismatch = null;
+  for (let i = 0; i < rectClampAges.length; i++) {
+    if (tsRectClampHashes[i] !== pyOut.rectifyClampHashes[i]) {
+      rectClampMismatches++;
+      if (!firstRectClampMismatch) {
+        firstRectClampMismatch = {
+          index: i,
+          age: rectClampAges[i],
+          tsSha256: tsRectClampHashes[i],
+          pySha256: pyOut.rectifyClampHashes[i],
+        };
+      }
+    }
+  }
+  if (rectClampMismatches > 0 || tsRectClampRoot !== pyOut.rectifyClampAggregateSha256) {
+    console.error(
+      'RECTIFY AGE CLAMP LOCKSTEP MISMATCH:',
+      JSON.stringify({ rectClampMismatches, firstRectClampMismatch }, null, 2),
+    );
+    process.exit(1);
+  }
+
   const gates = run10kAlgebraicAndConfluenceGates();
   if (gates.kernelMsPerOp >= 0.5) {
     console.error('KERNEL LATENCY GATE FAILED (>= 0.5 ms/op):', gates.kernelMsPerOp);
@@ -988,6 +1215,17 @@ function main() {
       totalDaysEvaluated: trachNhatDaysTotal,
       mismatches: trachNhatMismatches,
       aggregateSha256: tsTrachNhatRoot,
+    },
+    hopBan3ModeLockstep: {
+      totalPairs: hopBanCases.length,
+      totalModeEvaluations: hopBanCases.length * 3,
+      mismatches: hopBanMismatches,
+      aggregateSha256: tsHopBanRoot,
+    },
+    rectifyAgeClampLockstep: {
+      totalAges: rectClampAges.length,
+      mismatches: rectClampMismatches,
+      aggregateSha256: tsRectClampRoot,
     },
     gates,
   };

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 import random
 import re
 import subprocess
 
 import pytest
+from pydantic import ValidationError
 from sovana.geo_time import canonical_json, normalize_birth_temporal, sha256_canonical
 from sovana.kernel import compile_chart_ir
 from sovana.solver import (
@@ -24,6 +26,7 @@ from sovana.solver import (
     create_initial_rectification_state,
     create_rectification_session_from_charts,
     eval_chart_predicate,
+    evaluate_hop_ban,
     evaluate_rules_dag,
     get_effective_major_stars,
     load_sample_rules,
@@ -32,6 +35,8 @@ from sovana.solver import (
     select_next_question,
     validate_question_bank,
 )
+from sovana.solver.models import RectificationOption, RectificationQuestion
+from sovana.solver.rectify import _is_question_eligible_for_age
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
@@ -1658,4 +1663,365 @@ def test_unified_expert_palace_scores_and_ts_lockstep() -> None:
     assert py_shas == ts_shas
 
 
+def test_evaluate_hop_ban_3_modes_symmetry_and_ts_lockstep() -> None:
+    parent_temp = normalize_birth_temporal(1978, 5, 12, 8, 30, "Hà Nội")
+    child_temp = normalize_birth_temporal(2006, 9, 19, 15, 10, "Hà Nội")
+    parent_chart = compile_chart_ir(
+        parent_temp, "male", target_year=2026, include_bac_phai_phi_tinh=True
+    )
+    child_chart = compile_chart_ir(
+        child_temp, "female", target_year=2026, include_bac_phai_phi_tinh=True
+    )
 
+    fwd = evaluate_hop_ban(
+        parent_chart,
+        child_chart,
+        silo="nam-phai",
+        target_year=2026,
+        label_a="Phụ Huynh",
+        label_b="Con",
+    )
+    fwd_repeat = evaluate_hop_ban(
+        parent_chart,
+        child_chart,
+        silo="nam-phai",
+        target_year=2026,
+        label_a="Phụ Huynh",
+        label_b="Con",
+    )
+    assert canonical_json(fwd) == canonical_json(fwd_repeat)
+    assert len(fwd.cross_phi_hoa_flights) == 8
+    assert len(fwd.person_a.phu_mau_major_stars) >= 1
+    assert len(fwd.person_a.tu_tuc_major_stars) >= 1
+    assert len(fwd.person_b.phu_mau_major_stars) >= 1
+    assert len(fwd.person_b.tu_tuc_major_stars) >= 1
+
+    for ev in (fwd.hon_nhan, fwd.hop_tac, fwd.cha_me_con_cai):
+        assert len(ev.pillars) == 5
+        assert 15 <= ev.total_score <= 99
+        assert 1 <= ev.star_rating <= 5
+        assert len(ev.actionable_advice_vi) >= 3
+
+    assert fwd.cha_me_con_cai.mode == "CHA_ME_CON_CAI"
+    assert "Cha Mẹ" in fwd.cha_me_con_cai.mode_label_vi
+    assert "Tình thân Cha mẹ – Con cái" in fwd.cha_me_con_cai.headline_vi
+    assert "Phụ Mẫu" in fwd.cha_me_con_cai.pillars[1].title_vi
+
+    raw_json = canonical_json(fwd)
+    assert "ni_quote" not in raw_json
+    assert re.search(r"[\u4E00-\u9FFF\uAC00-\uD7AF]", raw_json) is None
+
+    rev = evaluate_hop_ban(
+        child_chart,
+        parent_chart,
+        silo="nam-phai",
+        target_year=2026,
+        label_a="Con",
+        label_b="Phụ Huynh",
+    )
+    assert [p.score for p in fwd.cha_me_con_cai.pillars] == [
+        p.score for p in rev.cha_me_con_cai.pillars
+    ]
+    assert fwd.cha_me_con_cai.total_score == rev.cha_me_con_cai.total_score
+
+    # Identical charts & Bắc Phái Phi Tinh silo
+    same = evaluate_hop_ban(
+        parent_chart,
+        parent_chart,
+        silo="bac-phai-phi-tinh",
+        target_year=2026,
+        label_a="Bản A",
+        label_b="Bản B",
+    )
+    assert same.silo == "bac-phai-phi-tinh"
+    for ev in (same.hon_nhan, same.hop_tac, same.cha_me_con_cai):
+        assert len(ev.pillars) == 5
+        assert 15 <= ev.total_score <= 99
+
+    solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
+    if not solver_dist.exists():
+        pytest.skip("sovana-solver dist not built yet")
+
+    py_shas = [
+        sha256_canonical(
+            evaluate_hop_ban(
+                parent_chart,
+                child_chart,
+                silo=silo,
+                target_year=2026,
+                label_a="Phụ Huynh",
+                label_b="Con",
+            )
+        )
+        for silo in ("nam-phai", "toan-thu", "bac-phai-phi-tinh")
+    ]
+    node_script = (
+        "import fs from 'node:fs';"
+        "import { sha256Canonical } from './packages/geo-time/dist/index.js';"
+        "import { evaluateHopBan } from './packages/solver/dist/index.js';"
+        "const p = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+        "const out = ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'].map((silo) => "
+        "sha256Canonical(evaluateHopBan(p.a, p.b, "
+        "{ silo, targetYear: 2026, labelA: 'Phụ Huynh', labelB: 'Con' })));"
+        "console.log(JSON.stringify(out));"
+    )
+    ts_shas = json.loads(
+        subprocess.check_output(
+            ["node", "--input-type=module", "-e", node_script],
+            cwd=REPO_ROOT,
+            input=json.dumps(
+                {"a": parent_chart.to_canonical_dict(), "b": child_chart.to_canonical_dict()}
+            ),
+            text=True,
+            encoding="utf-8",
+        ).strip()
+    )
+    assert py_shas == ts_shas
+
+
+def test_rectify_age_clamp_bounds_without_mutating_state() -> None:
+    cohort_bank = [
+        {
+            "id": "Q-YOUNG",
+            "category": "RETRODICTIVE_TIMELINE",
+            "ageCohort": "UNDER_25",
+            "minAge": 0,
+            "maxAge": 24,
+            "promptVi": "Nhóm dưới 25 tuổi",
+            "options": [{"id": "A", "labelVi": "A"}, {"id": "B", "labelVi": "B"}],
+            "likelihoodMatrixMicro": {
+                "A": [900_000] * 6 + [100_000] * 6,
+                "B": [100_000] * 6 + [900_000] * 6,
+            },
+        },
+        {
+            "id": "Q-MID",
+            "category": "SOMATIC_MEDICAL",
+            "ageCohort": "AGE_25_40",
+            "minAge": 25,
+            "maxAge": 40,
+            "promptVi": "Nhóm 25-40 tuổi",
+            "options": [{"id": "A", "labelVi": "A"}, {"id": "B", "labelVi": "B"}],
+            "likelihoodMatrixMicro": {
+                "A": [850_000] * 6 + [150_000] * 6,
+                "B": [150_000] * 6 + [850_000] * 6,
+            },
+        },
+        {
+            "id": "Q-SENIOR",
+            "category": "KINSHIP_TOPOLOGY",
+            "ageCohort": "OVER_40",
+            "minAge": 41,
+            "maxAge": 120,
+            "promptVi": "Nhóm trên 40 tuổi",
+            "options": [{"id": "A", "labelVi": "A"}, {"id": "B", "labelVi": "B"}],
+            "likelihoodMatrixMicro": {
+                "A": [800_000] * 6 + [200_000] * 6,
+                "B": [200_000] * 6 + [800_000] * 6,
+            },
+        },
+    ]
+
+    cases: list[tuple[int | float | None, str]] = [
+        (-5, "Q-YOUNG"),
+        (-0.1, "Q-YOUNG"),
+        (0, "Q-YOUNG"),
+        (24.9, "Q-YOUNG"),
+        (25, "Q-MID"),
+        (40.9, "Q-MID"),
+        (120, "Q-SENIOR"),
+        (126, "Q-SENIOR"),
+        (None, "Q-YOUNG"),
+        (float("nan"), "Q-YOUNG"),
+        (float("inf"), "Q-YOUNG"),
+        (float("-inf"), "Q-YOUNG"),
+    ]
+    for age, expected_id in cases:
+        state = create_initial_rectification_state(user_age=age)
+        sel = select_next_question(state, cohort_bank)
+        assert sel is not None
+        assert sel.question_id == expected_id
+        if isinstance(age, float) and math.isnan(age):
+            assert isinstance(state.user_age, float) and math.isnan(state.user_age)
+        else:
+            assert state.user_age == age
+
+    # Arbitrary-precision ints & -0.0 clamp safely without mutating state.user_age
+    for big_age, exp_id in ((-10**400, "Q-YOUNG"), (10**400, "Q-SENIOR"), (-0.0, "Q-YOUNG")):
+        st_big = create_initial_rectification_state(user_age=big_age)
+        sel_big = select_next_question(st_big, cohort_bank)
+        assert sel_big is not None and sel_big.question_id == exp_id
+        assert st_big.user_age == big_age
+
+    # StrictInt | StrictFloat rejects bool and str cleanly without coercion
+    for bad_age in (True, False, "30"):
+        with pytest.raises(ValidationError):
+            create_initial_rectification_state(user_age=bad_age)  # type: ignore[arg-type]
+
+    # Direct helper guard never coerces bool True/False to ages 1/0
+    q_mid = RectificationQuestion(
+        id="Q_MID",
+        category="SOMATIC_MEDICAL",
+        min_age=25,
+        max_age=40,
+        prompt_vi="mid",
+        options=[
+            RectificationOption(id="A", label_vi="A"),
+            RectificationOption(id="B", label_vi="B"),
+        ],
+        likelihood_matrix_micro={
+            "A": [900_000] * 6 + [100_000] * 6,
+            "B": [100_000] * 6 + [900_000] * 6,
+        },
+    )
+    assert _is_question_eligible_for_age(q_mid, True) is True
+    assert _is_question_eligible_for_age(q_mid, False) is True
+
+
+def test_hop_ban_remediation_luc_hop_archetypes_symmetry_and_polyglot_edge_guards() -> None:
+    # 1. True Bát Tự Lục Hợp (Dần–Hợi, Mão–Tuất) vs non-Lục-Hợp (Dần–Mão, Mão–Thìn Lục Hại)
+    def mk_day(day: int):
+        t = normalize_birth_temporal(
+            1990, 5, day, 10, 0, "Hà Nội", calendar_mode="VN_HISTORICAL"
+        )
+        return compile_chart_ir(t, "male", target_year=2026)
+
+    dan, mao, thin, tuat, hoi = mk_day(1), mk_day(2), mk_day(3), mk_day(9), mk_day(10)
+
+    def has_lh(a, b) -> bool:
+        rep = evaluate_hop_ban(a, b, target_year=2026)
+        return any(
+            "Trụ Ngày" in h and "tương hợp" in h
+            for h in rep.cha_me_con_cai.pillars[3].highlights_vi
+        )
+
+    assert has_lh(dan, hoi) is True
+    assert has_lh(mao, tuat) is True
+    assert has_lh(dan, mao) is False
+    assert has_lh(mao, thin) is False
+
+    # 2. TU_PHU_VU_TUONG reachability & Pillar 1 peak synergy (base p1 = 18)
+    tpvt_charts = []
+    cndl_charts = []
+    for month in range(1, 13):
+        for hour in range(0, 24, 2):
+            c = compile_chart_ir(
+                normalize_birth_temporal(
+                    1984, month, 15, hour, 30, "Hà Nội", calendar_mode="VN_HISTORICAL"
+                ),
+                "male",
+                target_year=2026,
+            )
+            arch = evaluate_hop_ban(c, c, target_year=2026).person_a.archetype_id
+            if arch == "TU_PHU_VU_TUONG":
+                tpvt_charts.append(c)
+            elif arch == "CO_NGUYET_DONG_LUONG":
+                cndl_charts.append(c)
+    assert len(tpvt_charts) >= 15
+    assert len(cndl_charts) >= 15
+
+    hit_exact_18 = False
+    hit_synergy_text = False
+    for b in cndl_charts:
+        p1 = evaluate_hop_ban(tpvt_charts[0], b, target_year=2026).hon_nhan.pillars[0]
+        if any("Quân Thần – Mưu Lược bổ trợ lý tưởng" in h for h in p1.highlights_vi):
+            hit_synergy_text = True
+            if p1.score == 18:
+                hit_exact_18 = True
+    assert hit_synergy_text is True
+    assert hit_exact_18 is True
+
+    # 3. HON_NHAN, HOP_TAC & CHA_ME_CON_CAI full (A, B) === (B, A) symmetry
+    s_a = compile_chart_ir(
+        normalize_birth_temporal(1900, 1, 1, 0, 0, "Sài Gòn", calendar_mode="VN_HISTORICAL"),
+        "male",
+        target_year=1900,
+    )
+    s_b = compile_chart_ir(
+        normalize_birth_temporal(1978, 6, 1, 3, 0, "Hà Nội", calendar_mode="CN_UTC8"),
+        "male",
+        target_year=1900,
+    )
+    fwd = evaluate_hop_ban(s_a, s_b, target_year=1900)
+    rev = evaluate_hop_ban(s_b, s_a, target_year=1900)
+    for attr in ("hon_nhan", "hop_tac", "cha_me_con_cai"):
+        f_ev = getattr(fwd, attr)
+        r_ev = getattr(rev, attr)
+        assert [p.score for p in f_ev.pillars] == [p.score for p in r_ev.pillars]
+        assert f_ev.total_score == r_ev.total_score
+        assert f_ev.bond_type == r_ev.bond_type
+
+    # 4. Strict target_year & silo guards
+    for bad_yr in (True, False, 2026.5, float("nan"), float("inf"), "2026"):
+        with pytest.raises(ValueError):
+            evaluate_hop_ban(s_a, s_b, target_year=bad_yr)  # type: ignore[arg-type]
+    for bad_silo in ("invalid-silo", "", None, 123):
+        with pytest.raises(ValueError):
+            evaluate_hop_ban(s_a, s_b, silo=bad_silo)  # type: ignore[arg-type]
+
+    # 5. strong_els canonical-JSON key-order invariance & Unicode label trim TS <-> Python parity
+    t1 = compile_chart_ir(
+        normalize_birth_temporal(1989, 10, 16, 0, 0, "Hà Nội", calendar_mode="VN_HISTORICAL"),
+        "male",
+        target_year=2026,
+    )
+    t2 = compile_chart_ir(
+        normalize_birth_temporal(2006, 8, 20, 14, 15, "Hà Nội", calendar_mode="VN_HISTORICAL"),
+        "female",
+        target_year=2026,
+    )
+    rep_mem = evaluate_hop_ban(t1, t2, target_year=2026)
+    rep_can = evaluate_hop_ban(
+        json.loads(canonical_json(t1)),
+        json.loads(canonical_json(t2)),
+        target_year=2026,
+    )
+    assert sha256_canonical(rep_mem) == sha256_canonical(rep_can)
+    assert rep_mem.hon_nhan.pillars[3].score == rep_can.hon_nhan.pillars[3].score
+
+    rep_ws = evaluate_hop_ban(t1, t2, target_year=2026, label_a="\ufeff", label_b="\u0085")
+    assert rep_ws.person_a.label == "Người thứ nhất (A)"
+    assert rep_ws.person_b.label == "\u0085"
+    rep_ctrl = evaluate_hop_ban(
+        t1, t2, target_year=2026, label_a="\u001f", label_b=" \ufeffMinh\u3000"
+    )
+    assert rep_ctrl.person_a.label == "\u001f"
+    assert rep_ctrl.person_b.label == "Minh"
+
+    solver_dist = REPO_ROOT / "packages" / "solver" / "dist" / "index.js"
+    if solver_dist.exists():
+        node_script = (
+            "import fs from 'node:fs';"
+            "import { sha256Canonical } from './packages/geo-time/dist/index.js';"
+            "import { evaluateHopBan } from './packages/solver/dist/index.js';"
+            "const p = JSON.parse(fs.readFileSync(0, 'utf-8'));"
+            "const o1 = { targetYear: 2026, labelA: '\\uFEFF', labelB: '\\u0085' };"
+            "const o2 = { targetYear: 2026, labelA: '\\u001F', labelB: ' \\uFEFFMinh\\u3000' };"
+            "const out = ["
+            "  sha256Canonical(evaluateHopBan(p.t1, p.t2, o1)),"
+            "  sha256Canonical(evaluateHopBan(p.t1, p.t2, o2)),"
+            "  sha256Canonical(evaluateHopBan(p.tpvt, p.cndl, { targetYear: 2026 })),"
+            "];"
+            "console.log(JSON.stringify(out));"
+        )
+        ts_shas = json.loads(
+            subprocess.check_output(
+                ["node", "--input-type=module", "-e", node_script],
+                cwd=REPO_ROOT,
+                input=json.dumps(
+                    {
+                        "t1": t1.to_canonical_dict(),
+                        "t2": t2.to_canonical_dict(),
+                        "tpvt": tpvt_charts[0].to_canonical_dict(),
+                        "cndl": cndl_charts[0].to_canonical_dict(),
+                    }
+                ),
+                text=True,
+                encoding="utf-8",
+            ).strip()
+        )
+        assert ts_shas == [
+            sha256_canonical(rep_ws),
+            sha256_canonical(rep_ctrl),
+            sha256_canonical(evaluate_hop_ban(tpvt_charts[0], cndl_charts[0], target_year=2026)),
+        ]

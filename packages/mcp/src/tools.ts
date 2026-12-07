@@ -26,7 +26,7 @@ import {
   type NhamSihuaVariant,
   type ZiweiSilo,
 } from 'sovana-kernel';
-import { computeExpertPalaceScores, evaluateHopBan } from 'sovana-solver';
+import { computeExpertPalaceScores, evaluateHopBan, type HopBanMode } from 'sovana-solver';
 
 export interface McpToolAnnotations {
   readOnlyHint: boolean;
@@ -202,7 +202,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'compare_charts_hopban',
     description:
-      'Compare two birth charts deterministically (Hợp Bàn) across Marriage (HON_NHAN) and Business Partnership (HOP_TAC) modes: 5-pillar compatibility scoring, cross-chart Phi Hóa flights (A->B and B->A), Bazi element complementarity, strengths, friction points, and timing windows.',
+      'Compare two birth charts deterministically (Hợp Bàn) across Marriage (HON_NHAN), Business Partnership (HOP_TAC), and Parent-Child (CHA_ME_CON_CAI) modes: 5-pillar compatibility scoring, cross-chart Phi Hóa flights (A->B and B->A), Bazi element complementarity, strengths, friction points, and timing windows.',
     annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
@@ -236,6 +236,12 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
+        },
+        mode: {
+          type: 'string',
+          enum: ['HON_NHAN', 'HOP_TAC', 'CHA_ME_CON_CAI', 'ALL'],
+          description:
+            'Optional focus mode: HON_NHAN (Marriage), HOP_TAC (Business Partnership), CHA_ME_CON_CAI (Parent-Child), or ALL (default, returns full 3-mode report).',
         },
         silo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
         targetYear: { type: 'integer', minimum: 1900, maximum: 2100 },
@@ -351,6 +357,18 @@ function asSilo(val: unknown): ZiweiSilo {
   if (val === undefined || val === 'nam-phai') return 'nam-phai';
   if (val === 'toan-thu' || val === 'bac-phai-phi-tinh') return val;
   throw new Error(`Invalid silo: ${String(val)}`);
+}
+
+type HopBanRequestMode = HopBanMode | 'ALL';
+
+function asHopBanMode(val: unknown): HopBanRequestMode {
+  if (val === undefined) return 'ALL';
+  if (val === 'ALL' || val === 'HON_NHAN' || val === 'HOP_TAC' || val === 'CHA_ME_CON_CAI') {
+    return val;
+  }
+  throw new Error(
+    `Invalid mode: ${val === null ? 'null' : typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean' ? String(val) : typeof val} (expected HON_NHAN, HOP_TAC, CHA_ME_CON_CAI, or ALL)`,
+  );
 }
 
 const VALID_GENG_VARIANTS = new Set<string>([
@@ -768,6 +786,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       }
       const pAObj = args.personA as Record<string, unknown>;
       const pBObj = args.personB as Record<string, unknown>;
+      const requestedMode = asHopBanMode(args.mode);
       const targetYear =
         args.targetYear !== undefined
           ? asInt(args.targetYear, 'targetYear', 1900, 2100)
@@ -784,8 +803,23 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         labelB,
         ...(targetYear !== undefined ? { targetYear } : {}),
       });
+      const sha256 = sha256Canonical(report);
+      if (args.mode === undefined) {
+        return { sha256, report };
+      }
+      if (requestedMode === 'ALL') {
+        return { sha256, mode: 'ALL', report };
+      }
+      const activeEvaluation =
+        requestedMode === 'HON_NHAN'
+          ? report.honNhan
+          : requestedMode === 'HOP_TAC'
+            ? report.hopTac
+            : report.chaMeConCai;
       return {
-        sha256: sha256Canonical(report),
+        sha256,
+        mode: requestedMode,
+        activeEvaluation,
         report,
       };
     }

@@ -4,7 +4,7 @@ Zero-dependency TypeScript/ESM library (`Node.js >= 22` & Browser) for determini
 
 - **Source Repository:** [https://github.com/sovana-lab/sovana](https://github.com/sovana-lab/sovana)
 - **Live Reference App:** [https://vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
-- **MCP Server:** `npx -y sovana-mcp@0.2.3`
+- **MCP Server:** `npx -y sovana-mcp@0.2.4`
 
 ---
 
@@ -27,7 +27,7 @@ pnpm add sovana-geo-time
 - **Bi-Temporal Vietnam GIS:** Resolves `34` post-2025 provinces, `63` legacy provinces, `696` legacy districts, `26` historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`), and `24` special zones/islands.
 - **Historical Timezone Resolver (`17.006°N`):** Separates `VN_NORTH_DRV` vs `VN_SOUTH_RVN` (`1960–1975` South `UTC+8` vs North `UTC+7`, `1947–1955` contested zones, `1945` `UTC+9`, pre-1911 LMT).
 - **Trạch Nhật Electional Engine (`evaluateElectionalDay`, `findAuspiciousDates`):** Computes 12 Trực (*Kiến–Trừ*), 28 Lunar Mansions (*Nhị Thập Bát Tú*), 12 Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, classical lunar/branch taboos, and personalized Thái Tuế / Nhật Trụ / Dụng Thần scoring with RFC 8785 SHA-256 digests.
-- **Bundle Footprint:** `21,316 B` gzipped ESM (`0` third-party runtime dependencies).
+- **Bundle Footprint:** `22,135 B` gzipped ESM (`0` third-party runtime dependencies).
 
 ---
 

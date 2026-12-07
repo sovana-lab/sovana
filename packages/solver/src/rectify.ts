@@ -210,9 +210,10 @@ function buildNormalizedColumnMatrix(question: RectificationQuestion): number[][
 }
 
 function isQuestionEligibleForAge(q: RectificationQuestion, userAge: number | null): boolean {
-  if (userAge === null) return true;
-  if (q.minAge !== undefined && q.minAge !== null && userAge < q.minAge) return false;
-  if (q.maxAge !== undefined && q.maxAge !== null && userAge > q.maxAge) return false;
+  if (userAge === null || !Number.isFinite(userAge)) return true;
+  const clampedAge = Math.max(0, Math.min(120, Math.floor(userAge)));
+  if (q.minAge !== undefined && q.minAge !== null && clampedAge < q.minAge) return false;
+  if (q.maxAge !== undefined && q.maxAge !== null && clampedAge > q.maxAge) return false;
   return true;
 }
 

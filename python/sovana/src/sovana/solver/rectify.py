@@ -216,12 +216,20 @@ def _build_normalized_column_matrix(question: RectificationQuestion) -> list[lis
     return table
 
 
-def _is_question_eligible_for_age(q: RectificationQuestion, user_age: int | None) -> bool:
-    if user_age is None:
+def _is_question_eligible_for_age(
+    q: RectificationQuestion, user_age: int | float | None
+) -> bool:
+    if (
+        user_age is None
+        or isinstance(user_age, bool)
+        or not isinstance(user_age, (int, float))
+        or (isinstance(user_age, float) and not math.isfinite(user_age))
+    ):
         return True
-    if q.min_age is not None and user_age < q.min_age:
+    clamped_age = max(0, min(120, math.floor(user_age)))
+    if q.min_age is not None and clamped_age < q.min_age:
         return False
-    if q.max_age is not None and user_age > q.max_age:
+    if q.max_age is not None and clamped_age > q.max_age:
         return False
     return True
 
@@ -245,7 +253,7 @@ def create_initial_rectification_state(
     candidate_branches: Sequence[int] | None = None,
     prior_weights: Sequence[int] | Mapping[int, int] | None = None,
     max_questions: int = 5,
-    user_age: int | None = None,
+    user_age: int | float | None = None,
 ) -> RectificationState:
     raw_branches = candidate_branches if candidate_branches is not None else tuple(range(12))
     branches = sorted({floor_mod(int(b), 12) for b in raw_branches})
@@ -940,7 +948,7 @@ def create_rectification_session_from_charts(
     ambiguous_branches: Sequence[int] = (),
     center_branch: int | None = None,
     max_questions: int | None = None,
-    user_age: int | None = None,
+    user_age: int | float | None = None,
     question_bank: Sequence[RectificationQuestion | Mapping[str, Any]] | None = None,
 ) -> RectificationSession:
     if not candidate_charts:
