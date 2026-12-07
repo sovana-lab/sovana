@@ -1,7 +1,7 @@
 {
   "name": "sovana",
   "displayName": "SOVANA",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Zero-hallucination Vietnamese astronomical ephemeris (NASA JPL DE440s), bi-temporal 63<->34 GIS, Nam Phái, Toàn Thư & Bắc Phái Phi Tinh Tử Vi, Bát Tự Điều Hậu, Chu Dịch & Hợp Bàn via sovana-mcp.",
   "author": {
     "name": "nguyenthanhthe",
