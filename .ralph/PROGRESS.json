@@ -147,7 +147,16 @@
         {
           "id": "B1",
           "title": "Compile SVNEPH02 compact Chebyshev binary from NASA JPL DE440s + Small-Body SPK",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T15:52:00Z",
+          "metrics": {
+            "svneph02Bytes": 1419670,
+            "referenceVectorCount": 72,
+            "maxArcsecOverall": 0.05819,
+            "maxPlanetArcsec": 0.02006,
+            "maxAsteroidArcsec": 0.00427,
+            "pytestPassed": 9
+          },
           "scope": [
             "Extend python/tools/ephemeris_compiler to build SVNEPH02 (1900-2100) for Sun, Moon, Mercury..Pluto, Chiron, Ceres, Pallas, Juno, Vesta, Mean/True Lunar Nodes, Mean/True Lilith.",
             "Enforce binary size < 1.5 MB and self-verify Chebyshev interpolation error < 0.5 arcsecond against Skyfield JPL DE440s."
