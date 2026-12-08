@@ -252,8 +252,8 @@ try {
   if (replies[0].result.serverInfo.version !== version) {
     throw new Error(`Packed MCP server version mismatch: ${replies[0].result.serverInfo.version}`);
   }
-  if (replies[1].result.tools.length !== 10) {
-    throw new Error(`Expected 10 MCP tools, got ${replies[1].result.tools.length}`);
+  if (replies[1].result.tools.length !== 14) {
+    throw new Error(`Expected 14 MCP tools, got ${replies[1].result.tools.length}`);
   }
   for (let i = 2; i < replies.length; i++) {
     if (replies[i].result.isError) {

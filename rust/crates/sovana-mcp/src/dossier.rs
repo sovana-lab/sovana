@@ -13,6 +13,7 @@ use sovana_geo_time::{
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const MAX_DOSSIER_BYTES: usize = 256 * 1024;
@@ -207,13 +208,16 @@ fn now_iso_utc() -> String {
     format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{millis:03}Z")
 }
 
+static RANDOM_HEX_NONCE: AtomicU64 = AtomicU64::new(0);
+
 fn random_hex(n_bytes: usize) -> String {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
     let pid = std::process::id() as u128;
-    let seed = format!("{nanos:x}-{pid:x}");
+    let seq = RANDOM_HEX_NONCE.fetch_add(1, Ordering::Relaxed);
+    let seed = format!("{nanos:x}-{pid:x}-{seq:x}");
     let digest = sovana_geo_time::sha256_hex(&seed);
     digest.chars().take(n_bytes * 2).collect()
 }
