@@ -23,7 +23,7 @@ export function castZiweiChart(temporal: NormalizedBirthTemporal, gender: Gender
 
   const ax = loadZiweiAxiom(silo), bz = loadBaziAxiom(), zm = bz.ziweiMeta!, M = zm.minors, SH = zm.sihua;
   const m = temporal.lunarActive.effectiveLunarMonth, d = temporal.lunarActive.lunarDay, m1 = m - 1, d1 = d - 1;
-  const yS = temporal.pillars.lunarYearPillar.stemIndex, yB = temporal.pillars.lunarYearPillar.branchIndex, hB = temporal.trueSolarTime.shichenBranch;
+  const yS = temporal.pillars.lunarYearPillar.stemIndex, yB = temporal.pillars.lunarYearPillar.branchIndex, hB = temporal.effectiveShichenBranch ?? temporal.trueSolarTime.shichenBranch;
   const isYang = yS % 2 === 0, direction: 1 | -1 = isYang === (gender === 'male') ? 1 : -1;
   const yinYangLabelVi = `${isYang ? 'Dương' : 'Âm'} ${gender === 'male' ? 'Nam' : 'Nữ'}`;
   const menhB = a12(2 + m1 - hB), thanB = a12(2 + m1 + hB), tigerS = ((yS % 5) * 2 + 2) % 10;

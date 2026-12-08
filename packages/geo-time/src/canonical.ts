@@ -1,9 +1,9 @@
 import { sha256Hex } from './sha256.js';
 import { loadEphemeris } from './store.js';
-import { findSolarTermAt, floorMod, formatIsoDate } from './ephemeris.js';
+import { BRANCHES_VI, findSolarTermAt, floorMod, formatIsoDate } from './ephemeris.js';
 import { resolveLocation } from './geo.js';
 import { computeSexagenaryPillars, solarToLunar } from './lunar.js';
-import { computeTrueSolarTime } from './solarTime.js';
+import { branchFromSolarMsOfDay, computeTrueSolarTime } from './solarTime.js';
 import { resolveHistoricalTimezone } from './tz.js';
 import type {
   CalendarMode,
@@ -11,6 +11,7 @@ import type {
   LeapMonthPolicy,
   NormalizeBirthInput,
   NormalizedBirthTemporal,
+  TimeMode,
 } from './types.js';
 import { computeMigrationAzimuth } from './vincenty.js';
 
@@ -99,8 +100,17 @@ export function normalizeBirthTemporal(input: NormalizeBirthInput): NormalizedBi
   });
 
   const solarTerm = findSolarTermAt(eph, trueSolarTime.instantUnixMs);
-  const lunarVn = solarToLunar(eph, trueSolarTime.trueSolarEpochDay, 'VN_UTC7', leapMonthPolicy);
-  const lunarCn = solarToLunar(eph, trueSolarTime.trueSolarEpochDay, 'CN_UTC8', leapMonthPolicy);
+  const timeMode: TimeMode | undefined = input.timeMode;
+  const useCivilTime = timeMode === 'civil';
+  const civilMsOfDay = (input.hour * 3600 + input.minute * 60 + second) * 1000;
+  const civilShichenBranch = branchFromSolarMsOfDay(civilMsOfDay);
+  const civilIsLateZi = civilShichenBranch === 0 && civilMsOfDay >= 82_800_000;
+  const activeEpochDay = useCivilTime ? trueSolarTime.localEpochDay : trueSolarTime.trueSolarEpochDay;
+  const activeShichenBranch = useCivilTime ? civilShichenBranch : trueSolarTime.shichenBranch;
+  const activeIsLateZi = useCivilTime ? civilIsLateZi : trueSolarTime.isLateZi;
+
+  const lunarVn = solarToLunar(eph, activeEpochDay, 'VN_UTC7', leapMonthPolicy);
+  const lunarCn = solarToLunar(eph, activeEpochDay, 'CN_UTC8', leapMonthPolicy);
   const lunarActive =
     calendarMode === 'CN_UTC8'
       ? lunarCn
@@ -116,9 +126,9 @@ export function normalizeBirthTemporal(input: NormalizeBirthInput): NormalizedBi
     eph,
     trueSolarTime.instantUnixMs,
     lunarActive.lunarYear,
-    trueSolarTime.trueSolarEpochDay,
-    trueSolarTime.shichenBranch,
-    trueSolarTime.isLateZi,
+    activeEpochDay,
+    activeShichenBranch,
+    activeIsLateZi,
     lateZiPolicy,
   );
 
@@ -152,10 +162,17 @@ export function normalizeBirthTemporal(input: NormalizeBirthInput): NormalizedBi
       calendarMode,
       leapMonthPolicy,
       lateZiPolicy,
+      ...(timeMode ? { timeMode } : {}),
     },
     location,
     timezone,
     trueSolarTime,
+    ...(useCivilTime
+      ? {
+          effectiveShichenBranch: activeShichenBranch,
+          effectiveShichenBranchVi: BRANCHES_VI[activeShichenBranch]!,
+        }
+      : {}),
     solarTerm,
     lunarVn,
     lunarCn,

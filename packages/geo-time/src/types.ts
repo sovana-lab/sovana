@@ -1,6 +1,7 @@
 export type CalendarMode = 'VN_UTC7' | 'CN_UTC8' | 'VN_HISTORICAL';
 export type LeapMonthPolicy = 'keep' | 'split-15' | 'next-month' | 'prev-month';
 export type LateZiPolicy = 'next-day' | 'current-day';
+export type TimeMode = 'civil' | 'true-solar';
 export type VietnamTzZone = 'VN_NORTH_DRV' | 'VN_SOUTH_RVN';
 
 export interface EphemerisTable {
@@ -328,6 +329,7 @@ export interface NormalizeBirthInput {
   calendarMode?: CalendarMode;
   leapMonthPolicy?: LeapMonthPolicy;
   lateZiPolicy?: LateZiPolicy;
+  timeMode?: TimeMode;
   migrationDestination?: LocationQuery;
 }
 
@@ -338,10 +340,13 @@ export interface NormalizedBirthTemporal {
     calendarMode: CalendarMode;
     leapMonthPolicy: LeapMonthPolicy;
     lateZiPolicy: LateZiPolicy;
+    timeMode?: TimeMode;
   };
   location: ResolvedLocation;
   timezone: TimezoneResolution;
   trueSolarTime: TrueSolarTimeResult;
+  effectiveShichenBranch?: number;
+  effectiveShichenBranchVi?: string;
   solarTerm: SolarTermInfo;
   lunarVn: LunarDateResult;
   lunarCn: LunarDateResult;
