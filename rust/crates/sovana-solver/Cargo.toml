@@ -1,0 +1,17 @@
+[package]
+name = "sovana-solver"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure Rust forward-chaining DAG, Hợp Bàn 3-mode synastry, Bayesian birth-hour rectification, and expert palace scoring — bit-exact RFC 8785 SHA-256 lockstep with TypeScript & Python"
+
+[lib]
+name = "sovana_solver"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sovana-geo-time = { path = "../sovana-geo-time" }
+sovana-east = { path = "../sovana-east" }

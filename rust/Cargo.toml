@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/sovana-geo-time",
     "crates/sovana-east",
+    "crates/sovana-solver",
 ]
 
 [workspace.package]

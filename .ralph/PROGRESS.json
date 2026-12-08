@@ -66,7 +66,19 @@
         {
           "id": "A3",
           "title": "Port sovana-solver to crates/sovana-solver with SHA-256 lockstep",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T15:01:00Z",
+          "metrics": {
+            "testsPassed": 15,
+            "solverTestsPassed": 5,
+            "fullStack1200AggSha256": "2c234cb8a3a26a46942b3ded26f1ef001e2bf0957148e15cf82bf0c14e7f3791",
+            "palaceScoreAggSha256": "f64015c7f38b64afe34c84220e3ca5ce08c50494b75a219bf6cd1a9e07730c07",
+            "hopBan36AggSha256": "db1eba1908af4027439752da2dac04e1464d5b0d973cda96d986e5bd8ae5fc15",
+            "rectifyClampAggSha256": "04537b47354e1a0f3c234ace894e356d1f164d03733342cd4d6d199dc36782be",
+            "churchRosserPermutations": 100,
+            "mismatches": 0,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Implement Pure Rust DAG, Hop Ban, Bayesian Birth-Hour Rectification, and Scoring.",
             "Prove 100% bit-exact SHA-256 lockstep against packages/solver golden vectors."
