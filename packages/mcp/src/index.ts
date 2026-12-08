@@ -12,3 +12,30 @@ export {
   callSovanaTool,
   type McpToolDefinition,
 } from './tools.js';
+export {
+  DOSSIER_SLUG_REGEX,
+  MAX_DOSSIER_BYTES,
+  attachLifeContextSummary,
+  handleManageDossier,
+  resolveDossierDir,
+  validateSlug,
+  type DossierAction,
+  type DossierBirthInput,
+  type DossierPrediction,
+  type DossierRecord,
+  type DossierVerifiedEvent,
+  type PredictionAccuracy,
+} from './dossier.js';
+export {
+  runContextSync,
+  runContextSyncCli,
+  scrubSensitiveText,
+  type ContextIntensityPeriod,
+  type ContextSyncFormat,
+  type ContextSyncOptions,
+  type ContextSyncResult,
+  type ContextSyncSource,
+  type ContextThemeCount,
+  type LifeWorkContextSummary,
+  type RedactionCounts,
+} from './contextSync.js';

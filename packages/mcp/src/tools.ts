@@ -1,4 +1,5 @@
 import {
+  BRANCHES_VI,
   convertLunarToSolar,
   findAuspiciousDates,
   isValidCivilDate,
@@ -26,7 +27,18 @@ import {
   type NhamSihuaVariant,
   type ZiweiSilo,
 } from 'sovana-kernel';
-import { computeExpertPalaceScores, evaluateHopBan, type HopBanMode } from 'sovana-solver';
+import {
+  PUBLIC_RECTIFICATION_QUESTIONS,
+  answerQuestion,
+  computeExpertPalaceScores,
+  createRectificationSessionFromCharts,
+  evaluateHopBan,
+  selectNextQuestion,
+  type BirthTimeCertaintyMode,
+  type BirthTimeWindow,
+  type HopBanMode,
+} from 'sovana-solver';
+import { handleManageDossier } from './dossier.js';
 
 export interface McpToolAnnotations {
   readOnlyHint: boolean;
@@ -46,6 +58,13 @@ const READ_ONLY_TOOL_ANNOTATIONS: McpToolAnnotations = {
   readOnlyHint: true,
   destructiveHint: false,
   idempotentHint: true,
+  openWorldHint: false,
+};
+
+const DOSSIER_TOOL_ANNOTATIONS: McpToolAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: false,
   openWorldHint: false,
 };
 
@@ -313,6 +332,196 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'sweep_past_years',
+    description:
+      'Deterministic multi-year historical/forward sweep across 1..15 years for retrodictive life-milestone calibration (Nghiệm Lý) before making forward forecasts: returns active Đại Hạn palace, Lưu Niên palace, Tiểu Hạn palace, Lưu Niên Tứ Hóa, top annual palace score shifts (|annualDelta| >= 2), active Định Tạp Cục hits, and canonical sweepSha256.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        year: { type: 'integer', minimum: 1900, maximum: 2100 },
+        month: { type: 'integer', minimum: 1, maximum: 12 },
+        day: { type: 'integer', minimum: 1, maximum: 31 },
+        hour: { type: 'integer', minimum: 0, maximum: 23 },
+        minute: { type: 'integer', minimum: 0, maximum: 59, description: 'Default 0.' },
+        gender: { type: 'string', enum: ['male', 'female'] },
+        location: { type: 'string', description: 'Birthplace in Vietnam (default "Hà Nội").' },
+        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+        silo: {
+          type: 'string',
+          enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'],
+          description: 'Zi Wei school (default "nam-phai").',
+        },
+        years: {
+          type: 'array',
+          items: { type: 'integer', minimum: 1900, maximum: 2100 },
+          minItems: 1,
+          maxItems: 15,
+          description: 'Explicit list of 1..15 target years to sweep (mutually exclusive with fromYear/toYear).',
+        },
+        fromYear: {
+          type: 'integer',
+          minimum: 1900,
+          maximum: 2100,
+          description: 'Inclusive start year for contiguous range sweep (requires toYear; span <= 15 years).',
+        },
+        toYear: {
+          type: 'integer',
+          minimum: 1900,
+          maximum: 2100,
+          description: 'Inclusive end year for contiguous range sweep (requires fromYear; span <= 15 years).',
+        },
+      },
+      required: ['year', 'month', 'day', 'hour', 'gender'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'rectify_birth_hour',
+    description:
+      'Deterministic 12-candidate Bayesian birth-hour rectification (Định Bàn / Tìm Giờ Sinh) via Shannon entropy maximization over PUBLIC_RECTIFICATION_QUESTIONS: supports mode="init" to initialize priors across 12 shichen branches and select the first question, and mode="step" to replay user answers and return ranked posterior probabilities, status (COLLECTING | LOCKED | INVARIANT_INTERSECTION), lockedShichenBranch, and nextQuestion.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        mode: {
+          type: 'string',
+          enum: ['init', 'step'],
+          description: 'Session step mode: "init" (default) or "step" (with answers).',
+        },
+        year: { type: 'integer', minimum: 1900, maximum: 2100 },
+        month: { type: 'integer', minimum: 1, maximum: 12 },
+        day: { type: 'integer', minimum: 1, maximum: 31 },
+        gender: { type: 'string', enum: ['male', 'female'] },
+        location: { type: 'string', description: 'Birthplace in Vietnam (default "Hà Nội").' },
+        calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+        certaintyMode: {
+          type: 'string',
+          enum: ['UNKNOWN', 'TIME_WINDOW', 'EXACT_TIME'],
+          description: 'Prior certainty mode (default "UNKNOWN").',
+        },
+        birthTimeWindow: {
+          type: 'string',
+          enum: ['SANG', 'TRUA', 'CHIEU', 'TOI', 'DEM'],
+          description: 'Coarse time-of-day hint when certaintyMode="TIME_WINDOW".',
+        },
+        centerBranch: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 11,
+          description: 'Optional nominal shichen branch (0=Tý..11=Hợi) when certaintyMode="EXACT_TIME".',
+        },
+        ambiguousBranches: {
+          type: 'array',
+          items: { type: 'integer', minimum: 0, maximum: 11 },
+          description: 'Optional list of ambiguous shichen branches (0..11) for EXACT_TIME boundary priors.',
+        },
+        age: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 120,
+          description: 'Optional nominal/current age (clamped [0, 120]) to filter age-eligible rectification questions.',
+        },
+        maxQuestions: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 12,
+          description: 'Maximum questions before stopping (default 6 for UNKNOWN, 5 otherwise).',
+        },
+        answers: {
+          type: 'array',
+          description: 'Accumulated user answers when mode="step".',
+          items: {
+            type: 'object',
+            properties: {
+              questionId: { type: 'string' },
+              answer: { type: 'string' },
+            },
+            required: ['questionId', 'answer'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['year', 'month', 'day', 'gender'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'manage_dossier',
+    description:
+      'Opt-in local Destiny Memory (Hồ Sơ Nghiệm Lý) JSON store for user profiles, chartSha256 anchors, verified past milestones (verifiedEvents), and time-stamped predictions with outcome calibration. Disabled by default unless SOVANA_DOSSIER_DIR is explicitly configured.',
+    annotations: DOSSIER_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: [
+            'list',
+            'get',
+            'save_profile',
+            'log_verified_event',
+            'log_prediction',
+            'score_prediction',
+            'delete',
+          ],
+          description: 'Dossier operation to execute.',
+        },
+        slug: {
+          type: 'string',
+          description: 'Strict ASCII profile identifier matching /^[a-z0-9][a-z0-9_-]{0,47}$/.',
+        },
+        displayName: { type: 'string' },
+        relation: { type: 'string', description: 'Relationship label (e.g. "self", "spouse", "child", "cofounder").' },
+        birth: {
+          type: 'object',
+          properties: {
+            year: { type: 'integer', minimum: 1900, maximum: 2100 },
+            month: { type: 'integer', minimum: 1, maximum: 12 },
+            day: { type: 'integer', minimum: 1, maximum: 31 },
+            hour: { type: 'integer', minimum: 0, maximum: 23 },
+            minute: { type: 'integer', minimum: 0, maximum: 59 },
+            gender: { type: 'string', enum: ['male', 'female'] },
+            location: { type: 'string' },
+            calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            silo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
+          },
+          required: ['year', 'month', 'day', 'hour', 'gender'],
+          additionalProperties: false,
+        },
+        chartSha256: { type: 'string', description: 'Optional precomputed 64-hex chartSha256.' },
+        careerContext: { type: 'string', description: 'Brief career/life stage note.' },
+        event: {
+          type: 'object',
+          properties: {
+            year: { type: 'integer', minimum: 1900, maximum: 2100 },
+            palace: { type: 'string' },
+            summary: { type: 'string' },
+            matchedStars: { type: 'array', items: { type: 'string' } },
+            verified: { type: 'boolean' },
+          },
+          required: ['year', 'palace', 'summary'],
+          additionalProperties: false,
+        },
+        prediction: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            targetPeriod: { type: 'string' },
+            claim: { type: 'string' },
+          },
+          required: ['targetPeriod', 'claim'],
+          additionalProperties: false,
+        },
+        predictionId: { type: 'string' },
+        outcome: { type: 'string' },
+        accuracy: { type: 'string', enum: ['hit', 'partial', 'miss'] },
+      },
+      required: ['action'],
+      additionalProperties: false,
+    },
+  },
 ] as const;
 
 function asInt(val: unknown, name: string, min: number, max: number, fallback?: number): number {
@@ -484,6 +693,149 @@ function compilePerson(
     ...(includeBacPhaiPhiTinh ? { includeBacPhaiPhiTinh: true } : {}),
   });
   return { temporal, chart };
+}
+
+function parseSweepYears(args: Record<string, unknown>): number[] {
+  const hasYears = args.years !== undefined;
+  const hasFrom = args.fromYear !== undefined;
+  const hasTo = args.toYear !== undefined;
+
+  if (hasYears && (hasFrom || hasTo)) {
+    throw new Error('Provide either "years" OR "fromYear"/"toYear", not both');
+  }
+  if (!hasYears && !hasFrom && !hasTo) {
+    throw new Error('Provide either "years" (1..15 years) or both "fromYear" and "toYear"');
+  }
+
+  if (hasYears) {
+    if (!Array.isArray(args.years) || args.years.length < 1 || args.years.length > 15) {
+      throw new Error('Field "years" must be a non-empty array of 1..15 integer years');
+    }
+    const unique = new Set<number>();
+    for (let i = 0; i < args.years.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(args.years, i)) {
+        throw new Error('Field "years" must not contain sparse holes');
+      }
+      const y = asInt(args.years[i], `years[${i}]`, 1900, 2100);
+      unique.add(y);
+    }
+    return Array.from(unique).sort((a, b) => a - b);
+  }
+
+  if (!hasFrom || !hasTo) {
+    throw new Error('Fields "fromYear" and "toYear" must both be provided together');
+  }
+  const fromYear = asInt(args.fromYear, 'fromYear', 1900, 2100);
+  const toYear = asInt(args.toYear, 'toYear', 1900, 2100);
+  if (fromYear > toYear) {
+    throw new Error(`Field "fromYear" (${fromYear}) must be <= "toYear" (${toYear})`);
+  }
+  if (toYear - fromYear + 1 > 15) {
+    throw new Error(`Year range ${fromYear}..${toYear} exceeds maximum span of 15 years`);
+  }
+  const list: number[] = [];
+  for (let y = fromYear; y <= toYear; y++) {
+    list.push(y);
+  }
+  return list;
+}
+
+function asCertaintyMode(val: unknown): BirthTimeCertaintyMode {
+  if (val === undefined) return 'UNKNOWN';
+  if (val === 'UNKNOWN' || val === 'TIME_WINDOW' || val === 'EXACT_TIME') return val;
+  throw new Error(`Invalid certaintyMode: ${fmtVal(val)}`);
+}
+
+const VALID_TIME_WINDOWS = new Set<string>(['SANG', 'TRUA', 'CHIEU', 'TOI', 'DEM']);
+
+function asBirthTimeWindow(val: unknown): BirthTimeWindow | undefined {
+  if (val === undefined) return undefined;
+  if (typeof val === 'string' && VALID_TIME_WINDOWS.has(val)) return val as BirthTimeWindow;
+  throw new Error(`Invalid birthTimeWindow: ${fmtVal(val)}`);
+}
+
+function parseBranchArray(val: unknown, name: string): number[] | undefined {
+  if (val === undefined) return undefined;
+  if (!Array.isArray(val) || val.length > 12) {
+    throw new Error(`Field '${name}' must be an array of at most 12 shichen branches (0..11)`);
+  }
+  const out: number[] = [];
+  for (let i = 0; i < val.length; i++) {
+    if (!Object.prototype.hasOwnProperty.call(val, i)) {
+      throw new Error(`Field '${name}' must not contain sparse holes`);
+    }
+    out.push(asInt(val[i], `${name}[${i}]`, 0, 11));
+  }
+  return out;
+}
+
+function build12ShichenCandidateCharts(
+  year: number,
+  month: number,
+  day: number,
+  gender: Gender,
+  location: string,
+  calendarMode: CalendarMode,
+) {
+  const ref = normalizeBirthTemporal({
+    year,
+    month,
+    day,
+    hour: 12,
+    minute: 0,
+    second: 0,
+    location,
+    calendarMode,
+  });
+  const corrMin = Math.round(ref.trueSolarTime.totalCorrectionMs / 60_000);
+  const charts = [];
+
+  for (let b = 0; b < 12; b++) {
+    const targetTstMin = b === 0 ? 30 : b * 120;
+    const localMin = Math.max(0, Math.min(1439, targetTstMin - corrMin));
+    const hour = Math.floor(localMin / 60);
+    const minute = localMin % 60;
+    let temporal = normalizeBirthTemporal({
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second: 0,
+      location,
+      calendarMode,
+    });
+
+    if (temporal.trueSolarTime.shichenBranch !== b) {
+      let matched = false;
+      for (let mOfDay = 0; mOfDay < 1440; mOfDay += 15) {
+        const candTemporal = normalizeBirthTemporal({
+          year,
+          month,
+          day,
+          hour: Math.floor(mOfDay / 60),
+          minute: mOfDay % 60,
+          second: 0,
+          location,
+          calendarMode,
+        });
+        if (candTemporal.trueSolarTime.shichenBranch === b) {
+          temporal = candTemporal;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        throw new Error(
+          `Unable to locate shichenBranch=${b} on ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} (${location}, ${calendarMode})`,
+        );
+      }
+    }
+
+    charts.push(compileChartIR({ temporal, gender }));
+  }
+
+  return charts;
 }
 
 export function callSovanaTool(name: string, args: Record<string, unknown>): Record<string, unknown> {
@@ -913,6 +1265,289 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         ...result,
         ...(personalProfile !== undefined ? { personalProfile } : {}),
       };
+    }
+
+    case 'sweep_past_years': {
+      const year = asInt(args.year, 'year', 1900, 2100);
+      const month = asInt(args.month, 'month', 1, 12);
+      const day = asInt(args.day, 'day', 1, 31);
+      if (!isValidCivilDate(year, month, day)) {
+        throw new Error(
+          `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        );
+      }
+      const hour = asInt(args.hour, 'hour', 0, 23);
+      const minute = asInt(args.minute, 'minute', 0, 59, 0);
+      const gender = asGender(args.gender);
+      const location = asOptionalString(args.location, 'location', 'Hà Nội');
+      const calendarMode = asCalendarMode(args.calendarMode);
+      const silo = asSilo(args.silo);
+      const targetYears = parseSweepYears(args);
+      const needBacPhai = silo === 'bac-phai-phi-tinh';
+
+      const temporal = normalizeBirthTemporal({
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second: 0,
+        location,
+        calendarMode,
+      });
+      const baseChart = compileChartIR({
+        temporal,
+        gender,
+        ...(needBacPhai ? { includeBacPhaiPhiTinh: true } : {}),
+      });
+      const chartSha256 = sha256Canonical(baseChart);
+      const natalSheet =
+        silo === 'toan-thu'
+          ? baseChart.ziweiToanThu
+          : silo === 'bac-phai-phi-tinh'
+            ? baseChart.ziweiBacPhaiPhiTinh!
+            : baseChart.ziweiNamPhai;
+
+      const yearRows = targetYears.map((targetYear) => {
+        const yearChart = compileChartIR({
+          temporal,
+          gender,
+          targetYear,
+          ...(needBacPhai ? { includeBacPhaiPhiTinh: true } : {}),
+        });
+        const sheet =
+          silo === 'toan-thu'
+            ? yearChart.ziweiToanThu
+            : silo === 'bac-phai-phi-tinh'
+              ? yearChart.ziweiBacPhaiPhiTinh!
+              : yearChart.ziweiNamPhai;
+        const ln = sheet.luuNien!;
+        const dhPal =
+          ln.activeDaiHanPalaceBranch !== null
+            ? sheet.palaces[ln.activeDaiHanPalaceBranch] ?? null
+            : null;
+        const lnPal = sheet.palaces[ln.luuNienPalaceBranch]!;
+        const thPal = sheet.palaces[ln.tieuHanPalaceBranch]!;
+        const scores = computeExpertPalaceScores(sheet);
+        const topAnnualShifts = scores
+          .filter((p) => Math.abs(p.annualDelta) >= 2)
+          .sort(
+            (a, b) =>
+              Math.abs(b.annualDelta) - Math.abs(a.annualDelta) || a.branchIndex - b.branchIndex,
+          )
+          .map((p) => ({
+            palaceName: p.palaceName,
+            branchIndex: p.branchIndex,
+            branchVi: p.branchVi,
+            natalScore: p.score,
+            annualDelta: p.annualDelta,
+            annualScore: p.annualScore,
+          }));
+        const activeDinhTapHits = detectDinhTapCuc(sheet, temporal.lunarActive.lunarYear, {
+          targetYear,
+        }).activeHits.map((h) => ({
+          id: h.id,
+          nameVi: h.nameVi,
+          unit: h.unit,
+          polarity: h.polarity,
+          startAge: h.startAge,
+          endAge: h.endAge,
+          palaceName: h.palaceName,
+          palaceBranchVi: h.palaceBranchVi,
+        }));
+
+        return {
+          year: targetYear,
+          nominalAge: ln.nominalAge,
+          yearCanChiVi: ln.yearCanChiVi,
+          activeDaiHanPalace: dhPal
+            ? {
+                branchIndex: dhPal.branchIndex,
+                branchVi: dhPal.branchVi,
+                palaceName: dhPal.palaceName,
+                startAge: dhPal.daiHanStartAge,
+                endAge: dhPal.daiHanEndAge,
+              }
+            : null,
+          luuNienPalace: {
+            branchIndex: lnPal.branchIndex,
+            branchVi: lnPal.branchVi,
+            palaceName: lnPal.palaceName,
+          },
+          tieuHanPalace: {
+            branchIndex: thPal.branchIndex,
+            branchVi: thPal.branchVi,
+            palaceName: thPal.palaceName,
+          },
+          luuNienSihua: ln.luuNienSihua,
+          topAnnualShifts,
+          activeDinhTapHits,
+        };
+      });
+
+      const payload = {
+        chartSha256,
+        silo,
+        natalMenhBranch: natalSheet.menhBranch,
+        natalMenhBranchVi: natalSheet.palaces[natalSheet.menhBranch]!.branchVi,
+        years: yearRows,
+      };
+      return {
+        ...payload,
+        sweepSha256: sha256Canonical(payload),
+      };
+    }
+
+    case 'rectify_birth_hour': {
+      const modeRaw = args.mode ?? 'init';
+      if (modeRaw !== 'init' && modeRaw !== 'step') {
+        throw new Error(`Invalid rectify mode: ${fmtVal(modeRaw)} (expected "init" or "step")`);
+      }
+      const mode = modeRaw;
+
+      const year = asInt(args.year, 'year', 1900, 2100);
+      const month = asInt(args.month, 'month', 1, 12);
+      const day = asInt(args.day, 'day', 1, 31);
+      if (!isValidCivilDate(year, month, day)) {
+        throw new Error(
+          `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        );
+      }
+      const gender = asGender(args.gender);
+      const location = asOptionalString(args.location, 'location', 'Hà Nội');
+      const calendarMode = asCalendarMode(args.calendarMode);
+      const certaintyMode = asCertaintyMode(args.certaintyMode);
+      const birthTimeWindow = asBirthTimeWindow(args.birthTimeWindow);
+      const centerBranch =
+        args.centerBranch !== undefined
+          ? asInt(args.centerBranch, 'centerBranch', 0, 11)
+          : undefined;
+      const ambiguousBranches = parseBranchArray(args.ambiguousBranches, 'ambiguousBranches');
+      const age = args.age !== undefined ? asInt(args.age, 'age', 0, 120) : undefined;
+      const maxQuestions =
+        args.maxQuestions !== undefined
+          ? asInt(args.maxQuestions, 'maxQuestions', 1, 12)
+          : undefined;
+
+      if (mode === 'init' && args.answers !== undefined) {
+        if (!Array.isArray(args.answers) || args.answers.length > 0) {
+          throw new Error('Field "answers" must not be non-empty with mode="init"; use mode="step"');
+        }
+      }
+
+      const candidateCharts = build12ShichenCandidateCharts(
+        year,
+        month,
+        day,
+        gender,
+        location,
+        calendarMode,
+      );
+      const session = createRectificationSessionFromCharts(candidateCharts, {
+        mode: certaintyMode,
+        ...(birthTimeWindow !== undefined ? { birthTimeWindow } : {}),
+        ...(centerBranch !== undefined ? { centerBranch } : {}),
+        ...(ambiguousBranches !== undefined ? { ambiguousBranches } : {}),
+        ...(maxQuestions !== undefined ? { maxQuestions } : {}),
+        userAge: age ?? null,
+      });
+
+      let state = session.state;
+      if (mode === 'step') {
+        if (!Array.isArray(args.answers)) {
+          throw new Error('Field "answers" must be an array of { questionId, answer } when mode="step"');
+        }
+        const seenQuestionIds = new Set<string>();
+        for (let i = 0; i < args.answers.length; i++) {
+          if (!Object.prototype.hasOwnProperty.call(args.answers, i)) {
+            throw new Error('Field "answers" must not contain sparse holes');
+          }
+          const rawAns = args.answers[i];
+          if (!rawAns || typeof rawAns !== 'object' || Array.isArray(rawAns)) {
+            throw new Error(`Field "answers[${i}]" must be an object with questionId and answer`);
+          }
+          const ansObj = rawAns as Record<string, unknown>;
+          const questionId = asOptionalString(ansObj.questionId, `answers[${i}].questionId`, '');
+          if (!questionId) {
+            throw new Error(`Missing required string field 'answers[${i}].questionId'`);
+          }
+          if (seenQuestionIds.has(questionId)) {
+            throw new Error(`Duplicate rectification answer for questionId '${questionId}'`);
+          }
+          seenQuestionIds.add(questionId);
+          const answer = asOptionalString(ansObj.answer, `answers[${i}].answer`, '');
+          if (!answer) {
+            throw new Error(`Missing required string field 'answers[${i}].answer'`);
+          }
+          state = answerQuestion(state, questionId, answer, session.compiledBank);
+        }
+      }
+
+      const status = state.status === 'ACTIVE' ? 'COLLECTING' : state.status;
+      const nextSel =
+        state.status === 'ACTIVE' ? selectNextQuestion(state, session.compiledBank) : null;
+      const featuresByBranch = new Map(
+        session.chartFeatures.map((f) => [f.shichenBranch, f] as const),
+      );
+      const candidates = [...state.candidates]
+        .sort((a, b) =>
+          b.probMicro !== a.probMicro
+            ? b.probMicro - a.probMicro
+            : a.shichenBranch - b.shichenBranch,
+        )
+        .map((c) => {
+          const feat = featuresByBranch.get(c.shichenBranch);
+          return {
+            shichenBranch: c.shichenBranch,
+            shichenBranchVi: c.shichenBranchVi,
+            probMicro: c.probMicro,
+            probPct: Number((c.probMicro / 10_000).toFixed(2)),
+            ...(feat
+              ? {
+                  menhBranch: feat.menhBranch,
+                  menhBranchVi: BRANCHES_VI[feat.menhBranch]!,
+                  thanPalaceName: feat.thanPalaceName,
+                  cucNumber: feat.cucNumber,
+                  menhVoChinhDieu: feat.menhVoChinhDieu,
+                  menhMajorStars: feat.menhMajorStars,
+                }
+              : {}),
+          };
+        });
+
+      const payload = {
+        mode,
+        certaintyMode,
+        status,
+        lockedShichenBranch: state.lockedShichenBranch,
+        lockedShichenBranchVi:
+          state.lockedShichenBranch !== null ? BRANCHES_VI[state.lockedShichenBranch]! : null,
+        entropyMillibits: state.entropyMillibits,
+        top1ProbMicro: state.top1ProbMicro,
+        top2ProbMicro: state.top2ProbMicro,
+        answeredCount: state.answers.length,
+        maxQuestions: state.maxQuestions,
+        askedQuestionIds: state.askedQuestionIds,
+        questionBankSize: PUBLIC_RECTIFICATION_QUESTIONS.length,
+        candidates,
+        nextQuestion: nextSel
+          ? {
+              id: nextSel.question.id,
+              category: nextSel.question.category,
+              promptVi: nextSel.question.promptVi,
+              options: nextSel.question.options,
+              expectedInfoGainMillibits: nextSel.expectedInfoGainMillibits,
+            }
+          : null,
+      };
+      return {
+        ...payload,
+        sha256: sha256Canonical(payload),
+      };
+    }
+
+    case 'manage_dossier': {
+      return handleManageDossier(args);
     }
 
     default:

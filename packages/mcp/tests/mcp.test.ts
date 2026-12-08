@@ -1,19 +1,38 @@
 import { spawn } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { normalizeBirthTemporal } from 'sovana-geo-time';
+import { compileChartIR } from 'sovana-kernel';
+import { PUBLIC_RECTIFICATION_QUESTIONS, evalChartPredicate } from 'sovana-solver';
 import {
+  MAX_DOSSIER_BYTES,
   MCP_SERVER_NAME,
+  MCP_SERVER_VERSION,
   SOVANA_MCP_TOOLS,
   callSovanaTool,
   handleJsonRpcRequest,
+  runContextSync,
+  runContextSyncCli,
+  scrubSensitiveText,
 } from '../src/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI_PATH = resolve(__dirname, '../dist/cli.js');
 
 describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
-  it('exposes all 7 deterministic tools with valid JSON schemas via MCP JSON-RPC', () => {
+  it('exposes all 10 tools with valid JSON schemas and annotations via MCP JSON-RPC', () => {
     const init = handleJsonRpcRequest({
       jsonrpc: '2.0',
       id: 1,
@@ -21,8 +40,13 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       params: { protocolVersion: '2025-03-26', clientInfo: { name: 'vitest', version: '1.0' } },
     });
     expect(init?.error).toBeUndefined();
-    const initRes = init?.result as { serverInfo: { name: string }; protocolVersion: string };
+    const initRes = init?.result as {
+      serverInfo: { name: string; version: string };
+      protocolVersion: string;
+    };
     expect(initRes.serverInfo.name).toBe(MCP_SERVER_NAME);
+    expect(initRes.serverInfo.version).toBe(MCP_SERVER_VERSION);
+    expect(initRes.serverInfo.version).toBe('0.4.0');
     expect(initRes.protocolVersion).toBe('2025-03-26');
 
     // Notifications return null (no response emitted)
@@ -32,7 +56,7 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
 
     const list = handleJsonRpcRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const tools = (list?.result as { tools: typeof SOVANA_MCP_TOOLS }).tools;
-    expect(tools).toHaveLength(7);
+    expect(tools).toHaveLength(10);
     expect(tools.map((t) => t.name)).toEqual([
       'resolve_vietnam_location',
       'convert_vietnam_calendar',
@@ -41,14 +65,26 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       'cast_iching_hexagram',
       'compare_charts_hopban',
       'find_auspicious_dates',
+      'sweep_past_years',
+      'rectify_birth_hour',
+      'manage_dossier',
     ]);
     for (const tool of tools) {
-      expect(tool.annotations).toEqual({
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      });
+      if (tool.name === 'manage_dossier') {
+        expect(tool.annotations).toEqual({
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: false,
+          openWorldHint: false,
+        });
+      } else {
+        expect(tool.annotations).toEqual({
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        });
+      }
     }
     const ziweiTool = tools.find((t) => t.name === 'compile_ziwei_chart');
     expect(ziweiTool?.description).toContain('Toàn Thư (105 natal stars)');
@@ -978,5 +1014,616 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     expect(callReply.id).toBe(2);
     expect(callReply.result.isError).toBe(false);
     expect(callReply.result.structuredContent.resolved.province63Code).toBe('01');
+  });
+
+  it('sweeps 1..15 years deterministically via sweep_past_years across silos and rejects invalid ranges', () => {
+    const swRange = callSovanaTool('sweep_past_years', {
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 30,
+      gender: 'male',
+      location: 'Hà Nội',
+      silo: 'nam-phai',
+      fromYear: 2022,
+      toYear: 2026,
+    }) as {
+      chartSha256: string;
+      sweepSha256: string;
+      silo: string;
+      natalMenhBranch: number;
+      natalMenhBranchVi: string;
+      years: Array<{
+        year: number;
+        nominalAge: number;
+        yearCanChiVi: string;
+        activeDaiHanPalace: {
+          branchIndex: number;
+          branchVi: string;
+          palaceName: string;
+          startAge: number;
+          endAge: number;
+        } | null;
+        luuNienPalace: { branchIndex: number; palaceName: string };
+        tieuHanPalace: { branchIndex: number; palaceName: string };
+        luuNienSihua: Array<{ transform: string; starName: string; palaceName: string }>;
+        topAnnualShifts: Array<{ palaceName: string; annualDelta: number; natalScore: number; annualScore: number }>;
+        activeDinhTapHits: unknown[];
+      }>;
+    };
+
+    expect(swRange.chartSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(swRange.sweepSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(swRange.silo).toBe('nam-phai');
+    expect(swRange.natalMenhBranch).toBeGreaterThanOrEqual(0);
+    expect(swRange.natalMenhBranch).toBeLessThanOrEqual(11);
+    expect(swRange.years).toHaveLength(5);
+    expect(swRange.years.map((y) => y.year)).toEqual([2022, 2023, 2024, 2025, 2026]);
+    for (const row of swRange.years) {
+      expect(row.nominalAge).toBeGreaterThan(30);
+      expect(row.yearCanChiVi.length).toBeGreaterThan(2);
+      expect(row.activeDaiHanPalace).not.toBeNull();
+      expect(row.luuNienPalace.palaceName.length).toBeGreaterThan(0);
+      expect(row.tieuHanPalace.palaceName.length).toBeGreaterThan(0);
+      expect(row.luuNienSihua).toHaveLength(4);
+      for (const sh of row.topAnnualShifts) {
+        expect(Math.abs(sh.annualDelta)).toBeGreaterThanOrEqual(2);
+      }
+    }
+
+    // Explicit years[] (deduped & sorted) produces identical sweepSha256 for matching years
+    const swExplicit = callSovanaTool('sweep_past_years', {
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 30,
+      gender: 'male',
+      location: 'Hà Nội',
+      silo: 'bac-phai-phi-tinh',
+      years: [2025, 2023, 2025],
+    }) as { chartSha256: string; sweepSha256: string; silo: string; years: Array<{ year: number }> };
+    expect(swExplicit.silo).toBe('bac-phai-phi-tinh');
+    expect(swExplicit.years.map((y) => y.year)).toEqual([2023, 2025]);
+    expect(swExplicit.sweepSha256).toMatch(/^[0-9a-f]{64}$/);
+
+    // Invalid range checks
+    expect(() =>
+      callSovanaTool('sweep_past_years', {
+        year: 1990,
+        month: 6,
+        day: 15,
+        hour: 14,
+        gender: 'male',
+        fromYear: 2010,
+        toYear: 2026,
+      }),
+    ).toThrow(/maximum span of 15/i);
+    expect(() =>
+      callSovanaTool('sweep_past_years', {
+        year: 1990,
+        month: 6,
+        day: 15,
+        hour: 14,
+        gender: 'male',
+        years: [2024],
+        fromYear: 2024,
+        toYear: 2025,
+      }),
+    ).toThrow(/not both/i);
+    expect(() =>
+      callSovanaTool('sweep_past_years', {
+        year: 1990,
+        month: 6,
+        day: 15,
+        hour: 14,
+        gender: 'male',
+      }),
+    ).toThrow(/Provide either/i);
+  });
+
+  it('converges 12-candidate Bayesian rectification via rectify_birth_hour across VN_HISTORICAL timezones', () => {
+    // 1. Pre-1975 Saigon UTC+8 initialization check across all 12 branches
+    const initSg = callSovanaTool('rectify_birth_hour', {
+      mode: 'init',
+      year: 1968,
+      month: 5,
+      day: 15,
+      gender: 'female',
+      location: 'Sài Gòn',
+      calendarMode: 'VN_HISTORICAL',
+      certaintyMode: 'UNKNOWN',
+      age: 40,
+    }) as {
+      status: string;
+      lockedShichenBranch: number | null;
+      entropyMillibits: number;
+      candidates: Array<{ shichenBranch: number; probMicro: number }>;
+      nextQuestion: { id: string; options: Array<{ id: string }> } | null;
+      sha256: string;
+    };
+    expect(initSg.status).toBe('COLLECTING');
+    expect(initSg.lockedShichenBranch).toBeNull();
+    expect(initSg.candidates).toHaveLength(12);
+    expect(new Set(initSg.candidates.map((c) => c.shichenBranch)).size).toBe(12);
+    expect(initSg.candidates.reduce((acc, c) => acc + c.probMicro, 0)).toBe(1_000_000);
+    expect(initSg.nextQuestion?.id).toBeTruthy();
+    expect(initSg.sha256).toMatch(/^[0-9a-f]{64}$/);
+
+    // 2. Full convergence simulation for ground-truth hour 14:00 (Mùi, shichenBranch = 7) in Hà Nội
+    const trueTemporal = normalizeBirthTemporal({
+      year: 1990,
+      month: 6,
+      day: 15,
+      hour: 14,
+      minute: 0,
+      second: 0,
+      location: 'Hà Nội',
+      calendarMode: 'VN_HISTORICAL',
+    });
+    const trueBranch = trueTemporal.trueSolarTime.shichenBranch;
+    const trueChart = compileChartIR({ temporal: trueTemporal, gender: 'male' });
+
+    const accumulated: Array<{ questionId: string; answer: string }> = [];
+    let current = callSovanaTool('rectify_birth_hour', {
+      mode: 'init',
+      year: 1990,
+      month: 6,
+      day: 15,
+      gender: 'male',
+      location: 'Hà Nội',
+      certaintyMode: 'UNKNOWN',
+      age: 35,
+    }) as {
+      status: string;
+      lockedShichenBranch: number | null;
+      nextQuestion: { id: string; options: Array<{ id: string }> } | null;
+      candidates: Array<{ shichenBranch: number; probMicro: number }>;
+    };
+
+    for (let stepIdx = 0; stepIdx < 6 && current.status === 'COLLECTING'; stepIdx++) {
+      const qMeta = PUBLIC_RECTIFICATION_QUESTIONS.find((q) => q.id === current.nextQuestion!.id)!;
+      let chosenOptId: string | null = null;
+      const preds = qMeta.chartPredicates ?? null;
+      if (preds) {
+        for (const opt of qMeta.options) {
+          const pred = preds[opt.id];
+          if (pred && pred.op !== 'otherwise' && evalChartPredicate(pred, trueChart)) {
+            chosenOptId = opt.id;
+            break;
+          }
+        }
+        if (!chosenOptId) {
+          for (const opt of qMeta.options) {
+            if (preds[opt.id]?.op === 'otherwise') {
+              chosenOptId = opt.id;
+              break;
+            }
+          }
+        }
+      }
+      if (!chosenOptId) {
+        const mat = qMeta.likelihoodMatrixMicro as Record<string, readonly number[]>;
+        let bestVal = -1;
+        for (const opt of qMeta.options) {
+          const val = mat[opt.id]?.[trueBranch] ?? 0;
+          if (val > bestVal) {
+            bestVal = val;
+            chosenOptId = opt.id;
+          }
+        }
+      }
+      accumulated.push({ questionId: qMeta.id, answer: chosenOptId! });
+      current = callSovanaTool('rectify_birth_hour', {
+        mode: 'step',
+        year: 1990,
+        month: 6,
+        day: 15,
+        gender: 'male',
+        location: 'Hà Nội',
+        certaintyMode: 'UNKNOWN',
+        age: 35,
+        answers: accumulated,
+      }) as typeof current;
+    }
+
+    expect(current.status).toBe('LOCKED');
+    expect(current.lockedShichenBranch).toBe(trueBranch);
+    expect(current.nextQuestion).toBeNull();
+
+    // 3. Neutral/capped session stops cleanly in INVARIANT_INTERSECTION
+    const fallback = callSovanaTool('rectify_birth_hour', {
+      mode: 'step',
+      year: 1990,
+      month: 6,
+      day: 15,
+      gender: 'male',
+      location: 'Hà Nội',
+      maxQuestions: 1,
+      answers: [{ questionId: initSg.nextQuestion!.id, answer: 'OPT_NA' }],
+    }) as { status: string; lockedShichenBranch: number | null; nextQuestion: unknown };
+    expect(fallback.status).toBe('INVARIANT_INTERSECTION');
+    expect(fallback.lockedShichenBranch).toBeNull();
+    expect(fallback.nextQuestion).toBeNull();
+
+    // 4. Rejects invalid answer arguments
+    expect(() =>
+      callSovanaTool('rectify_birth_hour', {
+        mode: 'init',
+        year: 1990,
+        month: 6,
+        day: 15,
+        gender: 'male',
+        answers: [{ questionId: 'Q-01', answer: 'OPT_NA' }],
+      }),
+    ).toThrow(/mode="init"/i);
+  });
+
+  it('guards manage_dossier behind SOVANA_DOSSIER_DIR, supports full CRUD/calibration, and rejects traversal/symlinks/oversize', () => {
+    const prevEnv = process.env.SOVANA_DOSSIER_DIR;
+    const tempBase = mkdtempSync(join(tmpdir(), 'sovana-dossier-test-'));
+    try {
+      // 1. Disabled by default when SOVANA_DOSSIER_DIR is unset
+      delete process.env.SOVANA_DOSSIER_DIR;
+      const disabledRes = callSovanaTool('manage_dossier', { action: 'list' }) as {
+        enabled: boolean;
+        message: string;
+        optInConfigExample: { mcpServers: { sovana: { env: { SOVANA_DOSSIER_DIR: string } } } };
+      };
+      expect(disabledRes.enabled).toBe(false);
+      expect(disabledRes.message).toContain('SOVANA_DOSSIER_DIR');
+      expect(disabledRes.optInConfigExample.mcpServers.sovana.env.SOVANA_DOSSIER_DIR).toBe(
+        '~/.sovana/dossiers',
+      );
+      expect(readdirSync(tempBase)).toHaveLength(0);
+
+      // 2. Enable via explicit temp directory and test full lifecycle
+      const dossierDir = join(tempBase, 'dossiers');
+      process.env.SOVANA_DOSSIER_DIR = dossierDir;
+
+      const emptyList = callSovanaTool('manage_dossier', { action: 'list' }) as {
+        enabled: boolean;
+        dossiers: unknown[];
+      };
+      expect(emptyList.enabled).toBe(true);
+      expect(emptyList.dossiers).toEqual([]);
+
+      const saved = callSovanaTool('manage_dossier', {
+        action: 'save_profile',
+        slug: 'alice_1990',
+        displayName: 'Alice',
+        relation: 'self',
+        careerContext: 'software_engineering',
+        birth: {
+          year: 1990,
+          month: 6,
+          day: 15,
+          hour: 14,
+          minute: 30,
+          gender: 'male',
+          location: 'Hà Nội',
+          calendarMode: 'VN_HISTORICAL',
+          silo: 'nam-phai',
+        },
+      }) as {
+        enabled: boolean;
+        created: boolean;
+        dossier: { chartSha256: string; verifiedEvents: unknown[]; predictions: unknown[] };
+      };
+      expect(saved.enabled).toBe(true);
+      expect(saved.created).toBe(true);
+      expect(saved.dossier.chartSha256).toMatch(/^[0-9a-f]{64}$/);
+
+      const evRes = callSovanaTool('manage_dossier', {
+        action: 'log_verified_event',
+        slug: 'alice_1990',
+        event: {
+          year: 2024,
+          palace: 'Quan Lộc',
+          summary: 'Promoted to Staff Engineer',
+          matchedStars: ['Hóa Quyền', 'Thiên Khôi'],
+          verified: true,
+        },
+      }) as { verifiedEventsCount: number; event: { id: string } };
+      expect(evRes.verifiedEventsCount).toBe(1);
+
+      const predRes = callSovanaTool('manage_dossier', {
+        action: 'log_prediction',
+        slug: 'alice_1990',
+        prediction: {
+          id: 'pred-2026-q3',
+          targetPeriod: '2026-Q3',
+          claim: 'Leadership expansion with travel window',
+        },
+      }) as { predictionsCount: number; prediction: { id: string; accuracy: string } };
+      expect(predRes.predictionsCount).toBe(1);
+      expect(predRes.prediction.accuracy).toBe('pending');
+
+      const scoreRes = callSovanaTool('manage_dossier', {
+        action: 'score_prediction',
+        slug: 'alice_1990',
+        predictionId: 'pred-2026-q3',
+        outcome: 'Led regional architecture launch in T8',
+        accuracy: 'hit',
+      }) as {
+        prediction: { accuracy: string; outcome: string };
+        accuracyStats: { total: number; scored: number; hit: number; partial: number; miss: number; pending: number };
+      };
+      expect(scoreRes.prediction.accuracy).toBe('hit');
+      expect(scoreRes.accuracyStats).toEqual({
+        total: 1,
+        scored: 1,
+        hit: 1,
+        partial: 0,
+        miss: 0,
+        pending: 0,
+      });
+
+      const fetched = callSovanaTool('manage_dossier', {
+        action: 'get',
+        slug: 'alice_1990',
+      }) as { found: boolean; dossier: { verifiedEvents: unknown[]; predictions: unknown[] } };
+      expect(fetched.found).toBe(true);
+      expect(fetched.dossier.verifiedEvents).toHaveLength(1);
+      expect(fetched.dossier.predictions).toHaveLength(1);
+
+      // Ensure zero leftover .tmp files after atomic writes
+      expect(readdirSync(dossierDir)).toEqual(['alice_1990.json']);
+      expect(lstatSync(join(dossierDir, 'alice_1990.json')).isFile()).toBe(true);
+
+      // 3. Slug validation & traversal rejection
+      for (const badSlug of ['../escape', '.hidden', 'Alice', 'a/b', 'x'.repeat(49), '-start']) {
+        expect(() => callSovanaTool('manage_dossier', { action: 'get', slug: badSlug })).toThrow(
+          /Invalid dossier slug/i,
+        );
+      }
+
+      // 4. Symlink file escape rejection
+      const outsideTarget = join(tempBase, 'outside.json');
+      writeFileSync(outsideTarget, '{"slug":"sym_evil"}\n', 'utf8');
+      symlinkSync(outsideTarget, join(dossierDir, 'sym_evil.json'));
+      expect(() => callSovanaTool('manage_dossier', { action: 'get', slug: 'sym_evil' })).toThrow(
+        /symlink/i,
+      );
+
+      // 5. Symlink base directory rejection
+      const symlinkDir = join(tempBase, 'symlink-base');
+      symlinkSync(dossierDir, symlinkDir);
+      process.env.SOVANA_DOSSIER_DIR = symlinkDir;
+      expect(() => callSovanaTool('manage_dossier', { action: 'list' })).toThrow(/symlink/i);
+
+      // 6. Payload > 256 KB rejection
+      process.env.SOVANA_DOSSIER_DIR = dossierDir;
+      const hugeFile = join(dossierDir, 'oversize.json');
+      writeFileSync(hugeFile, 'x'.repeat(MAX_DOSSIER_BYTES + 16), 'utf8');
+      expect(() => callSovanaTool('manage_dossier', { action: 'get', slug: 'oversize' })).toThrow(
+        /max allowed size/i,
+      );
+
+      // 7. Clean delete
+      const delRes = callSovanaTool('manage_dossier', { action: 'delete', slug: 'alice_1990' }) as {
+        deleted: boolean;
+      };
+      expect(delRes.deleted).toBe(true);
+      const afterDel = callSovanaTool('manage_dossier', { action: 'get', slug: 'alice_1990' }) as {
+        found: boolean;
+      };
+      expect(afterDel.found).toBe(false);
+    } finally {
+      if (prevEnv === undefined) delete process.env.SOVANA_DOSSIER_DIR;
+      else process.env.SOVANA_DOSSIER_DIR = prevEnv;
+      rmSync(tempBase, { recursive: true, force: true });
+    }
+  });
+
+  it('scrubs secrets/code/emails/paths and enforces opt-in --dry-run in contextSync and CLI --sync-context', async () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), 'sovana-ctx-sync-'));
+    try {
+      const secretSample = [
+        'Help plan my career transition in software engineering and financial cashflow.',
+        'Here is sensitive context:',
+        '```ts\nconst apiKey = "sk-proj-abc1234567890123456789";\n```',
+        'Inline `const token = "secret12345"`',
+        'Keys: sk-ant-secretToken1234567890 ghp_abcdefghijklmnopqrstuvwxyz123456 AKIAIOSFODNN7EXAMPLE',
+        'Token: npm_superSecretTokenValue123456 AIzaSyDummyKeyValue12345678901234567',
+        'JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+        'Contact: alice.dev@example.com or /Users/alice/projects/private.env and C:\\Users\\alice\\secrets.txt',
+      ].join('\n');
+
+      const scrubbed = scrubSensitiveText(secretSample);
+      expect(scrubbed.counts.codeBlocks).toBeGreaterThanOrEqual(2);
+      expect(scrubbed.counts.secrets).toBeGreaterThanOrEqual(4);
+      expect(scrubbed.counts.emails).toBeGreaterThanOrEqual(1);
+      expect(scrubbed.counts.filePaths).toBeGreaterThanOrEqual(2);
+      expect(scrubbed.cleaned).not.toContain('sk-proj-');
+      expect(scrubbed.cleaned).not.toContain('sk-ant-');
+      expect(scrubbed.cleaned).not.toContain('ghp_');
+      expect(scrubbed.cleaned).not.toContain('AKIAIOSFODNN7EXAMPLE');
+      expect(scrubbed.cleaned).not.toContain('npm_superSecret');
+      expect(scrubbed.cleaned).not.toContain('AIzaSy');
+      expect(scrubbed.cleaned).not.toContain('eyJhbGci');
+      expect(scrubbed.cleaned).not.toContain('alice.dev@example.com');
+      expect(scrubbed.cleaned).not.toContain('/Users/alice');
+      expect(scrubbed.cleaned).not.toContain('C:\\Users\\alice');
+      expect(scrubbed.cleaned).toContain('software engineering');
+
+      // Setup synthetic Claude + Antigravity prompt logs
+      const claudeProj = join(tempRoot, 'claude', 'projects', 'demo');
+      mkdirSync(claudeProj, { recursive: true });
+      const nowIso = new Date().toISOString();
+      writeFileSync(
+        join(claudeProj, 'sess1.jsonl'),
+        [
+          JSON.stringify({
+            type: 'user',
+            timestamp: nowIso,
+            message: { role: 'user', content: secretSample },
+          }),
+          JSON.stringify({
+            type: 'assistant',
+            timestamp: nowIso,
+            message: { role: 'assistant', content: 'Assistant secret ghp_shouldNotBeScanned123456789' },
+          }),
+        ].join('\n'),
+        'utf8',
+      );
+
+      const agLogs = join(tempRoot, 'ag', 'jetski', 'brain', 'conv-1', '.system_generated', 'logs');
+      mkdirSync(agLogs, { recursive: true });
+      writeFileSync(
+        join(agLogs, 'transcript.jsonl'),
+        JSON.stringify({
+          role: 'user',
+          timestamp: nowIso,
+          content: 'Xem lá số Tử Vi và Bát Tự để chuẩn bị thăng tiến và mua nhà năm 2026.',
+        }),
+        'utf8',
+      );
+
+      const dryRes = runContextSync({
+        source: 'all',
+        days: 30,
+        dryRun: true,
+        claudeDir: join(tempRoot, 'claude'),
+        antigravityDir: join(tempRoot, 'ag'),
+        env: {},
+      });
+      expect(dryRes.dryRun).toBe(true);
+      expect(dryRes.applied).toBe(false);
+      expect(dryRes.writtenPath).toBeNull();
+      expect(dryRes.summary.filesScanned).toBe(2);
+      expect(dryRes.summary.promptsAnalyzed).toBe(2);
+      expect(dryRes.summary.primaryWorkDomain).toBe('software_engineering');
+      expect(dryRes.summary.recurringThemes.map((t) => t.theme)).toContain('metaphysics_astrology');
+      const serializedSummary = JSON.stringify(dryRes.summary);
+      expect(serializedSummary).not.toContain('sk-proj-');
+      expect(serializedSummary).not.toContain('alice.dev@example.com');
+      expect(serializedSummary).not.toContain('/Users/alice');
+
+      // Refuses --apply without SOVANA_DOSSIER_DIR
+      expect(() =>
+        runContextSync({
+          source: 'all',
+          days: 30,
+          dryRun: false,
+          apply: true,
+          claudeDir: join(tempRoot, 'claude'),
+          antigravityDir: join(tempRoot, 'ag'),
+          env: {},
+        }),
+      ).toThrow(/SOVANA_DOSSIER_DIR/);
+
+      // --apply with explicit SOVANA_DOSSIER_DIR writes context dossier cleanly
+      const dossierDir = join(tempRoot, 'dossiers');
+      const applyRes = runContextSync({
+        source: 'all',
+        days: 30,
+        dryRun: false,
+        apply: true,
+        slug: 'bob_dev',
+        claudeDir: join(tempRoot, 'claude'),
+        antigravityDir: join(tempRoot, 'ag'),
+        env: { SOVANA_DOSSIER_DIR: dossierDir },
+      });
+      expect(applyRes.dryRun).toBe(false);
+      expect(applyRes.applied).toBe(true);
+      expect(applyRes.writtenPath).toBe(join(dossierDir, 'bob_dev.json'));
+      const writtenJson = JSON.parse(readFileSync(applyRes.writtenPath!, 'utf8')) as {
+        slug: string;
+        lifeContextSummary: { primaryWorkDomain: string };
+      };
+      expect(writtenJson.slug).toBe('bob_dev');
+      expect(writtenJson.lifeContextSummary.primaryWorkDomain).toBe('software_engineering');
+
+      // Direct CLI runner test (--format markdown + --dry-run)
+      const cliMd = runContextSyncCli([
+        '--sync-context',
+        '--source',
+        'all',
+        '--days',
+        '30',
+        '--dry-run',
+        '--format',
+        'markdown',
+        '--claude-dir',
+        join(tempRoot, 'claude'),
+        '--antigravity-dir',
+        join(tempRoot, 'ag'),
+      ]);
+      expect(cliMd.exitCode).toBe(0);
+      expect(cliMd.stdout).toContain('SOVANA Life & Work Context Summary');
+
+      const cliConflict = runContextSyncCli(['--sync-context', '--dry-run', '--apply']);
+      expect(cliConflict.exitCode).toBe(1);
+      expect(cliConflict.stderr).toContain('Cannot combine --dry-run and --apply');
+
+      // Direct Vietnamese diacritic boundary check
+      const vnTemp = mkdtempSync(join(tmpdir(), 'sovana-vn-ctx-'));
+      try {
+        const vnAg = join(vnTemp, 'ag', 'conv', '.system_generated', 'logs');
+        mkdirSync(vnAg, { recursive: true });
+        writeFileSync(
+          join(vnAg, 'transcript.jsonl'),
+          JSON.stringify({
+            role: 'user',
+            timestamp: nowIso,
+            content: 'Phân tích đại hạn, định bàn và lập trình hệ thống.',
+          }),
+          'utf8',
+        );
+        const vnSync = runContextSync({
+          source: 'antigravity',
+          days: 30,
+          dryRun: true,
+          claudeDir: join(vnTemp, 'empty'),
+          antigravityDir: join(vnTemp, 'ag'),
+        });
+        expect(vnSync.summary.primaryWorkDomain).toBe('software_engineering');
+        expect(vnSync.summary.recurringThemes.map((t) => t.theme)).toContain('metaphysics_astrology');
+        expect(vnSync.summary.recurringThemes.map((t) => t.theme)).toContain('software_engineering');
+      } finally {
+        rmSync(vnTemp, { recursive: true, force: true });
+      }
+
+      // Real subprocess smoke check for dist/cli.js --sync-context --dry-run
+      const procOut = await new Promise<string>((resolveOut, rejectOut) => {
+        const child = spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            '--sync-context',
+            '--source',
+            'all',
+            '--days',
+            '30',
+            '--dry-run',
+            '--claude-dir',
+            join(tempRoot, 'claude'),
+            '--antigravity-dir',
+            join(tempRoot, 'ag'),
+          ],
+          { env: {}, stdio: ['ignore', 'pipe', 'pipe'] },
+        );
+        let out = '';
+        let err = '';
+        child.stdout.on('data', (c) => {
+          out += String(c);
+        });
+        child.stderr.on('data', (c) => {
+          err += String(c);
+        });
+        child.on('close', (code) => {
+          if (code !== 0) rejectOut(new Error(`CLI exited with ${code}: ${err}`));
+          else resolveOut(out);
+        });
+        child.on('error', rejectOut);
+      });
+      const parsedProc = JSON.parse(procOut) as { dryRun: boolean; summary: { promptsAnalyzed: number } };
+      expect(parsedProc.dryRun).toBe(true);
+      expect(parsedProc.summary.promptsAnalyzed).toBe(2);
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
   });
 });
