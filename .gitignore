@@ -28,6 +28,7 @@ Thumbs.db
 # Rust / Cargo
 target/
 rust/*/target/
+Cargo.lock
 
 # Git worktrees
 .worktrees

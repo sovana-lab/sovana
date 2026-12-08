@@ -81,8 +81,18 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
           type: 'string',
           description: 'Province/district/city name, GSO code, or historical alias (e.g. "Sài Gòn", "Huế", "Hà Nội", "Thái Bình").',
         },
-        lat: { type: 'number', description: 'Optional WGS-84 latitude when resolving by coordinates.' },
-        lon: { type: 'number', description: 'Optional WGS-84 longitude when resolving by coordinates.' },
+        lat: {
+          type: 'number',
+          minimum: -90,
+          maximum: 90,
+          description: 'Optional WGS-84 latitude when resolving by coordinates.',
+        },
+        lon: {
+          type: 'number',
+          minimum: -180,
+          maximum: 180,
+          description: 'Optional WGS-84 longitude when resolving by coordinates.',
+        },
       },
       additionalProperties: false,
     },
@@ -200,7 +210,12 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        nowMs: { type: 'integer', description: 'Optional Unix timestamp in milliseconds (defaults to current time).' },
+        nowMs: {
+          type: 'integer',
+          minimum: -2208988800000,
+          maximum: 4133980800000,
+          description: 'Optional Unix timestamp in milliseconds (defaults to current time).',
+        },
         location: { type: 'string', description: 'Location for Vietnam UTC+7 inquiry time (default "Hà Nội").' },
         lines: {
           type: 'array',
@@ -240,6 +255,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
+          additionalProperties: false,
         },
         personB: {
           type: 'object',
@@ -255,6 +271,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
+          additionalProperties: false,
         },
         mode: {
           type: 'string',
@@ -415,6 +432,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         ambiguousBranches: {
           type: 'array',
           items: { type: 'integer', minimum: 0, maximum: 11 },
+          maxItems: 12,
           description: 'Optional list of ambiguous shichen branches (0..11) for EXACT_TIME boundary priors.',
         },
         age: {
@@ -470,6 +488,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         },
         slug: {
           type: 'string',
+          pattern: '^[a-z0-9][a-z0-9_-]{0,47}$',
           description: 'Strict ASCII profile identifier matching /^[a-z0-9][a-z0-9_-]{0,47}$/.',
         },
         displayName: { type: 'string' },
@@ -490,7 +509,11 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
           required: ['year', 'month', 'day', 'hour', 'gender'],
           additionalProperties: false,
         },
-        chartSha256: { type: 'string', description: 'Optional precomputed 64-hex chartSha256.' },
+        chartSha256: {
+          type: 'string',
+          pattern: '^[0-9a-f]{64}$',
+          description: 'Optional precomputed 64-hex chartSha256.',
+        },
         careerContext: { type: 'string', description: 'Brief career/life stage note.' },
         event: {
           type: 'object',
@@ -498,7 +521,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             year: { type: 'integer', minimum: 1900, maximum: 2100 },
             palace: { type: 'string' },
             summary: { type: 'string' },
-            matchedStars: { type: 'array', items: { type: 'string' } },
+            matchedStars: { type: 'array', items: { type: 'string' }, maxItems: 32 },
             verified: { type: 'boolean' },
           },
           required: ['year', 'palace', 'summary'],

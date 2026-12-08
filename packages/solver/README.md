@@ -4,7 +4,7 @@ Zero-dependency TypeScript/ESM rule solver, Bayesian birth-hour rectifier, and 2
 
 - **Source Repository:** [https://github.com/sovana-lab/sovana](https://github.com/sovana-lab/sovana)
 - **Live Reference App:** [https://vanmenh-tuvi.vercel.app](https://vanmenh-tuvi.vercel.app)
-- **MCP Server:** `npx -y sovana-mcp@0.4.0`
+- **MCP Server:** `npx -y sovana-mcp@0.4.1`
 
 ---
 

@@ -16,7 +16,7 @@ LLMs routinely hallucinate lunar dates, solar terms, Can-Chi pillars, pre-1975 S
 ## Quickstart (`npx` — Zero Setup)
 
 ```bash
-npx -y sovana-mcp@0.4.0 --version
+npx -y sovana-mcp@0.4.1 --version
 ```
 
 *(Note: Python `sovana` on PyPI is currently pending (`HTTP 404`); use `npx -y sovana-mcp` today.)*
@@ -87,7 +87,7 @@ args = ["-y", "sovana-mcp"]
 ```yaml
 # ~/.continue/mcpServers/sovana.yaml
 name: sovana
-version: 0.4.0
+version: 0.4.1
 schema: v1
 mcpServers:
   - name: sovana
@@ -118,7 +118,7 @@ mcpServers:
 To optionally distill a redacted **Life & Work Context Summary** from recent local Claude Code or Antigravity sessions (strips code blocks, API keys/tokens, emails, and file paths; defaults to `--dry-run` without writing):
 
 ```bash
-npx -y sovana-mcp@0.4.0 --sync-context --source all --days 30 --dry-run
+npx -y sovana-mcp@0.4.1 --sync-context --source all --days 30 --dry-run
 ```
 
 ### Local Development (From Source)

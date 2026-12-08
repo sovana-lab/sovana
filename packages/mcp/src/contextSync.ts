@@ -699,11 +699,15 @@ export function runContextSyncCli(
         format = fmt;
       } else if (arg === '--claude-dir') {
         const val = argv[++i];
-        if (!val) throw new Error('Missing path after --claude-dir');
+        if (!val || /[\x00-\x1f\x7f]/.test(val)) {
+          throw new Error('Invalid or missing path after --claude-dir');
+        }
         claudeDir = val;
       } else if (arg === '--antigravity-dir') {
         const val = argv[++i];
-        if (!val) throw new Error('Missing path after --antigravity-dir');
+        if (!val || /[\x00-\x1f\x7f]/.test(val)) {
+          throw new Error('Invalid or missing path after --antigravity-dir');
+        }
         antigravityDir = val;
       } else {
         throw new Error(`Unknown --sync-context option: ${arg}`);

@@ -249,7 +249,9 @@ function readExistingDossier(realBase: string, slug: string): DossierRecord | nu
     birth: rec.birth ?? null,
     chartSha256: typeof rec.chartSha256 === 'string' ? rec.chartSha256 : '',
     careerContext: typeof rec.careerContext === 'string' ? rec.careerContext : '',
-    ...(rec.lifeContextSummary && typeof rec.lifeContextSummary === 'object'
+    ...(rec.lifeContextSummary &&
+    typeof rec.lifeContextSummary === 'object' &&
+    !Array.isArray(rec.lifeContextSummary)
       ? { lifeContextSummary: rec.lifeContextSummary }
       : {}),
     verifiedEvents: Array.isArray(rec.verifiedEvents) ? rec.verifiedEvents : [],
@@ -486,7 +488,10 @@ export function handleManageDossier(
     case 'save_profile': {
       const slug = validateSlug(args.slug);
       const birth = parseBirthInput(args.birth);
-      const relation = asOptionalSafeString(args.relation, 'relation', 'self', 64) || 'self';
+      const explicitRelation =
+        args.relation !== undefined
+          ? asOptionalSafeString(args.relation, 'relation', 'self', 64) || 'self'
+          : undefined;
       const careerContext = asOptionalSafeString(args.careerContext, 'careerContext', '', 512);
       const displayNameRaw =
         args.displayName !== undefined
@@ -504,6 +509,7 @@ export function handleManageDossier(
 
       const realBase = ensureSafeBaseDir(absDir, true)!;
       const existing = readExistingDossier(realBase, slug);
+      const relation = explicitRelation ?? existing?.relation ?? 'self';
       const nowIso = new Date().toISOString();
       const record: DossierRecord = {
         schemaVersion: '1.0.0',

@@ -46,7 +46,7 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     };
     expect(initRes.serverInfo.name).toBe(MCP_SERVER_NAME);
     expect(initRes.serverInfo.version).toBe(MCP_SERVER_VERSION);
-    expect(initRes.serverInfo.version).toBe('0.4.0');
+    expect(initRes.serverInfo.version).toBe('0.4.1');
     expect(initRes.protocolVersion).toBe('2025-03-26');
 
     // Notifications return null (no response emitted)
@@ -90,6 +90,24 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     expect(ziweiTool?.description).toContain('Toàn Thư (105 natal stars)');
     expect(ziweiTool?.description).toContain('Bắc Phái Phi Tinh Tứ Hóa (104 natal stars)');
     expect(ziweiTool?.description).not.toContain('Toàn Thư (104 natal stars)');
+
+    // Schema completeness & strictness checks across tools
+    for (const tool of tools) {
+      expect(tool.inputSchema.type).toBe('object');
+      expect(tool.inputSchema.additionalProperties).toBe(false);
+    }
+    const locProps = tools.find((t) => t.name === 'resolve_vietnam_location')?.inputSchema
+      .properties as Record<string, Record<string, unknown>>;
+    expect(locProps.lat).toMatchObject({ minimum: -90, maximum: 90 });
+    expect(locProps.lon).toMatchObject({ minimum: -180, maximum: 180 });
+    const hopbanProps = tools.find((t) => t.name === 'compare_charts_hopban')?.inputSchema
+      .properties as Record<string, Record<string, unknown>>;
+    expect(hopbanProps.personA?.additionalProperties).toBe(false);
+    expect(hopbanProps.personB?.additionalProperties).toBe(false);
+    const dossierProps = tools.find((t) => t.name === 'manage_dossier')?.inputSchema
+      .properties as Record<string, Record<string, unknown>>;
+    expect(dossierProps.slug?.pattern).toBe('^[a-z0-9][a-z0-9_-]{0,47}$');
+    expect(dossierProps.chartSha256?.pattern).toBe('^[0-9a-f]{64}$');
   });
 
   it('resolves Vietnam 63<->34 locations and detects 1968 Saigon UTC+8 historical timezone & VN/CN lunar divergence', () => {
@@ -1368,6 +1386,38 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       expect(fetched.dossier.verifiedEvents).toHaveLength(1);
       expect(fetched.dossier.predictions).toHaveLength(1);
 
+      // Preserve existing relation when updating profile without explicit relation
+      callSovanaTool('manage_dossier', {
+        action: 'save_profile',
+        slug: 'spouse_1992',
+        relation: 'spouse',
+        birth: {
+          year: 1992,
+          month: 3,
+          day: 9,
+          hour: 10,
+          minute: 0,
+          gender: 'female',
+          location: 'Hà Nội',
+        },
+      });
+      const updatedSpouse = callSovanaTool('manage_dossier', {
+        action: 'save_profile',
+        slug: 'spouse_1992',
+        birth: {
+          year: 1992,
+          month: 3,
+          day: 9,
+          hour: 10,
+          minute: 30,
+          gender: 'female',
+          location: 'Hà Nội',
+        },
+      }) as { created: boolean; dossier: { relation: string } };
+      expect(updatedSpouse.created).toBe(false);
+      expect(updatedSpouse.dossier.relation).toBe('spouse');
+      callSovanaTool('manage_dossier', { action: 'delete', slug: 'spouse_1992' });
+
       // Ensure zero leftover .tmp files after atomic writes
       expect(readdirSync(dossierDir)).toEqual(['alice_1990.json']);
       expect(lstatSync(join(dossierDir, 'alice_1990.json')).isFile()).toBe(true);
@@ -1557,6 +1607,10 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       const cliConflict = runContextSyncCli(['--sync-context', '--dry-run', '--apply']);
       expect(cliConflict.exitCode).toBe(1);
       expect(cliConflict.stderr).toContain('Cannot combine --dry-run and --apply');
+
+      const cliBadDir = runContextSyncCli(['--sync-context', '--claude-dir', 'bad\ndir']);
+      expect(cliBadDir.exitCode).toBe(1);
+      expect(cliBadDir.stderr).toContain('Invalid or missing path after --claude-dir');
 
       // Direct Vietnamese diacritic boundary check
       const vnTemp = mkdtempSync(join(tmpdir(), 'sovana-vn-ctx-'));
