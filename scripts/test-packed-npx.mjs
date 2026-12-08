@@ -152,10 +152,62 @@ try {
         },
       },
     },
+    {
+      jsonrpc: '2.0',
+      id: 10,
+      method: 'tools/call',
+      params: {
+        name: 'sweep_past_years',
+        arguments: {
+          year: 1990,
+          month: 6,
+          day: 15,
+          hour: 14,
+          minute: 30,
+          gender: 'male',
+          location: 'Hà Nội',
+          fromYear: 2023,
+          toYear: 2026,
+        },
+      },
+    },
+    {
+      jsonrpc: '2.0',
+      id: 11,
+      method: 'tools/call',
+      params: {
+        name: 'rectify_birth_hour',
+        arguments: {
+          mode: 'init',
+          year: 1990,
+          month: 6,
+          day: 15,
+          gender: 'male',
+          location: 'Hà Nội',
+          certaintyMode: 'UNKNOWN',
+          age: 35,
+        },
+      },
+    },
+    {
+      jsonrpc: '2.0',
+      id: 12,
+      method: 'tools/call',
+      params: {
+        name: 'manage_dossier',
+        arguments: { action: 'list' },
+      },
+    },
   ];
 
   const replies = await new Promise((resolveDone, rejectDone) => {
-    const child = spawn(process.execPath, [cliPath], { cwd: workDir, stdio: ['pipe', 'pipe', 'pipe'] });
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.SOVANA_DOSSIER_DIR;
+    const child = spawn(process.execPath, [cliPath], {
+      cwd: workDir,
+      env: cleanEnv,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
     const out = [];
     let buf = '';
     let errBuf = '';
@@ -176,23 +228,23 @@ try {
       for (const p of parts) {
         if (p.trim()) out.push(JSON.parse(p.trim()));
       }
-      if (out.length === 9) {
+      if (out.length === 12) {
         child.kill();
       }
     });
     child.on('close', () => {
-      if (out.length === 9) {
+      if (out.length === 12) {
         if (errBuf) finish(rejectDone, new Error(`Unexpected stderr: ${errBuf}`));
         else finish(resolveDone, out);
       } else {
-        finish(rejectDone, new Error(`Child exited early with ${out.length}/9 replies; stderr=${errBuf}`));
+        finish(rejectDone, new Error(`Child exited early with ${out.length}/12 replies; stderr=${errBuf}`));
       }
     });
     child.on('error', (err) => finish(rejectDone, err));
     const timer = setTimeout(() => {
       child.kill();
-      finish(rejectDone, new Error(`Timed out waiting for 9 replies (got ${out.length}); stderr=${errBuf}`));
-    }, 10000);
+      finish(rejectDone, new Error(`Timed out waiting for 12 replies (got ${out.length}); stderr=${errBuf}`));
+    }, 15000);
     for (const r of requests) child.stdin.write(`${JSON.stringify(r)}\n`);
     child.stdin.end();
   });
@@ -200,8 +252,8 @@ try {
   if (replies[0].result.serverInfo.version !== version) {
     throw new Error(`Packed MCP server version mismatch: ${replies[0].result.serverInfo.version}`);
   }
-  if (replies[1].result.tools.length !== 7) {
-    throw new Error(`Expected 7 MCP tools, got ${replies[1].result.tools.length}`);
+  if (replies[1].result.tools.length !== 10) {
+    throw new Error(`Expected 10 MCP tools, got ${replies[1].result.tools.length}`);
   }
   for (let i = 2; i < replies.length; i++) {
     if (replies[i].result.isError) {
@@ -240,9 +292,50 @@ try {
   ) {
     throw new Error('Packed find_auspicious_dates verification failed!');
   }
+  const sw = replies[9].result.structuredContent;
+  if (
+    !/^[0-9a-f]{64}$/.test(sw.sweepSha256) ||
+    sw.years?.length !== 4 ||
+    sw.years[0]?.year !== 2023 ||
+    sw.years[3]?.year !== 2026
+  ) {
+    throw new Error('Packed sweep_past_years verification failed!');
+  }
+  const rc = replies[10].result.structuredContent;
+  if (
+    !/^[0-9a-f]{64}$/.test(rc.sha256) ||
+    rc.status !== 'COLLECTING' ||
+    rc.candidates?.length !== 12 ||
+    !rc.nextQuestion?.id
+  ) {
+    throw new Error('Packed rectify_birth_hour verification failed!');
+  }
+  const ds = replies[11].result.structuredContent;
+  if (ds.enabled !== false || !ds.optInConfigExample?.mcpServers?.sovana?.env?.SOVANA_DOSSIER_DIR) {
+    throw new Error('Packed manage_dossier default opt-in guard failed!');
+  }
+
+  const syncOut = runCmd(
+    'npx',
+    [
+      '--no-install',
+      'sovana-mcp',
+      '--sync-context',
+      '--dry-run',
+      '--claude-dir',
+      workDir,
+      '--antigravity-dir',
+      workDir,
+    ],
+    workDir,
+  );
+  const syncParsed = JSON.parse(syncOut);
+  if (syncParsed.dryRun !== true || syncParsed.applied !== false) {
+    throw new Error('Packed sovana-mcp --sync-context --dry-run check failed!');
+  }
 
   console.log(
-    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 7 tools + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + DE440s ephemeris + bundled axioms verified outside monorepo)`,
+    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 10 tools + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + sweep_past_years + rectify_birth_hour + manage_dossier opt-in guard + --sync-context + DE440s ephemeris verified outside monorepo)`,
   );
 } finally {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

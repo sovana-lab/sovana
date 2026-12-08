@@ -1,15 +1,19 @@
 ---
-description: Cast and interpret a zero-hallucination Zi Wei Dou Shu (Tử Vi Đẩu Số) chart via sovana-mcp (Nam Phái 105 natal + 9 Lưu Niên stars, Toàn Thư 105 natal, & Bắc Phái Phi Tinh)
+description: Run the 3-Stage Master Tử Vi Consultation (Context & Nghiệm Lý sweep -> Pure School Causality -> Action Plan & Memory Calibration) via sovana-mcp
 ---
 
-# `/tu-vi` — Deterministic Tử Vi Đẩu Số Chart & Reading
+# `/tu-vi` — 3-Stage Master Tử Vi Đẩu Số Consultation
 
 Follow the `thay-tu-vi` skill strictly.
 
-1. Parse the user's birth date (Solar or Lunar), clock time (`hour`, `minute`), gender (`male` | `female`), birthplace (`location`), optional `targetYear`, and school (`nam-phai`, `toan-thu`, `bac-phai-phi-tinh`, `both`, or `all`). If any required field is missing, ask concisely before calling tools.
-2. Never compute lunar dates, timezones, star positions, or Phi Tinh flights manually. Invoke `sovana-mcp` tools:
-   - `convert_vietnam_calendar` (`mode: "lunar_to_solar"`) if a Lunar date was supplied.
-   - `resolve_vietnam_location` if the birthplace is a district, alias, or pre/post-2025 province name.
-   - `compile_ziwei_chart` (`calendarMode: "VN_HISTORICAL"`, `includePatterns: true`, `includeMultiLayerSihua: true` and `includeDinhTapCuc: true` when `targetYear` is set or `silo` is `bac-phai-phi-tinh`/`all`, plus optional `gengVariant`, `nhamVariant`, `inquiryDayStemIndex`, `inquiryHourBranch`).
-3. Surface any `temporal.uncertainty` boundary flags or `empiricalForks` divergences upfront. If the birth hour is unknown or right on a shichen boundary, recommend `/dinh-gio`.
-4. Output a crisp, anti-Barnum reading covering Astronomical Profile (`chartSha256`), Mệnh–Thân & Tam Phương Tứ Chính, Tứ Hóa & Phi Cung / Tự Hóa (`phiTinhSummary`, Lai Nhân Cung *Thể/Dụng* when present), Patterns, Đại Hạn / Lưu Niên, and 3 concrete actions.
+1. **Stage 1 — Context & Nghiệm Lý First**:
+   - Collect birth date (Solar or Lunar), clock time (`hour`, `minute`), `gender` (`male` | `female`), birthplace (`location`), optional `targetYear`, and `silo` (`nam-phai`, `toan-thu`, `bac-phai-phi-tinh`, `both`, or `all`).
+   - Ask 2–3 brief real-life questions (career/work model, family stage, priority decision) and explicitly treat the chart as a structural tendency & timing map (acknowledging twin-chart divergence by environment and choices).
+   - If the birth hour is missing or near a shichen/historical timezone boundary, invoke `/dinh-gio` (`rectify_birth_hour`) first.
+   - Invoke `convert_vietnam_calendar` (if Lunar), `resolve_vietnam_location`, `compile_ziwei_chart` (`calendarMode: "VN_HISTORICAL"`), and **`sweep_past_years`** (recent 4–5 years) to verify 2–3 past milestones before forecasting forward.
+2. **Stage 2 — Pure School Causality (Zero "Lẩu Phái")**:
+   - Keep `nam-phai`, `toan-thu`, and `bac-phai-phi-tinh` strictly isolated; flag `temporal.uncertainty` and `empiricalForks`.
+   - For `nam-phai`/`toan-thu`, trace *Tam Phương Tứ Chính*, *Đối Cung*, *Cách Cục*, and *Đại Hạn/Lưu Niên*.
+   - For `bac-phai-phi-tinh`, trace *Lai Nhân Cung (Thể/Dụng)*, *Phi Lộc–Phi Kỵ*, *Tự Hóa Ly Tâm/Hướng Tâm*, *Nhập Khố*, and *Lưu Nguyệt*.
+3. **Stage 3 — Action Plan & Memory Calibration**:
+   - Deliver 3 concrete, context-grounded decisions citing `chartSha256` & `sweepSha256`, and offer opt-in persistence via `manage_dossier` or connected Memory MCPs (`/nghiem-ly`).

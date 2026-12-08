@@ -1,12 +1,13 @@
 ---
-description: Run Blind Birth-Hour Rectification (Định Bàn / Tìm Giờ Sinh) across candidate shichen hours via sovana-mcp
+description: Run Blind Birth-Hour Rectification (Định Bàn / Tìm Giờ Sinh) via sovana-mcp rectify_birth_hour Bayesian Shannon-entropy engine
 ---
 
-# `/dinh-gio` — Blind Birth-Hour Rectification
+# `/dinh-gio` — Bayesian Birth-Hour Rectification
 
 Follow the `thay-dinh-gio` skill strictly.
 
-1. Collect the user's birth date, gender, birthplace (`location`), and approximate time clue (e.g. boundary minute, morning/afternoon/night window, or pre-1975 South Vietnam birth).
-2. Call `resolve_vietnam_location` and `convert_vietnam_calendar` on the reported/midpoint time to inspect `trueSolarTime`, `timezone` (`isContestedZone`, `candidateOffsetsSeconds`), and `uncertainty` (`isShichenBoundaryAmbiguous`, `candidateShichenBranches`).
-3. Call `compile_ziwei_chart` (`silo: "nam-phai"`, `includePatterns: true`) for 2–4 candidate hours spanning the ambiguity window.
-4. Do NOT dump all candidate charts or flatter the user. Ask 3–4 sharp, falsifiable questions targeting real past events, family structure, or career shifts that cleanly separate the candidate charts, then narrow down and lock the verified shichen with its `chartSha256`.
+1. Collect the user's birth date, `gender`, `location`, optional `age`, and approximate time clue (`EXACT_TIME`, `TIME_WINDOW` (`SANG|TRUA|CHIEU|TOI|DEM`), or `UNKNOWN`).
+2. Call `resolve_vietnam_location` and (when an approximate clock time exists) `convert_vietnam_calendar` to inspect True Solar Time, `secondsToShichenBoundary`, and pre-1975 South/North timezone flags.
+3. Initialize Bayesian rectification by calling **`rectify_birth_hour`** with `mode: "init"`, then ask the returned `nextQuestion` cleanly without astrology jargon.
+4. On each user reply, replay accumulated answers through **`rectify_birth_hour`** with `mode: "step"` until `status` is `"LOCKED"` or `"INVARIANT_INTERSECTION"`.
+5. On `"LOCKED"`, confirm the winning *shichen* with `compile_ziwei_chart` + `sweep_past_years` and cite both `sha256` and `chartSha256`; otherwise transparently report only the top surviving candidate branches.

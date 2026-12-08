@@ -173,20 +173,37 @@ if (existsSync(mcpDist)) {
     `MCP_SERVER_VERSION (${mcpMod.MCP_SERVER_VERSION}) !== ${expectedVersion}`,
   );
   validToolNames = new Set(mcpMod.SOVANA_MCP_TOOLS.map((t) => t.name));
-  assert(validToolNames.size === 7, `Expected 7 MCP tools, got ${validToolNames.size}`);
+  assert(validToolNames.size === 10, `Expected 10 MCP tools, got ${validToolNames.size}`);
   for (const tool of mcpMod.SOVANA_MCP_TOOLS) {
-    assert(
-      tool.annotations?.readOnlyHint === true &&
-        tool.annotations?.destructiveHint === false &&
-        tool.annotations?.idempotentHint === true &&
-        tool.annotations?.openWorldHint === false,
-      `Missing or invalid MCP annotations on tool ${tool.name}`,
-    );
+    if (tool.name === 'manage_dossier') {
+      assert(
+        tool.annotations?.readOnlyHint === false &&
+          tool.annotations?.destructiveHint === true &&
+          tool.annotations?.idempotentHint === false &&
+          tool.annotations?.openWorldHint === false,
+        `Invalid MCP annotations on stateful opt-in tool ${tool.name}`,
+      );
+    } else {
+      assert(
+        tool.annotations?.readOnlyHint === true &&
+          tool.annotations?.destructiveHint === false &&
+          tool.annotations?.idempotentHint === true &&
+          tool.annotations?.openWorldHint === false,
+        `Missing or invalid MCP annotations on tool ${tool.name}`,
+      );
+    }
   }
 }
 
 // 4. Validate skills, commands, agents, and rules
-const expectedSkills = ['thay-tu-vi', 'thay-dinh-gio', 'thay-bat-tu', 'thay-gieo-que', 'thay-hop-ban'];
+const expectedSkills = [
+  'thay-tu-vi',
+  'thay-dinh-gio',
+  'thay-bat-tu',
+  'thay-gieo-que',
+  'thay-hop-ban',
+  'thay-nghiem-ly',
+];
 const actualSkills = readdirSync(join(ROOT, 'skills'), { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => d.name)
@@ -208,7 +225,7 @@ for (const skill of expectedSkills) {
   assert(mentionedTools.length >= 1, `${rel} must reference at least one sovana-mcp tool`);
 }
 
-const expectedCommands = ['tu-vi.md', 'dinh-gio.md', 'bat-tu.md', 'gieo-que.md', 'hop-ban.md'];
+const expectedCommands = ['tu-vi.md', 'dinh-gio.md', 'bat-tu.md', 'gieo-que.md', 'hop-ban.md', 'nghiem-ly.md'];
 for (const cmd of expectedCommands) {
   const rel = `commands/${cmd}`;
   docsToAudit.push(rel);
