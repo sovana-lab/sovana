@@ -1,8 +1,8 @@
 {
   "name": "sovana",
   "displayName": "SOVANA — Vietnamese Astronomy, GIS & Divination Engine",
-  "version": "0.3.1",
-  "description": "Zero-hallucination NASA JPL DE440s ephemeris (1900-2100), bi-temporal 63<->34 Vietnam GIS, Nam Phái, Toàn Thư & Bắc Phái Phi Tinh Tử Vi, Bát Tự Điều Hậu, 64-hexagram Chu Dịch, and 2-chart Hợp Bàn via sovana-mcp.",
+  "version": "0.4.0",
+  "description": "Zero-hallucination NASA JPL DE440s ephemeris (1900-2100), bi-temporal 63<->34 Vietnam GIS, 3-school Tử Vi (3-stage Master Consultation), Bát Tự Điều Hậu, Chu Dịch, Hợp Bàn, Trạch Nhật, Bayesian Định Giờ & opt-in Destiny Memory via sovana-mcp.",
   "logo": "./brand/sovana-mark.svg",
   "category": "Developer Tools",
   "keywords": [
@@ -30,9 +30,10 @@
   "rules": ["./rules"],
   "suggestedPrompts": [
     "An và luận giải lá số Tử Vi Nam Phái sinh 15/06/1990 14:30 nam tại Hà Nội cho năm 2026",
-    "Định giờ sinh cho người sinh 15/05/1968 khoảng 01:15 tại Sài Gòn (lưu ý múi giờ Nam Việt Nam UTC+8 trước 1975)",
+    "Định giờ sinh bằng rectify_birth_hour cho người sinh 15/05/1968 khoảng 01:15 tại Sài Gòn (lưu ý múi giờ Nam Việt Nam UTC+8 trước 1975)",
     "Lập Bát Tự Tứ Trụ và xem Điều Hậu Cùng Thông Bảo Giám cho nữ sinh 16/04/1985 10:00 tại Huế",
     "Gieo quẻ Chu Dịch Mai Hoa cho quyết định nhận offer công việc mới trong quý tới",
-    "Hợp Bàn đồng sáng lập giữa nam sinh 09/03/1992 10:00 Hà Nội và nữ sinh 21/09/1994 16:00 Đà Nẵng"
+    "Hợp Bàn đồng sáng lập giữa nam sinh 09/03/1992 10:00 Hà Nội và nữ sinh 21/09/1994 16:00 Đà Nẵng",
+    "Nghiệm lý 4 năm gần đây (2022–2025) cho nam sinh 15/06/1990 14:30 Hà Nội và lưu mốc đã kiểm chứng"
   ]
 }

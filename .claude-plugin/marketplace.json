@@ -8,8 +8,8 @@
   "plugins": [
     {
       "name": "sovana",
-      "description": "Zero-hallucination NASA JPL DE440s ephemeris, Vietnam 63<->34 GIS, 5 Thầy Số skills, 5 slash commands, 2 specialist subagents, and sovana-mcp stdio server.",
-      "version": "0.3.1",
+      "description": "Zero-hallucination NASA JPL DE440s ephemeris, Vietnam 63<->34 GIS, 6 Thầy Số skills, 6 slash commands, 2 specialist subagents, and 10-tool sovana-mcp stdio server.",
+      "version": "0.4.0",
       "source": "./",
       "homepage": "https://vanmenh-tuvi.vercel.app",
       "repository": "https://github.com/sovana-lab/sovana",

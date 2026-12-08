@@ -16,7 +16,7 @@ LLMs routinely hallucinate lunar dates, solar terms, Can-Chi pillars, pre-1975 S
 ## Quickstart (`npx` — Zero Setup)
 
 ```bash
-npx -y sovana-mcp@0.3.1 --version
+npx -y sovana-mcp@0.4.0 --version
 ```
 
 *(Note: Python `sovana` on PyPI is currently pending (`HTTP 404`); use `npx -y sovana-mcp` today.)*
@@ -87,7 +87,7 @@ args = ["-y", "sovana-mcp"]
 ```yaml
 # ~/.continue/mcpServers/sovana.yaml
 name: sovana
-version: 0.3.1
+version: 0.4.0
 schema: v1
 mcpServers:
   - name: sovana
@@ -95,6 +95,30 @@ mcpServers:
     args:
       - "-y"
       - "sovana-mcp"
+```
+
+### Opt-In Destiny Memory (`manage_dossier`) & Context Sync (`--sync-context`)
+
+`manage_dossier` is **disabled by default for privacy** unless `SOVANA_DOSSIER_DIR` is explicitly set in your MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "sovana": {
+      "command": "npx",
+      "args": ["-y", "sovana-mcp"],
+      "env": {
+        "SOVANA_DOSSIER_DIR": "~/.sovana/dossiers"
+      }
+    }
+  }
+}
+```
+
+To optionally distill a redacted **Life & Work Context Summary** from recent local Claude Code or Antigravity sessions (strips code blocks, API keys/tokens, emails, and file paths; defaults to `--dry-run` without writing):
+
+```bash
+npx -y sovana-mcp@0.4.0 --sync-context --source all --days 30 --dry-run
 ```
 
 ### Local Development (From Source)
@@ -108,9 +132,9 @@ node packages/mcp/dist/cli.js --version
 
 ---
 
-## Exposed Tools (`7` Deterministic Read-Only Tools)
+## Exposed Tools (`10` Tools: `9` Deterministic Read-Only + `1` Opt-In Dossier Store)
 
-All `7` tools expose MCP tool annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`):
+Tools `1–9` expose read-only annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`). Tool `10` (`manage_dossier`) exposes `{ readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }` and stays disabled until `SOVANA_DOSSIER_DIR` is explicitly set:
 
 1. **`resolve_vietnam_location`** — Resolve any province, `696` legacy districts, `26` historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`), `24` special zones, or WGS-84 coordinates with bidirectional `63 ↔ 34` province mapping (`Nghị quyết 202/2025/QH15`).
 2. **`convert_vietnam_calendar`** — Bidirectional solar ↔ lunar (`1900–2100`), pre-1975 South (`UTC+8`) / North (`UTC+7`) timezone resolver, Meeus True Solar Time, 24 Solar Terms, and Vietnam `UTC+7` (`121-CP`) vs Beijing `UTC+8` divergence flag (`isLunarDivergentVnCn`).
@@ -119,6 +143,9 @@ All `7` tools expose MCP tool annotations (`readOnlyHint: true`, `destructiveHin
 5. **`cast_iching_hexagram`** — Cast 64-hexagram Chu Dịch via `mai-hoa` (timestamp) or `manual-lines` (`6` coin values `[6|7|8|9]`) with optional `focusRelative`, returning *Tăng San Bốc Dịch* diagnostics (*Chân/Giả Không*, *Ám Động*, *Nhật Phá*, *Động Tán*, 10-way transformations), *Phục Thần* (`HUU_DUNG`/`VO_DUNG`), *Dụng/Nguyên/Kỵ/Cừu Thần*, and `sha256`.
 6. **`compare_charts_hopban`** — Compare two charts across Marriage (`HON_NHAN`), Business Co-founder (`HOP_TAC`), and Parent–Child (`CHA_ME_CON_CAI`) with optional `mode` (`HON_NHAN`, `HOP_TAC`, `CHA_ME_CON_CAI`, or `ALL`), 5-pillar scoring, and cross-chart Phi Hóa flights (`nam-phai`, `toan-thu`, or `bac-phai-phi-tinh`).
 7. **`find_auspicious_dates`** — Deterministic personalized *Trạch Nhật* electional astrology (`1900–2100`, bounded range `<= 93` days): computes 12 Trực (*Kiến–Trừ*), 28 Lunar Mansions (*Nhị Thập Bát Tú*), 12 Hoàng/Hắc Đạo days & 6 Hoàng Đạo hours, classical taboos, and optional birth-chart *Thái Tuế / Nhật Trụ / Bát Tự Dụng Thần* resonance with RFC 8785 `sha256`.
+8. **`sweep_past_years`** — Multi-year historical/forward sweep across `1..15` years (`years[]` or `{ fromYear, toYear }`) returning *Đại Hạn* palace transitions, *Lưu Niên* / *Tiểu Hạn* palaces, *Lưu Niên Tứ Hóa*, `topAnnualShifts` (`|annualDelta| >= 2`), `activeDinhTapHits`, and `sweepSha256`.
+9. **`rectify_birth_hour`** — 12-candidate Bayesian birth-hour rectification (`mode: "init" | "step"`) via Shannon entropy maximization over `PUBLIC_RECTIFICATION_QUESTIONS`, returning ranked candidates (`probMicro`), `entropyMillibits`, `status` (`COLLECTING | LOCKED | INVARIANT_INTERSECTION`), `lockedShichenBranch`, and `nextQuestion`.
+10. **`manage_dossier`** — Opt-in local Destiny Memory JSON store (`list`, `get`, `save_profile`, `log_verified_event`, `log_prediction`, `score_prediction`, `delete`) gated behind `SOVANA_DOSSIER_DIR`, strict ASCII slugs, symlink/traversal guards, `256 KB` cap, and atomic writes.
 
 ---
 

@@ -1,6 +1,6 @@
 [package]
 name = "sovana-geo-time"
-version = "0.3.1"
+version = "0.4.0"
 edition = "2021"
 license = "AGPL-3.0-only"
 description = "Zero-dependency Pure Rust NASA JPL DE440s ephemeris, VN/CN lunisolar calendar, Meeus True Solar Time, and Sexagenary Pillars engine — bit-exact RFC 8785 SHA-256 lockstep with TypeScript & Python"
