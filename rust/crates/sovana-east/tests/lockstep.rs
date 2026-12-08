@@ -125,6 +125,7 @@ fn build_full_stack_vectors(geo_ctx: &GeoTimeContext, target_count: usize) -> Ve
                 calendar_mode: Some(cm.unwrap_or(CalendarMode::VnHistorical)),
                 leap_month_policy: Some(lp.unwrap_or(LeapMonthPolicy::Split15)),
                 late_zi_policy: Some(lz.unwrap_or(LateZiPolicy::NextDay)),
+                time_mode: None,
                 migration_destination: mig.map(|s| LocationQuery::NameOrCode(s.to_string())),
             },
             gender: genders[i % 2],
@@ -223,6 +224,7 @@ fn build_full_stack_vectors(geo_ctx: &GeoTimeContext, target_count: usize) -> Ve
                 calendar_mode: Some(cm),
                 leap_month_policy: Some(lp),
                 late_zi_policy: Some(lz),
+                time_mode: None,
                 migration_destination,
             },
             gender,
@@ -331,6 +333,7 @@ fn ziwei_10000_trial_algebraic_invariants() {
                     LeapMonthPolicy::Keep
                 }),
                 late_zi_policy: None,
+                time_mode: None,
                 migration_destination: None,
             })
             .unwrap();
@@ -410,6 +413,7 @@ fn multi_layer_sihua_bac_phai_and_phi_cung_lockstep() {
             calendar_mode: Some(CalendarMode::VnHistorical),
             leap_month_policy: Some(LeapMonthPolicy::Keep),
             late_zi_policy: None,
+            time_mode: None,
             migration_destination: None,
         })
         .unwrap();
@@ -473,6 +477,7 @@ fn multi_layer_sihua_bac_phai_and_phi_cung_lockstep() {
             calendar_mode: Some(CalendarMode::VnHistorical),
             leap_month_policy: None,
             late_zi_policy: None,
+            time_mode: None,
             migration_destination: None,
         })
         .unwrap();
@@ -589,6 +594,7 @@ fn multi_layer_sihua_bac_phai_and_phi_cung_lockstep() {
                 calendar_mode: None,
                 leap_month_policy: None,
                 late_zi_policy: None,
+                time_mode: None,
                 migration_destination: None,
             })
             .unwrap();
@@ -641,6 +647,7 @@ fn structured_patterns_and_dinh_tap_cuc_lockstep() {
                 calendar_mode: Some(CalendarMode::VnHistorical),
                 leap_month_policy: None,
                 late_zi_policy: None,
+                time_mode: None,
                 migration_destination: None,
             })
             .unwrap();

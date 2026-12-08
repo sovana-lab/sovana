@@ -4,7 +4,10 @@
 
 pub mod core;
 
-pub use core::{EastSpecBuffers, SovanaEngineCore, canonical_json_str, sha256_canonical_str};
+pub use core::{
+    EastSpecBuffers, SovanaEngineCore, SovanaWestEngineCore, canonical_json_str,
+    sha256_canonical_str,
+};
 
 use wasm_bindgen::prelude::*;
 
@@ -215,6 +218,46 @@ impl SovanaWasmEngine {
         self.inner
             .load_western_ephemeris(svneph02_bin)
             .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "castWesternNatal")]
+    pub fn cast_western_natal(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.cast_western_natal(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeTransits")]
+    pub fn compute_transits(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.compute_transits(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeSynastry")]
+    pub fn compute_synastry(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.compute_synastry(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeProfections")]
+    pub fn compute_profections(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.compute_profections(input_json).map_err(to_js_err)
+    }
+}
+
+/// Lightweight West-only WASM engine requiring only `svneph02_1900_2100.bin` (~40ms cold-start).
+#[wasm_bindgen]
+pub struct SovanaWestWasmEngine {
+    inner: SovanaWestEngineCore,
+}
+
+#[wasm_bindgen]
+impl SovanaWestWasmEngine {
+    #[wasm_bindgen(constructor)]
+    pub fn new(svneph02_bin: &[u8]) -> Result<SovanaWestWasmEngine, JsError> {
+        let inner = SovanaWestEngineCore::from_svneph02(svneph02_bin).map_err(to_js_err)?;
+        Ok(Self { inner })
+    }
+
+    #[wasm_bindgen(js_name = "engineInfoJson")]
+    pub fn engine_info_json(&self) -> Result<String, JsError> {
+        self.inner.engine_info_json().map_err(to_js_err)
     }
 
     #[wasm_bindgen(js_name = "castWesternNatal")]

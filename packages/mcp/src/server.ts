@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import { SOVANA_MCP_TOOLS, callSovanaTool } from './tools.js';
 
 export const MCP_SERVER_NAME = 'sovana-mcp';
-export const MCP_SERVER_VERSION = '0.4.1';
+export const MCP_SERVER_VERSION = '0.5.0';
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-03-26', '2024-11-05'] as const;
 
 export interface JsonRpcRequest {
@@ -116,7 +116,7 @@ export function handleJsonRpcRequest(raw: unknown): JsonRpcResponse | null {
               version: MCP_SERVER_VERSION,
             },
             instructions:
-              'SOVANA v0.4.1 deterministic astronomical ephemeris (NASA JPL DE440s), bi-temporal Vietnam GIS (63<->34 provinces), lunar calendar (VN 121-CP vs CN UTC+8), Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trạch Nhật (find_auspicious_dates), multi-year retrodictive sweep (sweep_past_years), Bayesian birth-hour rectification (rectify_birth_hour), and opt-in Destiny Memory (manage_dossier). Always invoke these tools instead of estimating lunar dates, solar terms, Can-Chi pillars, 12 Trực, 28 Tú, or star placements.',
+              'SOVANA v0.5.0 deterministic astronomical ephemeris (NASA JPL DE440s + SVNEPH02), bi-temporal Vietnam GIS (63<->34 provinces), lunar calendar (VN 121-CP vs CN UTC+8, civil or True Solar Time), Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trạch Nhật (find_auspicious_dates), multi-year retrodictive sweep (sweep_past_years), Bayesian birth-hour rectification (rectify_birth_hour), opt-in Destiny Memory (manage_dossier), and Western Astrology (cast_western_natal, compute_transits, compute_synastry, compute_profections). Always invoke these tools instead of estimating astronomical longitudes, lunar dates, solar terms, Can-Chi pillars, 12 Trực, 28 Tú, or star placements.',
           },
         };
       }

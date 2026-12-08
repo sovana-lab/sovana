@@ -370,6 +370,8 @@ pub struct TransitsRequest {
 #[serde(rename_all = "camelCase")]
 pub struct TransitsResponse {
     pub contract_version: String,
+    pub engine: String,
+    pub ephemeris_source: EphemerisSource,
     pub transit_utc_iso: String,
     pub transit_bodies: Vec<BodyPlacement>,
     pub natal_to_transit_aspects: Vec<AspectEntry>,
@@ -398,6 +400,8 @@ pub struct CompositeMidpoint {
 #[serde(rename_all = "camelCase")]
 pub struct SynastryResponse {
     pub contract_version: String,
+    pub engine: String,
+    pub ephemeris_source: EphemerisSource,
     pub chart_a: NatalResponse,
     pub chart_b: NatalResponse,
     pub inter_aspects: Vec<AspectEntry>,

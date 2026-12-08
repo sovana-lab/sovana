@@ -14,7 +14,8 @@ use sovana_ephemeris::EphemerisEngine;
 use sovana_geo_time::{
     BRANCHES_VI, CalendarMode, ConvertLunarToSolarInput, ElectionalPersonalProfile,
     FindAuspiciousDatesInput, GeoTimeContext, LateZiPolicy, LeapMonthPolicy, LocationQuery,
-    LocationQueryObject, NormalizeBirthInput, is_valid_civil_date, js_round, sha256_canonical,
+    LocationQueryObject, NormalizeBirthInput, TimeMode, is_valid_civil_date, js_round,
+    sha256_canonical,
 };
 use sovana_solver::{
     BirthTimeCertaintyMode, BirthTimeWindow, CreateRectificationSessionOptions, HopBanMode,
@@ -173,6 +174,15 @@ fn parse_late_zi_policy(s: Option<&str>) -> Result<LateZiPolicy, String> {
     }
 }
 
+fn parse_time_mode(s: Option<&str>) -> Result<Option<TimeMode>, String> {
+    match s {
+        None => Ok(None),
+        Some("civil") => Ok(Some(TimeMode::Civil)),
+        Some("true-solar") => Ok(Some(TimeMode::TrueSolar)),
+        Some(other) => Err(format!("Invalid timeMode: {other}")),
+    }
+}
+
 fn parse_silo(s: Option<&str>) -> Result<ZiweiSilo, String> {
     match s {
         None | Some("nam-phai") => Ok(ZiweiSilo::NamPhai),
@@ -276,6 +286,7 @@ pub struct ConvertVietnamCalendarParams {
     pub calendar_mode: Option<String>,
     pub leap_month_policy: Option<String>,
     pub late_zi_policy: Option<String>,
+    pub time_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -289,6 +300,7 @@ pub struct CompileZiweiChartParams {
     pub gender: String,
     pub location: Option<String>,
     pub calendar_mode: Option<String>,
+    pub time_mode: Option<String>,
     pub silo: Option<String>,
     pub target_year: Option<i64>,
     pub include_patterns: Option<bool>,
@@ -311,6 +323,7 @@ pub struct CompileBaziChartParams {
     pub gender: String,
     pub location: Option<String>,
     pub calendar_mode: Option<String>,
+    pub time_mode: Option<String>,
     pub target_year: Option<i64>,
 }
 
@@ -335,6 +348,7 @@ pub struct HopBanPersonParams {
     pub gender: String,
     pub location: Option<String>,
     pub calendar_mode: Option<String>,
+    pub time_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -360,6 +374,7 @@ pub struct ElectionalBirthParams {
     pub gender: String,
     pub location: Option<String>,
     pub calendar_mode: Option<String>,
+    pub time_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -386,6 +401,7 @@ pub struct SweepPastYearsParams {
     pub gender: String,
     pub location: Option<String>,
     pub calendar_mode: Option<String>,
+    pub time_mode: Option<String>,
     pub silo: Option<String>,
     pub years: Option<Vec<i64>>,
     pub from_year: Option<i64>,
@@ -409,6 +425,7 @@ pub struct RectifyBirthHourParams {
     pub gender: String,
     pub location: Option<String>,
     pub calendar_mode: Option<String>,
+    pub time_mode: Option<String>,
     pub certainty_mode: Option<String>,
     pub birth_time_window: Option<String>,
     pub center_branch: Option<i64>,
@@ -427,6 +444,7 @@ struct PersonInput {
     gender: String,
     location: Option<String>,
     calendar_mode: Option<String>,
+    time_mode: Option<String>,
 }
 
 impl SovanaMcpEngine {
@@ -448,6 +466,7 @@ impl SovanaMcpEngine {
             None => "Hà Nội".to_string(),
         };
         let calendar_mode = parse_calendar_mode(p.calendar_mode.as_deref())?;
+        let time_mode = parse_time_mode(p.time_mode.as_deref())?;
 
         let temporal = self.geo.normalize_birth_temporal(&NormalizeBirthInput {
             year,
@@ -461,6 +480,7 @@ impl SovanaMcpEngine {
             calendar_mode: Some(calendar_mode),
             leap_month_policy: None,
             late_zi_policy: None,
+            time_mode,
             migration_destination: None,
         })?;
         let chart = self.east.compile_chart_ir(
@@ -550,6 +570,7 @@ impl SovanaMcpEngine {
         let is_leap_month = params.is_leap_month.unwrap_or(false);
         let leap_month_policy = parse_leap_policy(params.leap_month_policy.as_deref())?;
         let late_zi_policy = parse_late_zi_policy(params.late_zi_policy.as_deref())?;
+        let time_mode = parse_time_mode(params.time_mode.as_deref())?;
 
         if mode == "lunar_to_solar" {
             let lunar_year = validate_range_i64(params.year, "year", 1900, 2100)? as i32;
@@ -584,6 +605,7 @@ impl SovanaMcpEngine {
             calendar_mode: Some(calendar_mode),
             leap_month_policy: Some(leap_month_policy),
             late_zi_policy: Some(late_zi_policy),
+            time_mode,
             migration_destination: None,
         })?;
 
@@ -639,6 +661,7 @@ impl SovanaMcpEngine {
                 gender: params.gender,
                 location: params.location,
                 calendar_mode: params.calendar_mode,
+                time_mode: params.time_mode,
             },
             target_year,
             need_bac_phai,
@@ -821,6 +844,7 @@ impl SovanaMcpEngine {
                 gender: params.gender,
                 location: params.location,
                 calendar_mode: params.calendar_mode,
+                time_mode: params.time_mode,
             },
             target_year,
             false,
@@ -923,6 +947,7 @@ impl SovanaMcpEngine {
                 gender: params.person_a.gender,
                 location: params.person_a.location,
                 calendar_mode: params.person_a.calendar_mode,
+                time_mode: params.person_a.time_mode,
             },
             target_year,
             need_bp,
@@ -937,6 +962,7 @@ impl SovanaMcpEngine {
                 gender: params.person_b.gender,
                 location: params.person_b.location,
                 calendar_mode: params.person_b.calendar_mode,
+                time_mode: params.person_b.time_mode,
             },
             target_year,
             need_bp,
@@ -1011,6 +1037,7 @@ impl SovanaMcpEngine {
                     gender: b.gender,
                     location: b.location,
                     calendar_mode: b.calendar_mode,
+                    time_mode: b.time_mode,
                 },
                 None,
                 false,
@@ -1103,6 +1130,7 @@ impl SovanaMcpEngine {
                 gender: params.gender,
                 location: params.location,
                 calendar_mode: params.calendar_mode,
+                time_mode: params.time_mode,
             },
             None,
             need_bp,
@@ -1240,6 +1268,7 @@ impl SovanaMcpEngine {
             None => "Hà Nội".to_string(),
         };
         let calendar_mode = parse_calendar_mode(params.calendar_mode.as_deref())?;
+        let time_mode = parse_time_mode(params.time_mode.as_deref())?;
         let certainty_mode = parse_certainty_mode(params.certainty_mode.as_deref())?;
         let birth_time_window = parse_time_window(params.birth_time_window.as_deref())?;
         let center_branch = params
@@ -1288,9 +1317,15 @@ impl SovanaMcpEngine {
             calendar_mode: Some(calendar_mode),
             leap_month_policy: None,
             late_zi_policy: None,
+            time_mode,
             migration_destination: None,
         })?;
-        let corr_min = js_round(ref_temp.true_solar_time.total_correction_ms as f64 / 60_000.0);
+        let use_civil = time_mode == Some(TimeMode::Civil);
+        let corr_min = if use_civil {
+            0
+        } else {
+            js_round(ref_temp.true_solar_time.total_correction_ms as f64 / 60_000.0)
+        };
         let mut candidate_charts = Vec::with_capacity(12);
 
         for b in 0..12i64 {
@@ -1308,9 +1343,13 @@ impl SovanaMcpEngine {
                 calendar_mode: Some(calendar_mode),
                 leap_month_policy: None,
                 late_zi_policy: None,
+                time_mode,
                 migration_destination: None,
             })?;
-            if temporal.true_solar_time.shichen_branch != b as usize {
+            let active_branch = temporal
+                .effective_shichen_branch
+                .unwrap_or(temporal.true_solar_time.shichen_branch);
+            if active_branch != b as usize {
                 let mut matched = false;
                 let mut m_of_day = 0i64;
                 while m_of_day < 1440 {
@@ -1326,9 +1365,13 @@ impl SovanaMcpEngine {
                         calendar_mode: Some(calendar_mode),
                         leap_month_policy: None,
                         late_zi_policy: None,
+                        time_mode,
                         migration_destination: None,
                     })?;
-                    if cand.true_solar_time.shichen_branch == b as usize {
+                    let cand_branch = cand
+                        .effective_shichen_branch
+                        .unwrap_or(cand.true_solar_time.shichen_branch);
+                    if cand_branch == b as usize {
                         temporal = cand;
                         matched = true;
                         break;
@@ -1583,6 +1626,13 @@ impl SovanaMcpEngine {
         let resp =
             west_compute_profections(&self.ephemeris, &req, target_age).map_err(|e| e.to_string())?;
         serde_json::to_value(resp).map_err(|e| e.to_string())
+    }
+
+    pub fn manage_dossier(
+        &self,
+        params: crate::dossier::ManageDossierParams,
+    ) -> Result<Value, String> {
+        crate::dossier::handle_manage_dossier(self, params)
     }
 }
 

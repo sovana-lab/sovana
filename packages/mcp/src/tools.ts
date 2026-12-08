@@ -6,6 +6,7 @@ import {
   type LateZiPolicy,
   type LeapMonthPolicy,
   type LocationQuery,
+  type TimeMode,
 } from 'sovana-geo-time';
 import {
   type Gender,
@@ -190,6 +191,11 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
           enum: ['next-day', 'current-day'],
           description: 'Late Zi (23:00-24:00) day rollover policy (default "next-day").',
         },
+        timeMode: {
+          type: 'string',
+          enum: ['civil', 'true-solar'],
+          description: 'Clock basis: "true-solar" (default Meeus True Solar Time) or "civil" (local wall-clock time).',
+        },
       },
       required: ['year', 'month', 'day'],
       additionalProperties: false,
@@ -211,6 +217,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         gender: { type: 'string', enum: ['male', 'female'] },
         location: { type: 'string', description: 'Birthplace in Vietnam (default "Hà Nội").' },
         calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
         silo: {
           type: 'string',
           enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh', 'both', 'all'],
@@ -253,6 +260,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         gender: { type: 'string', enum: ['male', 'female'] },
         location: { type: 'string', description: 'Birthplace in Vietnam (default "Hà Nội").' },
         calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
         targetYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Optional transit year for Bazi Lưu Niên & 12 Lưu Nguyệt interactions.' },
       },
       required: ['year', 'month', 'day', 'hour', 'gender'],
@@ -310,6 +318,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             gender: { type: 'string', enum: ['male', 'female'] },
             location: { type: 'string' },
             calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
           additionalProperties: false,
@@ -326,6 +335,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             gender: { type: 'string', enum: ['male', 'female'] },
             location: { type: 'string' },
             calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
           additionalProperties: false,
@@ -397,6 +407,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             gender: { type: 'string', enum: ['male', 'female'] },
             location: { type: 'string' },
             calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
           additionalProperties: false,
@@ -422,6 +433,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         gender: { type: 'string', enum: ['male', 'female'] },
         location: { type: 'string', description: 'Birthplace in Vietnam (default "Hà Nội").' },
         calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
         silo: {
           type: 'string',
           enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'],
@@ -470,6 +482,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         gender: { type: 'string', enum: ['male', 'female'] },
         location: { type: 'string', description: 'Birthplace in Vietnam (default "Hà Nội").' },
         calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
         certaintyMode: {
           type: 'string',
           enum: ['UNKNOWN', 'TIME_WINDOW', 'EXACT_TIME'],
@@ -561,6 +574,7 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             gender: { type: 'string', enum: ['male', 'female'] },
             location: { type: 'string' },
             calendarMode: { type: 'string', enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'] },
+            timeMode: { type: 'string', enum: ['civil', 'true-solar'] },
             silo: { type: 'string', enum: ['nam-phai', 'toan-thu', 'bac-phai-phi-tinh'] },
           },
           required: ['year', 'month', 'day', 'hour', 'gender'],
@@ -716,6 +730,12 @@ function asLateZiPolicy(val: unknown): LateZiPolicy {
   throw new Error(`Invalid lateZiPolicy: ${fmtVal(val)}`);
 }
 
+function asTimeMode(val: unknown): TimeMode | undefined {
+  if (val === undefined) return undefined;
+  if (val === 'civil' || val === 'true-solar') return val;
+  throw new Error(`Invalid timeMode: ${fmtVal(val)}`);
+}
+
 function asSilo(val: unknown): ZiweiSilo {
   if (val === undefined || val === 'nam-phai') return 'nam-phai';
   if (val === 'toan-thu' || val === 'bac-phai-phi-tinh') return val;
@@ -818,6 +838,7 @@ function compilePerson(
   const gender = asGender(obj.gender);
   const location = asOptionalString(obj.location, 'location', 'Hà Nội');
   const calendarMode = asCalendarMode(obj.calendarMode);
+  const timeMode = asTimeMode(obj.timeMode);
 
   const temporal = bridgeNormalizeBirthTemporal({
     year,
@@ -828,6 +849,7 @@ function compilePerson(
     second: 0,
     location,
     calendarMode,
+    ...(timeMode !== undefined ? { timeMode } : {}),
   });
   const chart = bridgeCompileChartIR({
     temporal,
@@ -919,6 +941,7 @@ function build12ShichenCandidateCharts(
   gender: Gender,
   location: string,
   calendarMode: CalendarMode,
+  timeMode?: TimeMode,
 ) {
   const ref = bridgeNormalizeBirthTemporal({
     year,
@@ -929,8 +952,10 @@ function build12ShichenCandidateCharts(
     second: 0,
     location,
     calendarMode,
+    ...(timeMode !== undefined ? { timeMode } : {}),
   });
-  const corrMin = Math.round(ref.trueSolarTime.totalCorrectionMs / 60_000);
+  const corrMin =
+    timeMode === 'civil' ? 0 : Math.round(ref.trueSolarTime.totalCorrectionMs / 60_000);
   const charts = [];
 
   for (let b = 0; b < 12; b++) {
@@ -947,9 +972,11 @@ function build12ShichenCandidateCharts(
       second: 0,
       location,
       calendarMode,
+      ...(timeMode !== undefined ? { timeMode } : {}),
     });
 
-    if (temporal.trueSolarTime.shichenBranch !== b) {
+    const activeBranch = temporal.effectiveShichenBranch ?? temporal.trueSolarTime.shichenBranch;
+    if (activeBranch !== b) {
       let matched = false;
       for (let mOfDay = 0; mOfDay < 1440; mOfDay += 15) {
         const candTemporal = bridgeNormalizeBirthTemporal({
@@ -961,8 +988,11 @@ function build12ShichenCandidateCharts(
           second: 0,
           location,
           calendarMode,
+          ...(timeMode !== undefined ? { timeMode } : {}),
         });
-        if (candTemporal.trueSolarTime.shichenBranch === b) {
+        const candBranch =
+          candTemporal.effectiveShichenBranch ?? candTemporal.trueSolarTime.shichenBranch;
+        if (candBranch === b) {
           temporal = candTemporal;
           matched = true;
           break;
@@ -1044,6 +1074,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const isLeapMonth = asBool(args.isLeapMonth, 'isLeapMonth', false);
       const leapMonthPolicy = asLeapPolicy(args.leapMonthPolicy);
       const lateZiPolicy = asLateZiPolicy(args.lateZiPolicy);
+      const timeMode = asTimeMode(args.timeMode);
 
       if (mode === 'lunar_to_solar') {
         const lunarYear = asInt(args.year, 'year', 1900, 2100);
@@ -1079,6 +1110,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         calendarMode,
         leapMonthPolicy,
         lateZiPolicy,
+        ...(timeMode !== undefined ? { timeMode } : {}),
       });
       const isLunarDivergentVnCn =
         temporal.lunarVn.lunarYear !== temporal.lunarCn.lunarYear ||
@@ -1424,6 +1456,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const gender = asGender(args.gender);
       const location = asOptionalString(args.location, 'location', 'Hà Nội');
       const calendarMode = asCalendarMode(args.calendarMode);
+      const timeMode = asTimeMode(args.timeMode);
       const silo = asSilo(args.silo);
       const targetYears = parseSweepYears(args);
       const needBacPhai = silo === 'bac-phai-phi-tinh';
@@ -1437,6 +1470,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         second: 0,
         location,
         calendarMode,
+        ...(timeMode !== undefined ? { timeMode } : {}),
       });
       const baseChart = bridgeCompileChartIR({
         temporal,
@@ -1559,6 +1593,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const gender = asGender(args.gender);
       const location = asOptionalString(args.location, 'location', 'Hà Nội');
       const calendarMode = asCalendarMode(args.calendarMode);
+      const timeMode = asTimeMode(args.timeMode);
       const certaintyMode = asCertaintyMode(args.certaintyMode);
       const birthTimeWindow = asBirthTimeWindow(args.birthTimeWindow);
       const centerBranch =
@@ -1585,6 +1620,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         gender,
         location,
         calendarMode,
+        timeMode,
       );
       const session = bridgeCreateRectificationSessionFromCharts(candidateCharts, {
         mode: certaintyMode,

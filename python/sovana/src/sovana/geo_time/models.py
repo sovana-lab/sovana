@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr, field_validator
+from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr, field_validator, model_serializer
 
 CalendarMode = Literal["VN_UTC7", "CN_UTC8", "VN_HISTORICAL"]
 LeapMonthPolicy = Literal["keep", "split-15", "next-month", "prev-month"]
 LateZiPolicy = Literal["next-day", "current-day"]
+TimeMode = Literal["civil", "true-solar"]
 VietnamTzZone = Literal["VN_NORTH_DRV", "VN_SOUTH_RVN"]
 
 
@@ -220,6 +221,16 @@ class InputEcho(SovanaModel):
     calendar_mode: CalendarMode
     leap_month_policy: LeapMonthPolicy
     late_zi_policy: LateZiPolicy
+    time_mode: TimeMode | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize_input_echo(self, handler: Any) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        if data.get("timeMode") is None:
+            data.pop("timeMode", None)
+        if data.get("time_mode") is None:
+            data.pop("time_mode", None)
+        return data
 
 
 class NormalizedBirthTemporal(SovanaModel):
@@ -228,6 +239,8 @@ class NormalizedBirthTemporal(SovanaModel):
     location: ResolvedLocation
     timezone: TimezoneResolution
     true_solar_time: TrueSolarTimeResult
+    effective_shichen_branch: int | None = None
+    effective_shichen_branch_vi: str | None = None
     solar_term: SolarTermInfo
     lunar_vn: LunarDateResult
     lunar_cn: LunarDateResult
@@ -235,6 +248,19 @@ class NormalizedBirthTemporal(SovanaModel):
     pillars: SexagenaryPillars
     uncertainty: BoundaryUncertainty
     migration: MigrationAzimuthResult | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize_temporal(self, handler: Any) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        for key in (
+            "effectiveShichenBranch",
+            "effectiveShichenBranchVi",
+            "effective_shichen_branch",
+            "effective_shichen_branch_vi",
+        ):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
 
 
 ElectionalRating = Literal["CAT", "TRUNG", "HUNG"]

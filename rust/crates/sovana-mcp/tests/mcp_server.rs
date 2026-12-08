@@ -5,6 +5,9 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
+use sovana_mcp::dossier::{
+    DossierBirthParams, DossierEventInput, DossierPredictionInput, ManageDossierParams,
+};
 use sovana_mcp::engine::{
     CastIchingHexagramParams, CastWesternNatalParams, CompareChartsHopBanParams,
     CompileBaziChartParams, CompileZiweiChartParams, ComputeProfectionsParams,
@@ -26,9 +29,10 @@ fn load_engine() -> Arc<SovanaMcpEngine> {
 fn all_9_east_tools_execute_with_deterministic_sha256() {
     let engine = load_engine();
     let tools = SovanaMcpServer::tool_names();
-    assert_eq!(tools.len(), 13);
+    assert_eq!(tools.len(), 14);
     assert!(tools.contains(&"resolve_vietnam_location"));
     assert!(tools.contains(&"rectify_birth_hour"));
+    assert!(tools.contains(&"manage_dossier"));
 
     // 1. resolve_vietnam_location
     let loc = engine
@@ -55,6 +59,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
             calendar_mode: Some("VN_HISTORICAL".to_string()),
             leap_month_policy: None,
             late_zi_policy: None,
+            time_mode: None,
         })
         .unwrap();
     assert_eq!(cal["sha256"].as_str().unwrap().len(), 64);
@@ -70,6 +75,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
             gender: "male".to_string(),
             location: Some("Đà Nẵng".to_string()),
             calendar_mode: Some("VN_UTC7".to_string()),
+            time_mode: None,
             silo: Some("all".to_string()),
             target_year: Some(2026),
             include_patterns: Some(true),
@@ -95,6 +101,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
             gender: "male".to_string(),
             location: Some("Đà Nẵng".to_string()),
             calendar_mode: Some("VN_UTC7".to_string()),
+            time_mode: None,
             target_year: Some(2026),
         })
         .unwrap();
@@ -124,6 +131,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
                 gender: "male".to_string(),
                 location: Some("Hà Nội".to_string()),
                 calendar_mode: Some("VN_HISTORICAL".to_string()),
+                time_mode: None,
             },
             person_b: HopBanPersonParams {
                 label: Some("Lan".to_string()),
@@ -135,6 +143,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
                 gender: "female".to_string(),
                 location: Some("Đà Nẵng".to_string()),
                 calendar_mode: Some("VN_HISTORICAL".to_string()),
+                time_mode: None,
             },
             mode: Some("HON_NHAN".to_string()),
             silo: Some("nam-phai".to_string()),
@@ -169,6 +178,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
             gender: "female".to_string(),
             location: Some("Hà Nội".to_string()),
             calendar_mode: None,
+            time_mode: None,
             silo: None,
             years: None,
             from_year: Some(2024),
@@ -188,6 +198,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
             gender: "male".to_string(),
             location: Some("Hà Nội".to_string()),
             calendar_mode: None,
+            time_mode: None,
             certainty_mode: Some("UNKNOWN".to_string()),
             birth_time_window: None,
             center_branch: None,
@@ -204,7 +215,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
 #[test]
 fn all_4_western_tools_conform_to_west_v1_contract() {
     let engine = load_engine();
-    assert_eq!(SovanaMcpServer::tool_names().len(), 13);
+    assert_eq!(SovanaMcpServer::tool_names().len(), 14);
 
     let birth_a = WestBirthMomentParam {
         name: Some("Hanoi".into()),
@@ -249,6 +260,8 @@ fn all_4_western_tools_conform_to_west_v1_contract() {
         })
         .unwrap();
     assert_eq!(transits["contractVersion"], "west-v1");
+    assert_eq!(transits["ephemerisSource"], "SVNEPH02_JPL_DE440S");
+    assert!(transits["engine"].as_str().unwrap().starts_with("sovana-west/"));
     assert_eq!(transits["transitBodies"].as_array().unwrap().len(), 19);
 
     let syn = engine
@@ -266,6 +279,8 @@ fn all_4_western_tools_conform_to_west_v1_contract() {
         })
         .unwrap();
     assert_eq!(syn["contractVersion"], "west-v1");
+    assert_eq!(syn["ephemerisSource"], "SVNEPH02_JPL_DE440S");
+    assert!(syn["engine"].as_str().unwrap().starts_with("sovana-west/"));
     assert_eq!(syn["compositeMidpoints"].as_array().unwrap().len(), 19);
 
     let prof = engine
@@ -277,6 +292,176 @@ fn all_4_western_tools_conform_to_west_v1_contract() {
         .unwrap();
     assert_eq!(prof["contractVersion"], "west-v1");
     assert_eq!(prof["annualProfection"]["age"], 30);
+}
+
+#[test]
+fn manage_dossier_lifecycle_and_civil_time_mode() {
+    let engine = load_engine();
+    let tmp_dir = std::env::temp_dir().join(format!("sovana-dossier-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+
+    // Disabled by default when SOVANA_DOSSIER_DIR is unset
+    unsafe {
+        std::env::remove_var("SOVANA_DOSSIER_DIR");
+    }
+    let disabled = engine
+        .manage_dossier(ManageDossierParams {
+            action: "list".into(),
+            slug: None,
+            display_name: None,
+            relation: None,
+            career_context: None,
+            chart_sha256: None,
+            birth: None,
+            event: None,
+            prediction: None,
+            prediction_id: None,
+            outcome: None,
+            accuracy: None,
+        })
+        .unwrap();
+    assert_eq!(disabled["enabled"], false);
+
+    // Enable in temp dir and run full CRUD lifecycle
+    unsafe {
+        std::env::set_var("SOVANA_DOSSIER_DIR", &tmp_dir);
+    }
+    let saved = engine
+        .manage_dossier(ManageDossierParams {
+            action: "save_profile".into(),
+            slug: Some("alice_vn".into()),
+            display_name: Some("Alice".into()),
+            relation: Some("self".into()),
+            career_context: Some("Engineer".into()),
+            chart_sha256: None,
+            birth: Some(DossierBirthParams {
+                year: 2006,
+                month: 8,
+                day: 31,
+                hour: 9,
+                minute: Some(5),
+                gender: "male".into(),
+                location: Some("Điện Biên".into()),
+                calendar_mode: Some("VN_UTC7".into()),
+                time_mode: Some("civil".into()),
+                silo: None,
+            }),
+            event: None,
+            prediction: None,
+            prediction_id: None,
+            outcome: None,
+            accuracy: None,
+        })
+        .unwrap();
+    assert_eq!(saved["enabled"], true);
+    assert_eq!(saved["created"], true);
+    assert_eq!(saved["dossier"]["chartSha256"].as_str().unwrap().len(), 64);
+
+    let ev = engine
+        .manage_dossier(ManageDossierParams {
+            action: "log_verified_event".into(),
+            slug: Some("alice_vn".into()),
+            display_name: None,
+            relation: None,
+            career_context: None,
+            chart_sha256: None,
+            birth: None,
+            event: Some(DossierEventInput {
+                year: 2024,
+                palace: "Quan Lộc".into(),
+                summary: "University admission".into(),
+                matched_stars: Some(vec!["Hóa Khoa".into()]),
+                verified: Some(true),
+            }),
+            prediction: None,
+            prediction_id: None,
+            outcome: None,
+            accuracy: None,
+        })
+        .unwrap();
+    assert_eq!(ev["verifiedEventsCount"], 1);
+
+    let pred = engine
+        .manage_dossier(ManageDossierParams {
+            action: "log_prediction".into(),
+            slug: Some("alice_vn".into()),
+            display_name: None,
+            relation: None,
+            career_context: None,
+            chart_sha256: None,
+            birth: None,
+            event: None,
+            prediction: Some(DossierPredictionInput {
+                id: Some("p-2026".into()),
+                target_period: "2026-Q4".into(),
+                claim: "Launch milestone".into(),
+            }),
+            prediction_id: None,
+            outcome: None,
+            accuracy: None,
+        })
+        .unwrap();
+    assert_eq!(pred["predictionsCount"], 1);
+
+    let scored = engine
+        .manage_dossier(ManageDossierParams {
+            action: "score_prediction".into(),
+            slug: Some("alice_vn".into()),
+            display_name: None,
+            relation: None,
+            career_context: None,
+            chart_sha256: None,
+            birth: None,
+            event: None,
+            prediction: None,
+            prediction_id: Some("p-2026".into()),
+            outcome: Some("Shipped on time".into()),
+            accuracy: Some("hit".into()),
+        })
+        .unwrap();
+    assert_eq!(scored["accuracyStats"]["hit"], 1);
+
+    let got = engine
+        .manage_dossier(ManageDossierParams {
+            action: "get".into(),
+            slug: Some("alice_vn".into()),
+            display_name: None,
+            relation: None,
+            career_context: None,
+            chart_sha256: None,
+            birth: None,
+            event: None,
+            prediction: None,
+            prediction_id: None,
+            outcome: None,
+            accuracy: None,
+        })
+        .unwrap();
+    assert_eq!(got["found"], true);
+    assert_eq!(got["dossier"]["relation"], "self");
+
+    let del = engine
+        .manage_dossier(ManageDossierParams {
+            action: "delete".into(),
+            slug: Some("alice_vn".into()),
+            display_name: None,
+            relation: None,
+            career_context: None,
+            chart_sha256: None,
+            birth: None,
+            event: None,
+            prediction: None,
+            prediction_id: None,
+            outcome: None,
+            accuracy: None,
+        })
+        .unwrap();
+    assert_eq!(del["deleted"], true);
+
+    unsafe {
+        std::env::remove_var("SOVANA_DOSSIER_DIR");
+    }
+    let _ = std::fs::remove_dir_all(&tmp_dir);
 }
 
 #[tokio::test]

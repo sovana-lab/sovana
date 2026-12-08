@@ -127,6 +127,7 @@ fn generate_adversarial_vectors(ctx: &GeoTimeContext) -> Vec<NormalizeBirthInput
             calendar_mode,
             leap_month_policy,
             late_zi_policy,
+            time_mode: None,
             migration_destination,
         });
     };
@@ -272,6 +273,7 @@ fn generate_adversarial_vectors(ctx: &GeoTimeContext) -> Vec<NormalizeBirthInput
                     calendar_mode: Some(cm),
                     leap_month_policy: None,
                     late_zi_policy: Some(lz),
+                    time_mode: None,
                     migration_destination: None,
                 });
             }
@@ -548,6 +550,7 @@ fn smoking_guns_geo_tz_vincenty_jcs_sha256() {
             calendar_mode: None,
             leap_month_policy: None,
             late_zi_policy: None,
+            time_mode: None,
             migration_destination: None,
         })
         .unwrap();
@@ -564,6 +567,7 @@ fn smoking_guns_geo_tz_vincenty_jcs_sha256() {
             calendar_mode: None,
             leap_month_policy: None,
             late_zi_policy: None,
+            time_mode: None,
             migration_destination: None,
         })
         .unwrap();

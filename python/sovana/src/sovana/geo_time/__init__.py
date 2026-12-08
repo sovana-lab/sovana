@@ -79,6 +79,7 @@ from sovana.geo_time.models import (
     SexagenaryPillars,
     SolarDateResult,
     SolarTermInfo,
+    TimeMode,
     TimezoneResolution,
     TrueSolarTimeResult,
     VietnamTzZone,

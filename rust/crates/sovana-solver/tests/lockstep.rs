@@ -151,6 +151,7 @@ fn build_full_stack_vectors(geo_ctx: &GeoTimeContext, target_count: usize) -> Ve
                 calendar_mode: Some(cm.unwrap_or(CalendarMode::VnHistorical)),
                 leap_month_policy: Some(lp.unwrap_or(LeapMonthPolicy::Split15)),
                 late_zi_policy: Some(lz.unwrap_or(LateZiPolicy::NextDay)),
+                time_mode: None,
                 migration_destination: mig.map(|s| LocationQuery::NameOrCode(s.to_string())),
             },
             gender: genders[i % 2],
@@ -258,6 +259,7 @@ fn build_full_stack_vectors(geo_ctx: &GeoTimeContext, target_count: usize) -> Ve
                 calendar_mode: Some(cm),
                 leap_month_policy: Some(lp),
                 late_zi_policy: Some(lz),
+                time_mode: None,
                 migration_destination,
             },
             gender,
@@ -422,6 +424,7 @@ fn suite2_church_rosser_100_permutations_and_filters() {
             calendar_mode: Some(CalendarMode::VnUtc7),
             leap_month_policy: None,
             late_zi_policy: None,
+            time_mode: None,
             migration_destination: None,
         })
         .expect("temp");
@@ -511,6 +514,7 @@ fn suite3_extended_ast_and_v2_phi_tinh_lockstep() {
                 calendar_mode: None,
                 leap_month_policy: None,
                 late_zi_policy: None,
+                time_mode: None,
                 migration_destination: None,
             })
             .expect("t");
@@ -904,6 +908,7 @@ fn suite3_extended_ast_and_v2_phi_tinh_lockstep() {
                 calendar_mode: None,
                 leap_month_policy: None,
                 late_zi_policy: None,
+                time_mode: None,
                 migration_destination: None,
             })
             .expect("t");
@@ -1128,6 +1133,7 @@ fn suite4_hop_ban_36_pairs_3mode_lockstep() {
                     calendar_mode: Some(ps.cal),
                     leap_month_policy: None,
                     late_zi_policy: None,
+                    time_mode: None,
                     migration_destination: None,
                 })
                 .unwrap();
@@ -1307,6 +1313,7 @@ fn suite5_rectify_age_clamp_sessions_priors_and_invariant_intersection() {
                 calendar_mode: Some(CalendarMode::VnUtc7),
                 leap_month_policy: None,
                 late_zi_policy: None,
+                time_mode: None,
                 migration_destination: None,
             })
             .unwrap();

@@ -7,6 +7,7 @@ import {
   normalizeBirthTemporal,
   sha256Canonical,
   type CalendarMode,
+  type TimeMode,
 } from 'sovana-geo-time';
 import { compileChartIR, type Gender, type ZiweiSilo } from 'sovana-kernel';
 
@@ -33,6 +34,7 @@ export interface DossierBirthInput {
   gender: Gender;
   location: string;
   calendarMode: CalendarMode;
+  timeMode?: TimeMode | undefined;
   silo?: ZiweiSilo | undefined;
 }
 
@@ -305,6 +307,13 @@ function parseBirthInput(raw: unknown): DossierBirthInput {
   if (calRaw !== 'VN_HISTORICAL' && calRaw !== 'VN_UTC7' && calRaw !== 'CN_UTC8') {
     throw new Error('Field "birth.calendarMode" must be VN_HISTORICAL, VN_UTC7, or CN_UTC8');
   }
+  let timeMode: TimeMode | undefined;
+  if (obj.timeMode !== undefined) {
+    if (obj.timeMode !== 'civil' && obj.timeMode !== 'true-solar') {
+      throw new Error('Field "birth.timeMode" must be "civil" or "true-solar"');
+    }
+    timeMode = obj.timeMode;
+  }
   let silo: ZiweiSilo | undefined;
   if (obj.silo !== undefined) {
     if (obj.silo !== 'nam-phai' && obj.silo !== 'toan-thu' && obj.silo !== 'bac-phai-phi-tinh') {
@@ -321,6 +330,7 @@ function parseBirthInput(raw: unknown): DossierBirthInput {
     gender: obj.gender,
     location,
     calendarMode: calRaw,
+    ...(timeMode !== undefined ? { timeMode } : {}),
     ...(silo !== undefined ? { silo } : {}),
   };
 }
@@ -335,6 +345,7 @@ function computeChartShaForBirth(birth: DossierBirthInput): string {
     second: 0,
     location: birth.location,
     calendarMode: birth.calendarMode,
+    ...(birth.timeMode !== undefined ? { timeMode: birth.timeMode } : {}),
   });
   const chart = compileChartIR({
     temporal,

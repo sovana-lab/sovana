@@ -225,6 +225,7 @@ impl EastContext {
             calendar_mode: Some(input.calendar_mode.unwrap_or(CalendarMode::VnUtc7)),
             leap_month_policy: None,
             late_zi_policy: None,
+            time_mode: None,
             migration_destination: None,
         })?;
 

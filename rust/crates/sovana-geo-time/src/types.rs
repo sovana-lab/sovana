@@ -74,6 +74,24 @@ impl LateZiPolicy {
     }
 }
 
+/// Clock basis controlling whether local civil wall-clock time or Meeus True Solar Time drives shichen/lunar day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum TimeMode {
+    #[serde(rename = "civil")]
+    Civil,
+    #[serde(rename = "true-solar")]
+    TrueSolar,
+}
+
+impl TimeMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            TimeMode::Civil => "civil",
+            TimeMode::TrueSolar => "true-solar",
+        }
+    }
+}
+
 /// Vietnam historical timezone zone separated at the 17th parallel (17.006°N).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum VietnamTzZone {
@@ -540,6 +558,8 @@ pub struct NormalizeBirthInput {
     pub calendar_mode: Option<CalendarMode>,
     pub leap_month_policy: Option<LeapMonthPolicy>,
     pub late_zi_policy: Option<LateZiPolicy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_mode: Option<TimeMode>,
     pub migration_destination: Option<LocationQuery>,
 }
 
@@ -551,6 +571,8 @@ pub struct InputEcho {
     pub calendar_mode: CalendarMode,
     pub leap_month_policy: LeapMonthPolicy,
     pub late_zi_policy: LateZiPolicy,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_mode: Option<TimeMode>,
 }
 
 /// Complete normalized temporal envelope matching TS `NormalizedBirthTemporal`.
@@ -562,6 +584,10 @@ pub struct NormalizedBirthTemporal {
     pub location: ResolvedLocation,
     pub timezone: TimezoneResolution,
     pub true_solar_time: TrueSolarTimeResult,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_shichen_branch: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_shichen_branch_vi: Option<String>,
     pub solar_term: SolarTermInfo,
     pub lunar_vn: LunarDateResult,
     pub lunar_cn: LunarDateResult,

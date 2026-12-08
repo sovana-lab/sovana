@@ -8,7 +8,7 @@ import math
 from typing import Any
 
 from sovana.geo_time.data import load_ephemeris
-from sovana.geo_time.ephemeris import find_solar_term_at, format_iso_date, js_round
+from sovana.geo_time.ephemeris import BRANCHES_VI, find_solar_term_at, format_iso_date, js_round
 from sovana.geo_time.geo import resolve_location
 from sovana.geo_time.lunar import compute_sexagenary_pillars, solar_to_lunar
 from sovana.geo_time.models import (
@@ -19,8 +19,9 @@ from sovana.geo_time.models import (
     LeapMonthPolicy,
     NormalizedBirthTemporal,
     SovanaModel,
+    TimeMode,
 )
-from sovana.geo_time.solar_time import compute_true_solar_time
+from sovana.geo_time.solar_time import branch_from_solar_ms_of_day, compute_true_solar_time
 from sovana.geo_time.tz import resolve_historical_timezone
 from sovana.geo_time.vincenty import compute_migration_azimuth
 
@@ -75,6 +76,7 @@ def normalize_birth_temporal(
     calendar_mode: CalendarMode = "VN_HISTORICAL",
     leap_month_policy: LeapMonthPolicy = "keep",
     late_zi_policy: LateZiPolicy = "next-day",
+    time_mode: TimeMode | None = None,
     migration_destination: str | dict[str, Any] | None = None,
 ) -> NormalizedBirthTemporal:
     eph = load_ephemeris()
@@ -104,8 +106,16 @@ def normalize_birth_temporal(
     )
 
     solar_term = find_solar_term_at(eph, tst.instant_unix_ms)
-    lunar_vn = solar_to_lunar(eph, tst.true_solar_epoch_day, "VN_UTC7", leap_month_policy)
-    lunar_cn = solar_to_lunar(eph, tst.true_solar_epoch_day, "CN_UTC8", leap_month_policy)
+    use_civil_time = time_mode == "civil"
+    civil_ms_of_day = (hour * 3600 + minute * 60 + second) * 1000
+    civil_shichen_branch = branch_from_solar_ms_of_day(civil_ms_of_day)
+    civil_is_late_zi = civil_shichen_branch == 0 and civil_ms_of_day >= 82_800_000
+    active_epoch_day = tst.local_epoch_day if use_civil_time else tst.true_solar_epoch_day
+    active_shichen_branch = civil_shichen_branch if use_civil_time else tst.shichen_branch
+    active_is_late_zi = civil_is_late_zi if use_civil_time else tst.is_late_zi
+
+    lunar_vn = solar_to_lunar(eph, active_epoch_day, "VN_UTC7", leap_month_policy)
+    lunar_cn = solar_to_lunar(eph, active_epoch_day, "CN_UTC8", leap_month_policy)
 
     if calendar_mode == "CN_UTC8":
         lunar_active = lunar_cn
@@ -123,9 +133,9 @@ def normalize_birth_temporal(
         eph=eph,
         instant_unix_ms=tst.instant_unix_ms,
         lunar_year=lunar_active.lunar_year,
-        true_solar_epoch_day=tst.true_solar_epoch_day,
-        shichen_branch=tst.shichen_branch,
-        is_late_zi=tst.is_late_zi,
+        true_solar_epoch_day=active_epoch_day,
+        shichen_branch=active_shichen_branch,
+        is_late_zi=active_is_late_zi,
         late_zi_policy=late_zi_policy,
     )
 
@@ -159,10 +169,13 @@ def normalize_birth_temporal(
             calendar_mode=calendar_mode,
             leap_month_policy=leap_month_policy,
             late_zi_policy=late_zi_policy,
+            time_mode=time_mode,
         ),
         location=loc,
         timezone=tz,
         true_solar_time=tst,
+        effective_shichen_branch=active_shichen_branch if use_civil_time else None,
+        effective_shichen_branch_vi=BRANCHES_VI[active_shichen_branch] if use_civil_time else None,
         solar_term=solar_term,
         lunar_vn=lunar_vn,
         lunar_cn=lunar_cn,

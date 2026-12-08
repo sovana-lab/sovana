@@ -112,7 +112,11 @@ def cast_ziwei_chart(
     d = temporal.lunar_active.lunar_day
     y_stem = temporal.pillars.lunar_year_pillar.stem_index
     y_branch = temporal.pillars.lunar_year_pillar.branch_index
-    h_branch = temporal.true_solar_time.shichen_branch
+    h_branch = (
+        temporal.effective_shichen_branch
+        if temporal.effective_shichen_branch is not None
+        else temporal.true_solar_time.shichen_branch
+    )
 
     is_yang_stem = y_stem % 2 == 0
     direction: Direction = 1 if is_yang_stem == (gender == "male") else -1

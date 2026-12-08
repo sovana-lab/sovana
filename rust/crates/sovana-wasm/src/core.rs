@@ -549,3 +549,58 @@ impl SovanaEngineCore {
         canonical_json(&out)
     }
 }
+
+/// Lightweight West-only in-memory engine holding only `SVNEPH02` ephemeris for fast serverless cold starts.
+pub struct SovanaWestEngineCore {
+    pub ephemeris: EphemerisEngine<'static>,
+}
+
+impl SovanaWestEngineCore {
+    pub fn from_svneph02(svneph02_bin: &[u8]) -> Result<Self, String> {
+        let ephemeris = EphemerisEngine::from_svneph02_owned(svneph02_bin.to_vec())
+            .map_err(|e| format!("Failed to load SVNEPH02 binary: {e}"))?;
+        Ok(Self { ephemeris })
+    }
+
+    pub fn engine_info_json(&self) -> Result<String, String> {
+        canonical_json(&serde_json::json!({
+            "engine": "sovana-west-wasm",
+            "version": env!("CARGO_PKG_VERSION"),
+            "runtime": "server-only-wasm",
+            "ephemerisSource": "SVNEPH02_JPL_DE440S",
+        }))
+    }
+
+    pub fn cast_western_natal(&self, input_json: &str) -> Result<String, String> {
+        let req: NatalRequest = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid castWesternNatal JSON: {e}"))?;
+        let out = west_cast_natal(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_transits(&self, input_json: &str) -> Result<String, String> {
+        let req: TransitsRequest = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeTransits JSON: {e}"))?;
+        let out = west_compute_transits(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_synastry(&self, input_json: &str) -> Result<String, String> {
+        let req: SynastryRequest = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeSynastry JSON: {e}"))?;
+        let out = west_compute_synastry(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_profections(&self, input_json: &str) -> Result<String, String> {
+        let req: ComputeProfectionsInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeProfections JSON: {e}"))?;
+        let natal_req = NatalRequest {
+            birth: req.birth,
+            options: req.options,
+        };
+        let out = west_compute_profections(&self.ephemeris, &natal_req, req.target_age)
+            .map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+}

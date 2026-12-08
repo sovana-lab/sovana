@@ -116,7 +116,9 @@ pub fn cast_ziwei_chart(
 
     let y_s = temporal.pillars.lunar_year_pillar.stem_index;
     let y_b = temporal.pillars.lunar_year_pillar.branch_index;
-    let h_b = temporal.true_solar_time.shichen_branch as i64;
+    let h_b = temporal
+        .effective_shichen_branch
+        .unwrap_or(temporal.true_solar_time.shichen_branch) as i64;
 
     let is_yang = y_s.is_multiple_of(2);
     let direction: i8 = if is_yang == (gender == Gender::Male) {

@@ -1,12 +1,12 @@
 //! Full birth temporal normalization matching `packages/geo-time/src/canonical.ts`.
 
-use crate::ephemeris::{floor_mod, format_iso_date, js_round};
+use crate::ephemeris::{BRANCHES_VI, floor_mod, format_iso_date, js_round};
 use crate::geo::GeoIndex;
 use crate::lunar::{LunarCache, compute_sexagenary_pillars};
-use crate::solar_time::compute_true_solar_time;
+use crate::solar_time::{branch_from_solar_ms_of_day, compute_true_solar_time};
 use crate::types::{
     BoundaryUncertainty, CalendarMode, EphemerisTable, InputEcho, LateZiPolicy, LeapMonthPolicy,
-    NormalizeBirthInput, NormalizedBirthTemporal, TimezoneQuery, TrueSolarTimeInput,
+    NormalizeBirthInput, NormalizedBirthTemporal, TimeMode, TimezoneQuery, TrueSolarTimeInput,
     TzRegimesSpec,
 };
 use crate::tz::resolve_historical_timezone;
@@ -55,15 +55,37 @@ pub fn normalize_birth_temporal(
     });
 
     let solar_term = eph.find_solar_term_at(true_solar_time.instant_unix_ms)?;
+    let time_mode = input.time_mode;
+    let use_civil_time = time_mode == Some(TimeMode::Civil);
+    let civil_ms_of_day =
+        ((input.hour as i64) * 3600 + (input.minute as i64) * 60 + (second as i64)) * 1000;
+    let civil_shichen_branch = branch_from_solar_ms_of_day(civil_ms_of_day);
+    let civil_is_late_zi = civil_shichen_branch == 0 && civil_ms_of_day >= 82_800_000;
+    let active_epoch_day = if use_civil_time {
+        true_solar_time.local_epoch_day
+    } else {
+        true_solar_time.true_solar_epoch_day
+    };
+    let active_shichen_branch = if use_civil_time {
+        civil_shichen_branch
+    } else {
+        true_solar_time.shichen_branch
+    };
+    let active_is_late_zi = if use_civil_time {
+        civil_is_late_zi
+    } else {
+        true_solar_time.is_late_zi
+    };
+
     let lunar_vn = lunar_cache.solar_to_lunar(
         eph,
-        true_solar_time.true_solar_epoch_day,
+        active_epoch_day,
         CalendarMode::VnUtc7,
         leap_month_policy,
     );
     let lunar_cn = lunar_cache.solar_to_lunar(
         eph,
-        true_solar_time.true_solar_epoch_day,
+        active_epoch_day,
         CalendarMode::CnUtc8,
         leap_month_policy,
     );
@@ -83,9 +105,9 @@ pub fn normalize_birth_temporal(
         eph,
         true_solar_time.instant_unix_ms,
         lunar_active.lunar_year,
-        true_solar_time.true_solar_epoch_day,
-        true_solar_time.shichen_branch,
-        true_solar_time.is_late_zi,
+        active_epoch_day,
+        active_shichen_branch,
+        active_is_late_zi,
         late_zi_policy,
     );
 
@@ -153,10 +175,21 @@ pub fn normalize_birth_temporal(
             calendar_mode,
             leap_month_policy,
             late_zi_policy,
+            time_mode,
         },
         location,
         timezone,
         true_solar_time,
+        effective_shichen_branch: if use_civil_time {
+            Some(active_shichen_branch)
+        } else {
+            None
+        },
+        effective_shichen_branch_vi: if use_civil_time {
+            Some(BRANCHES_VI[active_shichen_branch].to_string())
+        } else {
+            None
+        },
         solar_term,
         lunar_vn,
         lunar_cn,

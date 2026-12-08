@@ -247,7 +247,7 @@ pub fn compute_transits(
     let (tr_jd_tt, _) = jd_ut_to_jd_tt(tr_jd_ut);
     let ayanamsa_deg = compute_ayanamsa_deg(opts.zodiac, opts.ayanamsa, tr_jd_tt);
 
-    let (mut transit_bodies, _) = build_placements(
+    let (mut transit_bodies, transit_source) = build_placements(
         eph,
         tr_jd_tt,
         ayanamsa_deg,
@@ -268,6 +268,8 @@ pub fn compute_transits(
 
     let mut resp = TransitsResponse {
         contract_version: CONTRACT_VERSION.to_string(),
+        engine: ENGINE_VERSION.to_string(),
+        ephemeris_source: transit_source,
         transit_utc_iso: req.transit_utc_iso.clone(),
         transit_bodies,
         natal_to_transit_aspects,
@@ -322,8 +324,11 @@ pub fn compute_synastry(
         })
         .collect();
 
+    let synastry_source = chart_a.ephemeris_source;
     let mut resp = SynastryResponse {
         contract_version: CONTRACT_VERSION.to_string(),
+        engine: ENGINE_VERSION.to_string(),
+        ephemeris_source: synastry_source,
         chart_a,
         chart_b,
         inter_aspects,

@@ -1,5 +1,6 @@
 //! Native `rmcp` ServerHandler + Streamable HTTP Axum router for `sovana-mcp`.
 
+use crate::dossier::ManageDossierParams;
 use crate::engine::{
     CastIchingHexagramParams, CastWesternNatalParams, CompareChartsHopBanParams,
     CompileBaziChartParams, CompileZiweiChartParams, ComputeProfectionsParams,
@@ -53,6 +54,7 @@ impl SovanaMcpServer {
                 "find_auspicious_dates" => "find_auspicious_dates",
                 "sweep_past_years" => "sweep_past_years",
                 "rectify_birth_hour" => "rectify_birth_hour",
+                "manage_dossier" => "manage_dossier",
                 "cast_western_natal" => "cast_western_natal",
                 "compute_transits" => "compute_transits",
                 "compute_synastry" => "compute_synastry",
@@ -237,6 +239,23 @@ impl SovanaMcpServer {
     }
 
     #[tool(
+        name = "manage_dossier",
+        description = "Opt-in local Destiny Memory JSON store for user profiles, chartSha256 anchors, verified past milestones, and scored predictions. Disabled unless SOVANA_DOSSIER_DIR is explicitly configured.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn manage_dossier(
+        &self,
+        Parameters(params): Parameters<ManageDossierParams>,
+    ) -> CallToolResult {
+        to_tool_result("manage_dossier", self.engine.manage_dossier(params))
+    }
+
+    #[tool(
         name = "cast_western_natal",
         description = "Compute a deterministic Western natal chart (SVNEPH02 NASA JPL DE440s + Small-Body SPK, 9 house systems with >=66.55 deg Polar Fallback, Tropical & 5 Sidereal ayanamsas, Aspects, Hellenistic Dignities & Lots) with RFC 8785 SHA-256.",
         annotations(
@@ -312,7 +331,7 @@ impl SovanaMcpServer {
 impl ServerHandler for SovanaMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
-            "SOVANA native Rust MCP server (NASA JPL DE440s, Vietnam bi-temporal GIS, Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trach Nhat, Retrodictive Sweep, Birth-Hour Rectification).",
+            "SOVANA v0.5.0 native Rust MCP server (NASA JPL DE440s, Vietnam bi-temporal GIS, Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trach Nhat, Retrodictive Sweep, Birth-Hour Rectification, opt-in Destiny Memory manage_dossier, and Western Astrology: cast_western_natal, compute_transits, compute_synastry, compute_profections).",
         )
     }
 }

@@ -320,9 +320,14 @@
     },
     "TransitsResponse": {
       "type": "object",
-      "required": ["contractVersion", "transitUtcIso", "transitBodies", "natalToTransitAspects", "sha256"],
+      "required": ["contractVersion", "engine", "ephemerisSource", "transitUtcIso", "transitBodies", "natalToTransitAspects", "sha256"],
       "properties": {
         "contractVersion": { "const": "west-v1" },
+        "engine": { "type": "string" },
+        "ephemerisSource": {
+          "type": "string",
+          "enum": ["SVNEPH02_JPL_DE440S", "JPL_SPK_DIRECT", "VSOP87D_ELP2000_FALLBACK", "STUB_PREVIEW"]
+        },
         "transitUtcIso": { "type": "string", "format": "date-time" },
         "transitBodies": { "type": "array", "items": { "$ref": "#/$defs/BodyPlacement" } },
         "natalToTransitAspects": { "type": "array", "items": { "$ref": "#/$defs/AspectEntry" } },
@@ -341,9 +346,14 @@
     },
     "SynastryResponse": {
       "type": "object",
-      "required": ["contractVersion", "chartA", "chartB", "interAspects", "compositeMidpoints", "sha256"],
+      "required": ["contractVersion", "engine", "ephemerisSource", "chartA", "chartB", "interAspects", "compositeMidpoints", "sha256"],
       "properties": {
         "contractVersion": { "const": "west-v1" },
+        "engine": { "type": "string" },
+        "ephemerisSource": {
+          "type": "string",
+          "enum": ["SVNEPH02_JPL_DE440S", "JPL_SPK_DIRECT", "VSOP87D_ELP2000_FALLBACK", "STUB_PREVIEW"]
+        },
         "chartA": { "$ref": "#/$defs/NatalResponse" },
         "chartB": { "$ref": "#/$defs/NatalResponse" },
         "interAspects": { "type": "array", "items": { "$ref": "#/$defs/AspectEntry" } },
