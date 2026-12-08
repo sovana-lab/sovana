@@ -42,7 +42,18 @@
         {
           "id": "A2",
           "title": "Port sovana-kernel to crates/sovana-east with SHA-256 lockstep",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T14:40:21Z",
+          "metrics": {
+            "testsPassed": 10,
+            "eastTestsPassed": 5,
+            "fullStack1200Sha256": "86898e529ca5938e62025ca9c8b24a90cbee57a76cde3d3ed43caec7bbfb69ea",
+            "algebraicTrials": 10000,
+            "patternsAggSha256": "c9c39a539e4c6216f95e4ef3078dccf73468ee3f889cac032c398e30ca2fbb95",
+            "dinhTapAggSha256": "ce9faf6c9a67ebc8e633fb2cb4794dafaacabe55ba4042b0799f4de4fe071689",
+            "mismatches": 0,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Implement clean-room Pure Rust Ziwei (Nam Phai, Toan Thu, Bac Phai Phi Tinh), Bazi, Liuyao, Patterns, and Sihua loading specs/data buffers.",
             "Prove 100% bit-exact RFC 8785 SHA-256 lockstep against packages/kernel golden vectors."

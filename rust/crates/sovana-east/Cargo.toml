@@ -1,0 +1,16 @@
+[package]
+name = "sovana-east"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure Rust Zi Wei Dou Shu (Nam Phai, Toan Thu, Bac Phai Phi Tinh), Bazi, Liuyao, Multi-Layer Si Hua, and 3-Tier Pattern engine — bit-exact RFC 8785 SHA-256 lockstep with TypeScript & Python"
+
+[lib]
+name = "sovana_east"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sovana-geo-time = { path = "../sovana-geo-time" }

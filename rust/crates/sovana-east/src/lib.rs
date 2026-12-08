@@ -1,0 +1,27 @@
+//! Pure Rust Eastern astrology calculation engine (`sovana-east`), porting
+//! `packages/kernel` with 100% bit-exact RFC 8785 JCS SHA-256 lockstep.
+//! Zero filesystem I/O, zero `tokio`, `wasm32-unknown-unknown`-compatible.
+
+pub mod bazi;
+pub mod core;
+pub mod liuyao;
+pub mod normalize;
+pub mod patterns;
+pub mod sihua;
+pub mod types;
+pub mod ziwei;
+
+pub use bazi::{ELEMENTS_VI, cast_bazi_chart, compute_bazi_trang_sinh, compute_ten_god_index, stem_element_index};
+pub use core::{EastContext, compute_empirical_forks};
+pub use liuyao::{analyze_liuyao_focus_target, cast_liuyao_chart, compute_liuyao_relative_vi, derive_mai_hoa_lines};
+pub use normalize::{
+    parse_bazi_axiom, parse_liuyao_axiom, parse_ziwei_axiom, parse_ziwei_pattern_catalog,
+};
+pub use patterns::{detect_dinh_tap_cuc, detect_structured_patterns};
+pub use sihua::{
+    analyze_ziwei_multi_layer_sihua, build_palace_canon_map, build_phi_cung_matrix,
+    detect_palace_tu_hoa, find_ziwei_palace, get_palace_group, get_sihua_tuple_by_stem,
+    normalize_palace_key, resolve_dong_han, resolve_lai_nhan_cung, resolve_sihua_placements,
+};
+pub use types::*;
+pub use ziwei::{cast_ziwei_chart, compare_code_point, sexagenary_index};
