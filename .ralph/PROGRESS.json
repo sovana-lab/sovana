@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "branch": "feat/rust-kernel-western",
+  "contract": "specs/west/west-api-contract.v1.json",
+  "policy": {
+    "license": "AGPL-3.0-only",
+    "cleanRoomOnly": true,
+    "serverOnlyWasmForVercelFree": true,
+    "forbiddenDeps": ["swisseph", "sweph", "libswe-sys", "pymeeus", "cc-by-nc-sa"]
+  },
+  "stages": [
+    {
+      "id": "A",
+      "name": "Stage A — Pure Rust East Core + Server-Side WASM + MCP",
+      "milestones": [
+        {
+          "id": "A1",
+          "title": "Reorganize Rust workspace & complete sovana-geo-time parity",
+          "status": "pending",
+          "scope": [
+            "Promote rust/ workspace with crates/sovana-geo-time (plus RFC 8785 JCS + SHA-256, VN bi-temporal GIS, TZ regimes, Vincenty, electional 12 Truc / 28 Tu).",
+            "Add golden lockstep test verifying 100% SHA-256 parity with packages/geo-time."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml --workspace",
+            "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings"
+          ]
+        },
+        {
+          "id": "A2",
+          "title": "Port sovana-kernel to crates/sovana-east with SHA-256 lockstep",
+          "status": "pending",
+          "scope": [
+            "Implement clean-room Pure Rust Ziwei (Nam Phai, Toan Thu, Bac Phai Phi Tinh), Bazi, Liuyao, Patterns, and Sihua loading specs/data buffers.",
+            "Prove 100% bit-exact RFC 8785 SHA-256 lockstep against packages/kernel golden vectors."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml --workspace",
+            "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings"
+          ]
+        },
+        {
+          "id": "A3",
+          "title": "Port sovana-solver to crates/sovana-solver with SHA-256 lockstep",
+          "status": "pending",
+          "scope": [
+            "Implement Pure Rust DAG, Hop Ban, Bayesian Birth-Hour Rectification, and Scoring.",
+            "Prove 100% bit-exact SHA-256 lockstep against packages/solver golden vectors."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml --workspace",
+            "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings"
+          ]
+        },
+        {
+          "id": "A4",
+          "title": "Build crates/sovana-wasm (server-side Node/Vercel WASM) & lockstep bridge",
+          "status": "pending",
+          "scope": [
+            "Add crates/sovana-wasm exporting deterministic East APIs via wasm-bindgen targeting nodejs/bundler (server-side only, never browser client).",
+            "Add Node 22 verification test invoking compiled WASM and asserting 0 SHA-256 mismatches vs TS golden suite."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml --workspace",
+            "cargo check --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown -p sovana-wasm"
+          ]
+        },
+        {
+          "id": "A5",
+          "title": "Build native crates/sovana-mcp (rmcp) & wire WASM backend into packages/mcp",
+          "status": "pending",
+          "scope": [
+            "Create crates/sovana-mcp using official rmcp SDK (stdio + Streamable HTTP) exposing all East tools.",
+            "Ensure packages/mcp stays green on pnpm build, typecheck, test, validate:plugin, verify:lockstep."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml --workspace",
+            "pnpm test",
+            "pnpm verify:lockstep"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Stage B — SVNEPH02 (NASA JPL DE440s) + Western Astrology v1 + MCP",
+      "milestones": [
+        {
+          "id": "B1",
+          "title": "Compile SVNEPH02 compact Chebyshev binary from NASA JPL DE440s + Small-Body SPK",
+          "status": "pending",
+          "scope": [
+            "Extend python/tools/ephemeris_compiler to build SVNEPH02 (1900-2100) for Sun, Moon, Mercury..Pluto, Chiron, Ceres, Pallas, Juno, Vesta, Mean/True Lunar Nodes, Mean/True Lilith.",
+            "Enforce binary size < 1.5 MB and self-verify Chebyshev interpolation error < 0.5 arcsecond against Skyfield JPL DE440s."
+          ],
+          "verify": [
+            "uv run pytest python/tools/tests"
+          ]
+        },
+        {
+          "id": "B2",
+          "title": "Implement crates/sovana-ephemeris (SVNEPH02 + DAF/SPK Type 2 + VSOP87D fallback)",
+          "status": "pending",
+          "scope": [
+            "Implement zero-dep Pure Rust Clenshaw Chebyshev evaluator + analytical velocity derivative (retrograde/stationary detection), clean-room DAF/SPK Type 2 reader, and VSOP87D+ELP2000 fallback for out-of-range years.",
+            "Include ΔT (Espenak & Meeus), IAU 2000B Nutation, True Obliquity, GMST/GAST/LST."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml -p sovana-ephemeris",
+            "cargo clippy --manifest-path rust/Cargo.toml -p sovana-ephemeris --all-targets -- -D warnings"
+          ]
+        },
+        {
+          "id": "B3",
+          "title": "Implement crates/sovana-west Core (Tropical/Sidereal, 9 Houses + Polar Fallback, Aspects)",
+          "status": "pending",
+          "scope": [
+            "Implement Ascendant, MC, Vertex, 9 House Systems (Whole Sign, Placidus, Koch, Porphyry, Equal, Regiomontanus, Campanus, Alcabitius, Topocentric) with deterministic Polar Fallback for |lat| >= 66.55 deg.",
+            "Implement Major/Minor Aspects (applying/separating via dλ/dt, out-of-sign), Declination Parallel/Contraparallel, Out-of-Bounds, Antiscia."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml -p sovana-west",
+            "cargo clippy --manifest-path rust/Cargo.toml -p sovana-west --all-targets -- -D warnings"
+          ]
+        },
+        {
+          "id": "B4",
+          "title": "Implement Hellenistic Dignities, Lots, Profections, Transits, Returns & Synastry",
+          "status": "pending",
+          "scope": [
+            "Implement Sect (Day/Night), Essential Dignities (Domicile, Exaltation, Egyptian/Ptolemaic Terms, Dorothean Triplicity, Decans, Detriment, Fall, Peregrine, Mutual Reception, Hayz, Combust/Cazimi).",
+            "Implement Hellenistic Lots (Fortune, Spirit, Eros, Necessity), Annual Profections, Transits, Solar/Lunar Returns, Synastry & Composite Midpoints conforming strictly to specs/west/west-api-contract.v1.json with RFC 8785 SHA-256."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml -p sovana-west",
+            "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings"
+          ]
+        },
+        {
+          "id": "B5",
+          "title": "Expose Western tools in sovana-wasm, packages/mcp, and native sovana-mcp",
+          "status": "pending",
+          "scope": [
+            "Export cast_western_natal, compute_transits, compute_synastry, compute_profections in sovana-wasm, packages/mcp, and crates/sovana-mcp.",
+            "Validate JSON outputs directly against specs/west/west-api-contract.v1.json."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml --workspace",
+            "cargo check --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown -p sovana-wasm",
+            "pnpm test"
+          ]
+        },
+        {
+          "id": "B6",
+          "title": "Differential Oracle Verification (< 1 arcsec) & Stage B Final Gate",
+          "status": "pending",
+          "scope": [
+            "Run offline differential verification across 1,000+ randomized dates/latitudes (including polar circles, retrograde stations, cusp boundaries) verifying < 1.0 arcsecond error vs JPL/Swiss Ephemeris reference oracle and 0 NaN/Inf.",
+            "Write .ralph/DONE summarizing final metrics, binary sizes, and commit SHAs."
+          ],
+          "verify": [
+            "cargo test --manifest-path rust/Cargo.toml --workspace",
+            "pnpm build",
+            "pnpm typecheck",
+            "pnpm test",
+            "pnpm verify:lockstep"
+          ]
+        }
+      ]
+    }
+  ]
+}
