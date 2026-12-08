@@ -262,7 +262,28 @@
         {
           "id": "B6",
           "title": "Differential Oracle Verification (< 1 arcsec) & Stage B Final Gate",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T16:36:14Z",
+          "metrics": {
+            "oracleVectors": 1024,
+            "maxJdUtErrMs": 0.0,
+            "maxBodyErrArcsec": 0.36948,
+            "maxAngleErrArcsec": 0.00881,
+            "nanInfCount": 0,
+            "sha256MismatchCount": 0,
+            "polarFallbackMismatchCount": 0,
+            "rustDifferentialCases": 1024,
+            "rustWorkspaceTestsPassed": 31,
+            "pytestPassed": 10,
+            "pytestSkipped": 2,
+            "nodeWasmLockstepMismatches": 0,
+            "pnpmTestsPassed": 68,
+            "polyglotLockstepMismatches": 0,
+            "svneph02Bytes": 1419670,
+            "wasmRawBytes": 4741641,
+            "wasmGzipBytes": 972084,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Run offline differential verification across 1,000+ randomized dates/latitudes (including polar circles, retrograde stations, cusp boundaries) verifying < 1.0 arcsecond error vs JPL/Swiss Ephemeris reference oracle and 0 NaN/Inf.",
             "Write .ralph/DONE summarizing final metrics, binary sizes, and commit SHAs."
