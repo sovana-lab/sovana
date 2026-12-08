@@ -198,6 +198,26 @@ try {
         arguments: { action: 'list' },
       },
     },
+    {
+      jsonrpc: '2.0',
+      id: 13,
+      method: 'tools/call',
+      params: {
+        name: 'cast_western_natal',
+        arguments: {
+          birth: {
+            name: 'Hanoi Sample',
+            utcIso: '1990-06-15T07:30:00Z',
+            latitudeDeg: 21.0285,
+            longitudeDeg: 105.8542,
+          },
+          options: {
+            zodiac: 'tropical',
+            houseSystem: 'placidus',
+          },
+        },
+      },
+    },
   ];
 
   const replies = await new Promise((resolveDone, rejectDone) => {
@@ -228,22 +248,22 @@ try {
       for (const p of parts) {
         if (p.trim()) out.push(JSON.parse(p.trim()));
       }
-      if (out.length === 12) {
+      if (out.length === 13) {
         child.kill();
       }
     });
     child.on('close', () => {
-      if (out.length === 12) {
+      if (out.length === 13) {
         if (errBuf) finish(rejectDone, new Error(`Unexpected stderr: ${errBuf}`));
         else finish(resolveDone, out);
       } else {
-        finish(rejectDone, new Error(`Child exited early with ${out.length}/12 replies; stderr=${errBuf}`));
+        finish(rejectDone, new Error(`Child exited early with ${out.length}/13 replies; stderr=${errBuf}`));
       }
     });
     child.on('error', (err) => finish(rejectDone, err));
     const timer = setTimeout(() => {
       child.kill();
-      finish(rejectDone, new Error(`Timed out waiting for 12 replies (got ${out.length}); stderr=${errBuf}`));
+      finish(rejectDone, new Error(`Timed out waiting for 13 replies (got ${out.length}); stderr=${errBuf}`));
     }, 15000);
     for (const r of requests) child.stdin.write(`${JSON.stringify(r)}\n`);
     child.stdin.end();
@@ -314,6 +334,17 @@ try {
   if (ds.enabled !== false || !ds.optInConfigExample?.mcpServers?.sovana?.env?.SOVANA_DOSSIER_DIR) {
     throw new Error('Packed manage_dossier default opt-in guard failed!');
   }
+  const wn = replies[12].result.structuredContent;
+  if (
+    !/^[0-9a-f]{64}$/.test(wn.sha256) ||
+    wn.ephemerisSource !== 'SVNEPH02_JPL_DE440S' ||
+    !Array.isArray(wn.bodies) ||
+    wn.bodies.length !== 19
+  ) {
+    throw new Error(
+      `Packed cast_western_natal standalone WASM verification failed: ephemerisSource=${wn.ephemerisSource}, bodies=${wn.bodies?.length}`,
+    );
+  }
 
   const syncOut = runCmd(
     'npx',
@@ -335,7 +366,7 @@ try {
   }
 
   console.log(
-    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 10 tools + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + sweep_past_years + rectify_birth_hour + manage_dossier opt-in guard + --sync-context + DE440s ephemeris verified outside monorepo)`,
+    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 14 tools + standalone Rust/WASM SVNEPH02 JPL DE440s + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + sweep_past_years + rectify_birth_hour + manage_dossier opt-in guard + --sync-context verified outside monorepo)`,
   );
 } finally {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

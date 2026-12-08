@@ -118,12 +118,16 @@ function resolvePaths(): { wasmEntry: string | null; specDir: string | null } {
     const p = path.join(envWasmDir, 'sovana_wasm.js');
     if (fs.existsSync(p)) wasmEntry = p;
   } else {
+    const bundledWasm = path.join(__dirname, 'runtime', 'wasm', 'sovana_wasm.js');
     for (const root of roots) {
       const p = path.join(root, 'rust', 'crates', 'sovana-wasm', 'dist', 'sovana_wasm.js');
       if (fs.existsSync(p)) {
         wasmEntry = p;
         break;
       }
+    }
+    if (!wasmEntry && fs.existsSync(bundledWasm)) {
+      wasmEntry = bundledWasm;
     }
   }
 
@@ -133,12 +137,16 @@ function resolvePaths(): { wasmEntry: string | null; specDir: string | null } {
       specDir = envSpecDir;
     }
   } else {
+    const bundledSpec = path.join(__dirname, 'runtime', 'specs');
     for (const root of roots) {
       const p = path.join(root, 'specs');
       if (fs.existsSync(path.join(p, 'ephemeris', 'ephemeris_1900_2100.bin'))) {
         specDir = p;
         break;
       }
+    }
+    if (!specDir && fs.existsSync(path.join(bundledSpec, 'ephemeris', 'ephemeris_1900_2100.bin'))) {
+      specDir = bundledSpec;
     }
   }
 
