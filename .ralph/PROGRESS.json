@@ -215,7 +215,16 @@
         {
           "id": "B4",
           "title": "Implement Hellenistic Dignities, Lots, Profections, Transits, Returns & Synastry",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T16:14:00Z",
+          "metrics": {
+            "sovanaWestTestsPassed": 6,
+            "workspaceTestsPassed": 28,
+            "hellenisticLotsCount": 4,
+            "westApiContractVersion": "west-v1",
+            "wasm32CheckPassed": true,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Implement Sect (Day/Night), Essential Dignities (Domicile, Exaltation, Egyptian/Ptolemaic Terms, Dorothean Triplicity, Decans, Detriment, Fall, Peregrine, Mutual Reception, Hayz, Combust/Cazimi).",
             "Implement Hellenistic Lots (Fortune, Spirit, Eros, Necessity), Annual Profections, Transits, Solar/Lunar Returns, Synastry & Composite Midpoints conforming strictly to specs/west/west-api-contract.v1.json with RFC 8785 SHA-256."
