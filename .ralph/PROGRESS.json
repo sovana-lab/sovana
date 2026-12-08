@@ -168,7 +168,19 @@
         {
           "id": "B2",
           "title": "Implement crates/sovana-ephemeris (SVNEPH02 + DAF/SPK Type 2 + VSOP87D fallback)",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T16:02:00Z",
+          "metrics": {
+            "testsPassed": 4,
+            "workspaceTestsPassed": 22,
+            "svneph02MaxLonArcsec": 0.05799,
+            "svneph02MaxLatArcsec": 0.0068,
+            "svneph02MaxDecArcsec": 0.02256,
+            "iau2000bMaxNutationArcsec": 0.0,
+            "gastMaxArcsec": 0.002669,
+            "wasm32CheckPassed": true,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Implement zero-dep Pure Rust Clenshaw Chebyshev evaluator + analytical velocity derivative (retrograde/stationary detection), clean-room DAF/SPK Type 2 reader, and VSOP87D+ELP2000 fallback for out-of-range years.",
             "Include ΔT (Espenak & Meeus), IAU 2000B Nutation, True Obliquity, GMST/GAST/LST."

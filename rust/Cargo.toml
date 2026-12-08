@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/sovana-ephemeris",
     "crates/sovana-geo-time",
     "crates/sovana-east",
     "crates/sovana-solver",

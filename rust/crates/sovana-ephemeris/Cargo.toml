@@ -1,0 +1,18 @@
+[package]
+name = "sovana-ephemeris"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Clean-room pure synchronous Rust astrodynamics ephemeris kernel (SVNEPH02 NASA JPL DE440s + Small-Body SPK, NAIF DAF/SPK Type 2 reader, VSOP87D+ELP2000 fallback, IAU 2000B/2006 P03, ΔT, GMST/GAST/LST)"
+
+[lib]
+name = "sovana_ephemeris"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11"
+
+[dev-dependencies]
+serde_json = "1"
