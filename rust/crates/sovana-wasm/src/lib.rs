@@ -1,0 +1,212 @@
+//! Server-side Node 22 / Vercel WASM bindings for SOVANA East + Solver.
+//! Built ONLY for `--target nodejs` server-side execution (`api/_lib/` & `sovana-mcp`),
+//! never shipped to client browsers.
+
+pub mod core;
+
+pub use core::{EastSpecBuffers, SovanaEngineCore, canonical_json_str, sha256_canonical_str};
+
+use wasm_bindgen::prelude::*;
+
+fn to_js_err(err: String) -> JsError {
+    JsError::new(&err)
+}
+
+#[wasm_bindgen(js_name = "canonicalJson")]
+pub fn canonical_json_wasm(input_json: &str) -> Result<String, JsError> {
+    canonical_json_str(input_json).map_err(to_js_err)
+}
+
+#[wasm_bindgen(js_name = "sha256Canonical")]
+pub fn sha256_canonical_wasm(input_json: &str) -> Result<String, JsError> {
+    sha256_canonical_str(input_json).map_err(to_js_err)
+}
+
+#[wasm_bindgen]
+pub struct SovanaWasmEngine {
+    inner: SovanaEngineCore,
+}
+
+#[wasm_bindgen]
+impl SovanaWasmEngine {
+    #[wasm_bindgen(constructor)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        ephemeris_bin: &[u8],
+        geo_json: &[u8],
+        tz_regimes_json: &[u8],
+        electional_json: &[u8],
+        nam_phai_json: &[u8],
+        toan_thu_json: &[u8],
+        bac_phai_json: &[u8],
+        bazi_json: &[u8],
+        liuyao_json: &[u8],
+        patterns_json: &[u8],
+        sample_rules_json: &[u8],
+        terminology_json: &[u8],
+        rectification_questions_json: &[u8],
+    ) -> Result<SovanaWasmEngine, JsError> {
+        let bufs = EastSpecBuffers {
+            ephemeris_bin,
+            geo_json,
+            tz_regimes_json,
+            electional_json,
+            nam_phai_json,
+            toan_thu_json,
+            bac_phai_json,
+            bazi_json,
+            liuyao_json,
+            patterns_json,
+            sample_rules_json,
+            terminology_json,
+            rectification_questions_json,
+        };
+        let inner = SovanaEngineCore::from_buffers(&bufs).map_err(to_js_err)?;
+        Ok(Self { inner })
+    }
+
+    #[wasm_bindgen(js_name = "engineInfoJson")]
+    pub fn engine_info_json(&self) -> Result<String, JsError> {
+        self.inner.engine_info_json().map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "canonicalJson")]
+    pub fn canonical_json(&self, input_json: &str) -> Result<String, JsError> {
+        canonical_json_str(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "sha256Canonical")]
+    pub fn sha256_canonical(&self, input_json: &str) -> Result<String, JsError> {
+        sha256_canonical_str(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "resolveLocation")]
+    pub fn resolve_location(&self, query_json: &str) -> Result<String, JsError> {
+        self.inner.resolve_location(query_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "map63To34")]
+    pub fn map_63_to_34(&self, code_or_name: &str) -> Result<String, JsError> {
+        self.inner.map_63_to_34(code_or_name).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "map34To63")]
+    pub fn map_34_to_63(&self, id_or_name: &str) -> Result<String, JsError> {
+        self.inner.map_34_to_63(id_or_name).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "normalizeBirthTemporal")]
+    pub fn normalize_birth_temporal(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .normalize_birth_temporal(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "convertLunarToSolar")]
+    pub fn convert_lunar_to_solar(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .convert_lunar_to_solar(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "evaluateElectionalDay")]
+    pub fn evaluate_electional_day(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .evaluate_electional_day(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "findAuspiciousDates")]
+    pub fn find_auspicious_dates(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .find_auspicious_dates(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "compileChartIR")]
+    pub fn compile_chart_ir(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.compile_chart_ir(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "castDivinationAtInstant")]
+    pub fn cast_divination_at_instant(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .cast_divination_at_instant(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "analyzeZiweiMultiLayerSihua")]
+    pub fn analyze_ziwei_multi_layer_sihua(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .analyze_ziwei_multi_layer_sihua(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "detectStructuredPatterns")]
+    pub fn detect_structured_patterns(&self, ziwei_chart_json: &str) -> Result<String, JsError> {
+        self.inner
+            .detect_structured_patterns(ziwei_chart_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "detectDinhTapCuc")]
+    pub fn detect_dinh_tap_cuc(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.detect_dinh_tap_cuc(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "evaluateRulesDAG")]
+    pub fn evaluate_rules_dag(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.evaluate_rules_dag(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeExpertPalaceScores")]
+    pub fn compute_expert_palace_scores(&self, ziwei_chart_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_expert_palace_scores(ziwei_chart_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "evaluateHopBan")]
+    pub fn evaluate_hop_ban(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.evaluate_hop_ban(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "createInitialRectificationState")]
+    pub fn create_initial_rectification_state(
+        &self,
+        options_json: &str,
+    ) -> Result<String, JsError> {
+        self.inner
+            .create_initial_rectification_state(options_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "selectNextQuestion")]
+    pub fn select_next_question(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .select_next_question(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "answerQuestion")]
+    pub fn answer_question(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.answer_question(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "createRectificationSessionFromCharts")]
+    pub fn create_rectification_session_from_charts(
+        &self,
+        input_json: &str,
+    ) -> Result<String, JsError> {
+        self.inner
+            .create_rectification_session_from_charts(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeInvariantIntersection")]
+    pub fn compute_invariant_intersection(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_invariant_intersection(input_json)
+            .map_err(to_js_err)
+    }
+}

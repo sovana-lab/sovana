@@ -4,7 +4,13 @@ members = [
     "crates/sovana-geo-time",
     "crates/sovana-east",
     "crates/sovana-solver",
+    "crates/sovana-wasm",
 ]
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
 
 [workspace.package]
 version = "0.4.1"

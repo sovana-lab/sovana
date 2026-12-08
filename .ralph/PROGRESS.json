@@ -91,7 +91,20 @@
         {
           "id": "A4",
           "title": "Build crates/sovana-wasm (server-side Node/Vercel WASM) & lockstep bridge",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T15:18:39Z",
+          "metrics": {
+            "testsPassed": 16,
+            "wasmTestsPassed": 1,
+            "wasmRawBytes": 4455816,
+            "wasmGzipBytes": 872747,
+            "node22FullStackVectors": 1200,
+            "node22FullStack1200Sha256": "2c234cb8a3a26a46942b3ded26f1ef001e2bf0957148e15cf82bf0c14e7f3791",
+            "node22PalaceScoreAggSha256": "f64015c7f38b64afe34c84220e3ca5ce08c50494b75a219bf6cd1a9e07730c07",
+            "node22MsPerVector": 6.8428,
+            "node22Mismatches": 0,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Add crates/sovana-wasm exporting deterministic East APIs via wasm-bindgen targeting nodejs/bundler (server-side only, never browser client).",
             "Add Node 22 verification test invoking compiled WASM and asserting 0 SHA-256 mismatches vs TS golden suite."
