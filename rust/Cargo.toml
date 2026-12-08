@@ -5,6 +5,7 @@ members = [
     "crates/sovana-geo-time",
     "crates/sovana-east",
     "crates/sovana-solver",
+    "crates/sovana-west",
     "crates/sovana-wasm",
     "crates/sovana-mcp",
 ]

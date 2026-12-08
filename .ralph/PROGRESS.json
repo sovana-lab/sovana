@@ -193,7 +193,16 @@
         {
           "id": "B3",
           "title": "Implement crates/sovana-west Core (Tropical/Sidereal, 9 Houses + Polar Fallback, Aspects)",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T16:09:00Z",
+          "metrics": {
+            "testsPassed": 4,
+            "houseSystemsImplemented": 9,
+            "siderealAyanamsasImplemented": 5,
+            "polarThresholdDeg": 66.55,
+            "wasm32CheckPassed": true,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Implement Ascendant, MC, Vertex, 9 House Systems (Whole Sign, Placidus, Koch, Porphyry, Equal, Regiomontanus, Campanus, Alcabitius, Topocentric) with deterministic Polar Fallback for |lat| >= 66.55 deg.",
             "Implement Major/Minor Aspects (applying/separating via dλ/dt, out-of-sign), Declination Parallel/Contraparallel, Out-of-Bounds, Antiscia."
