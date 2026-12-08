@@ -1,13 +1,6 @@
 import {
   BRANCHES_VI,
-  convertLunarToSolar,
-  findAuspiciousDates,
   isValidCivilDate,
-  map34To63,
-  map63To34,
-  normalizeBirthTemporal,
-  resolveLocation,
-  sha256Canonical,
   type CalendarMode,
   type ElectionalPersonalProfile,
   type LateZiPolicy,
@@ -15,11 +8,6 @@ import {
   type LocationQuery,
 } from 'sovana-geo-time';
 import {
-  analyzeZiweiMultiLayerSihua,
-  castDivinationAtInstant,
-  compileChartIR,
-  detectDinhTapCuc,
-  detectStructuredPatterns,
   type Gender,
   type GengSihuaVariant,
   type LiuyaoFocusRelative,
@@ -29,16 +17,30 @@ import {
 } from 'sovana-kernel';
 import {
   PUBLIC_RECTIFICATION_QUESTIONS,
-  answerQuestion,
-  computeExpertPalaceScores,
-  createRectificationSessionFromCharts,
-  evaluateHopBan,
-  selectNextQuestion,
   type BirthTimeCertaintyMode,
   type BirthTimeWindow,
   type HopBanMode,
 } from 'sovana-solver';
 import { handleManageDossier } from './dossier.js';
+import {
+  bridgeAnalyzeZiweiMultiLayerSihua,
+  bridgeAnswerQuestion,
+  bridgeCastDivinationAtInstant,
+  bridgeCompileChartIR,
+  bridgeComputeExpertPalaceScores,
+  bridgeConvertLunarToSolar,
+  bridgeCreateRectificationSessionFromCharts,
+  bridgeDetectDinhTapCuc,
+  bridgeDetectStructuredPatterns,
+  bridgeEvaluateHopBan,
+  bridgeFindAuspiciousDates,
+  bridgeMap34To63,
+  bridgeMap63To34,
+  bridgeNormalizeBirthTemporal,
+  bridgeResolveLocation,
+  bridgeSelectNextQuestion,
+  bridgeSha256Canonical,
+} from './wasmBridge.js';
 
 export interface McpToolAnnotations {
   readOnlyHint: boolean;
@@ -699,7 +701,7 @@ function compilePerson(
   const location = asOptionalString(obj.location, 'location', 'Hà Nội');
   const calendarMode = asCalendarMode(obj.calendarMode);
 
-  const temporal = normalizeBirthTemporal({
+  const temporal = bridgeNormalizeBirthTemporal({
     year,
     month,
     day,
@@ -709,7 +711,7 @@ function compilePerson(
     location,
     calendarMode,
   });
-  const chart = compileChartIR({
+  const chart = bridgeCompileChartIR({
     temporal,
     gender,
     ...(targetYear !== undefined ? { targetYear } : {}),
@@ -800,7 +802,7 @@ function build12ShichenCandidateCharts(
   location: string,
   calendarMode: CalendarMode,
 ) {
-  const ref = normalizeBirthTemporal({
+  const ref = bridgeNormalizeBirthTemporal({
     year,
     month,
     day,
@@ -818,7 +820,7 @@ function build12ShichenCandidateCharts(
     const localMin = Math.max(0, Math.min(1439, targetTstMin - corrMin));
     const hour = Math.floor(localMin / 60);
     const minute = localMin % 60;
-    let temporal = normalizeBirthTemporal({
+    let temporal = bridgeNormalizeBirthTemporal({
       year,
       month,
       day,
@@ -832,7 +834,7 @@ function build12ShichenCandidateCharts(
     if (temporal.trueSolarTime.shichenBranch !== b) {
       let matched = false;
       for (let mOfDay = 0; mOfDay < 1440; mOfDay += 15) {
-        const candTemporal = normalizeBirthTemporal({
+        const candTemporal = bridgeNormalizeBirthTemporal({
           year,
           month,
           day,
@@ -855,7 +857,7 @@ function build12ShichenCandidateCharts(
       }
     }
 
-    charts.push(compileChartIR({ temporal, gender }));
+    charts.push(bridgeCompileChartIR({ temporal, gender }));
   }
 
   return charts;
@@ -897,9 +899,9 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       } else {
         throw new Error('Provide either non-empty string "query" or finite numeric "lat" & "lon"');
       }
-      const resolved = resolveLocation(query);
-      const mapped34 = resolved.province63Code ? map63To34(resolved.province63Code) : null;
-      const mapped63 = resolved.post2025Id ? map34To63(resolved.post2025Id) : [];
+      const resolved = bridgeResolveLocation(query);
+      const mapped34 = resolved.province63Code ? bridgeMap63To34(resolved.province63Code) : null;
+      const mapped63 = resolved.post2025Id ? bridgeMap34To63(resolved.post2025Id) : [];
       return {
         resolved,
         post2025Province: mapped34,
@@ -929,7 +931,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         const lunarYear = asInt(args.year, 'year', 1900, 2100);
         const lunarMonth = asInt(args.month, 'month', 1, 12);
         const lunarDay = asInt(args.day, 'day', 1, 30);
-        const solar = convertLunarToSolar({
+        const solar = bridgeConvertLunarToSolar({
           lunarYear,
           lunarMonth,
           lunarDay,
@@ -948,7 +950,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
         );
       }
-      const temporal = normalizeBirthTemporal({
+      const temporal = bridgeNormalizeBirthTemporal({
         year,
         month,
         day,
@@ -968,7 +970,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       return {
         mode,
         isLunarDivergentVnCn,
-        sha256: sha256Canonical(temporal),
+        sha256: bridgeSha256Canonical(temporal),
         temporal,
       };
     }
@@ -1015,7 +1017,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
             : chart.ziweiNamPhai;
       const sihuaTarget = needBacPhai ? chart.ziweiBacPhaiPhiTinh! : primary;
       const multiLayerSihua = includeMultiLayerSihua
-        ? analyzeZiweiMultiLayerSihua(sihuaTarget, temporal, {
+        ? bridgeAnalyzeZiweiMultiLayerSihua(sihuaTarget, temporal, {
             gengVariant,
             nhamVariant,
             ...(targetYear !== undefined ? { targetYear } : {}),
@@ -1067,14 +1069,14 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           }
         : undefined;
 
-      const palaceScores = computeExpertPalaceScores(primary);
+      const palaceScores = bridgeComputeExpertPalaceScores(primary);
       const overallPalaceScore = Math.round(
         palaceScores.reduce((acc, p) => acc + p.score, 0) / palaceScores.length,
       );
 
       return {
         schemaVersion: chart.schemaVersion,
-        chartSha256: sha256Canonical(chart),
+        chartSha256: bridgeSha256Canonical(chart),
         gender: chart.gender,
         temporal,
         empiricalForks: chart.empiricalForks,
@@ -1090,10 +1092,10 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
               : primary,
         palaceScores,
         overallPalaceScore,
-        ...(includePatterns ? { structuredPatterns: detectStructuredPatterns(primary) } : {}),
+        ...(includePatterns ? { structuredPatterns: bridgeDetectStructuredPatterns(primary) } : {}),
         ...(includeDinhTapCuc
           ? {
-              dinhTapCuc: detectDinhTapCuc(
+              dinhTapCuc: bridgeDetectDinhTapCuc(
                 sihuaTarget,
                 temporal.lunarActive.lunarYear,
                 targetYear !== undefined ? { targetYear } : undefined,
@@ -1112,7 +1114,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const { temporal, chart } = compilePerson(args, targetYear);
       return {
         schemaVersion: chart.schemaVersion,
-        baziSha256: sha256Canonical(chart.bazi),
+        baziSha256: bridgeSha256Canonical(chart.bazi),
         gender: chart.gender,
         temporal,
         bazi: chart.bazi,
@@ -1159,14 +1161,14 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           LiuyaoLineValue,
         ];
       }
-      const divination = castDivinationAtInstant({
+      const divination = bridgeCastDivinationAtInstant({
         location,
         ...(nowMs !== undefined ? { nowMs } : {}),
         ...(lines !== undefined ? { lines } : {}),
         ...(focusRelative !== undefined ? { focusRelative } : {}),
       });
       return {
-        sha256: sha256Canonical(divination),
+        sha256: bridgeSha256Canonical(divination),
         divination,
       };
     }
@@ -1191,13 +1193,13 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const { chart: chartB } = compilePerson(pBObj, targetYear, needBacPhai);
       const labelA = asOptionalString(pAObj.label, 'personA.label', 'Person A');
       const labelB = asOptionalString(pBObj.label, 'personB.label', 'Person B');
-      const report = evaluateHopBan(chartA, chartB, {
+      const report = bridgeEvaluateHopBan(chartA, chartB, {
         silo,
         labelA,
         labelB,
         ...(targetYear !== undefined ? { targetYear } : {}),
       });
-      const sha256 = sha256Canonical(report);
+      const sha256 = bridgeSha256Canonical(report);
       if (args.mode === undefined) {
         return { sha256, report };
       }
@@ -1274,7 +1276,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         };
       }
 
-      const result = findAuspiciousDates({
+      const result = bridgeFindAuspiciousDates({
         startDate: args.startDate,
         ...(args.endDate !== undefined ? { endDate: args.endDate } : {}),
         ...(args.activity !== undefined ? { activity: args.activity } : {}),
@@ -1308,7 +1310,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       const targetYears = parseSweepYears(args);
       const needBacPhai = silo === 'bac-phai-phi-tinh';
 
-      const temporal = normalizeBirthTemporal({
+      const temporal = bridgeNormalizeBirthTemporal({
         year,
         month,
         day,
@@ -1318,12 +1320,12 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         location,
         calendarMode,
       });
-      const baseChart = compileChartIR({
+      const baseChart = bridgeCompileChartIR({
         temporal,
         gender,
         ...(needBacPhai ? { includeBacPhaiPhiTinh: true } : {}),
       });
-      const chartSha256 = sha256Canonical(baseChart);
+      const chartSha256 = bridgeSha256Canonical(baseChart);
       const natalSheet =
         silo === 'toan-thu'
           ? baseChart.ziweiToanThu
@@ -1332,7 +1334,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
             : baseChart.ziweiNamPhai;
 
       const yearRows = targetYears.map((targetYear) => {
-        const yearChart = compileChartIR({
+        const yearChart = bridgeCompileChartIR({
           temporal,
           gender,
           targetYear,
@@ -1351,7 +1353,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
             : null;
         const lnPal = sheet.palaces[ln.luuNienPalaceBranch]!;
         const thPal = sheet.palaces[ln.tieuHanPalaceBranch]!;
-        const scores = computeExpertPalaceScores(sheet);
+        const scores = bridgeComputeExpertPalaceScores(sheet);
         const topAnnualShifts = scores
           .filter((p) => Math.abs(p.annualDelta) >= 2)
           .sort(
@@ -1366,7 +1368,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
             annualDelta: p.annualDelta,
             annualScore: p.annualScore,
           }));
-        const activeDinhTapHits = detectDinhTapCuc(sheet, temporal.lunarActive.lunarYear, {
+        const activeDinhTapHits = bridgeDetectDinhTapCuc(sheet, temporal.lunarActive.lunarYear, {
           targetYear,
         }).activeHits.map((h) => ({
           id: h.id,
@@ -1417,7 +1419,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       };
       return {
         ...payload,
-        sweepSha256: sha256Canonical(payload),
+        sweepSha256: bridgeSha256Canonical(payload),
       };
     }
 
@@ -1466,7 +1468,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
         location,
         calendarMode,
       );
-      const session = createRectificationSessionFromCharts(candidateCharts, {
+      const session = bridgeCreateRectificationSessionFromCharts(candidateCharts, {
         mode: certaintyMode,
         ...(birthTimeWindow !== undefined ? { birthTimeWindow } : {}),
         ...(centerBranch !== undefined ? { centerBranch } : {}),
@@ -1502,13 +1504,13 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
           if (!answer) {
             throw new Error(`Missing required string field 'answers[${i}].answer'`);
           }
-          state = answerQuestion(state, questionId, answer, session.compiledBank);
+          state = bridgeAnswerQuestion(state, questionId, answer, session.compiledBank);
         }
       }
 
       const status = state.status === 'ACTIVE' ? 'COLLECTING' : state.status;
       const nextSel =
-        state.status === 'ACTIVE' ? selectNextQuestion(state, session.compiledBank) : null;
+        state.status === 'ACTIVE' ? bridgeSelectNextQuestion(state, session.compiledBank) : null;
       const featuresByBranch = new Map(
         session.chartFeatures.map((f) => [f.shichenBranch, f] as const),
       );
@@ -1565,7 +1567,7 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
       };
       return {
         ...payload,
-        sha256: sha256Canonical(payload),
+        sha256: bridgeSha256Canonical(payload),
       };
     }
 

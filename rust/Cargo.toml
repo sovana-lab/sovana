@@ -5,6 +5,7 @@ members = [
     "crates/sovana-east",
     "crates/sovana-solver",
     "crates/sovana-wasm",
+    "crates/sovana-mcp",
 ]
 
 [profile.release]

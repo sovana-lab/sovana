@@ -39,3 +39,9 @@ export {
   type LifeWorkContextSummary,
   type RedactionCounts,
 } from './contextSync.js';
+export {
+  getActiveBackend,
+  resetBackendCache,
+  type ActiveBackend,
+  type SovanaBackendMode,
+} from './wasmBridge.js';

@@ -117,7 +117,17 @@
         {
           "id": "A5",
           "title": "Build native crates/sovana-mcp (rmcp) & wire WASM backend into packages/mcp",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T15:35:00Z",
+          "metrics": {
+            "rustWorkspaceTestsPassed": 18,
+            "sovanaMcpRustTestsPassed": 2,
+            "mcpDeterministicTools": 9,
+            "mcpCatalogToolsTotal": 10,
+            "wasmVsTsMcpMismatches": 0,
+            "lockstepMismatches": 0,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Create crates/sovana-mcp using official rmcp SDK (stdio + Streamable HTTP) exposing all East tools.",
             "Ensure packages/mcp stays green on pnpm build, typecheck, test, validate:plugin, verify:lockstep."

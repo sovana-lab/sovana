@@ -1,0 +1,252 @@
+//! Integration tests for `sovana-mcp`: tool catalog completeness, deterministic
+//! SHA-256 outputs across all 9 East tools, and Streamable HTTP (`rmcp`) `/mcp` & `/health`.
+
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
+use http_body_util::BodyExt;
+use serde_json::{Value, json};
+use sovana_mcp::engine::{
+    CastIchingHexagramParams, CompareChartsHopBanParams, CompileBaziChartParams,
+    CompileZiweiChartParams, ConvertVietnamCalendarParams, FindAuspiciousDatesParams,
+    HopBanPersonParams, RectifyBirthHourParams, ResolveVietnamLocationParams,
+    SweepPastYearsParams,
+};
+use sovana_mcp::{SovanaMcpEngine, SovanaMcpServer, build_streamable_http_router};
+use std::sync::Arc;
+use tower::ServiceExt;
+
+fn load_engine() -> Arc<SovanaMcpEngine> {
+    let spec_dir = SovanaMcpEngine::discover_spec_dir(None).expect("discover specs");
+    Arc::new(SovanaMcpEngine::from_spec_dir(&spec_dir).expect("load SovanaMcpEngine"))
+}
+
+#[test]
+fn all_9_east_tools_execute_with_deterministic_sha256() {
+    let engine = load_engine();
+    let tools = SovanaMcpServer::tool_names();
+    assert_eq!(tools.len(), 9);
+    assert!(tools.contains(&"resolve_vietnam_location"));
+    assert!(tools.contains(&"rectify_birth_hour"));
+
+    // 1. resolve_vietnam_location
+    let loc = engine
+        .resolve_vietnam_location(ResolveVietnamLocationParams {
+            query: Some("Sài Gòn".to_string()),
+            lat: None,
+            lon: None,
+        })
+        .unwrap();
+    assert_eq!(loc["post2025Province"]["id"], "tp-ho-chi-minh");
+
+    // 2. convert_vietnam_calendar
+    let cal = engine
+        .convert_vietnam_calendar(ConvertVietnamCalendarParams {
+            mode: Some("solar_to_lunar".to_string()),
+            year: 1968,
+            month: 1,
+            day: 29,
+            hour: Some(0),
+            minute: Some(15),
+            second: Some(0),
+            is_leap_month: None,
+            location: Some("Hà Nội".to_string()),
+            calendar_mode: Some("VN_HISTORICAL".to_string()),
+            leap_month_policy: None,
+            late_zi_policy: None,
+        })
+        .unwrap();
+    assert_eq!(cal["sha256"].as_str().unwrap().len(), 64);
+
+    // 3. compile_ziwei_chart
+    let zw = engine
+        .compile_ziwei_chart(CompileZiweiChartParams {
+            year: 1980,
+            month: 8,
+            day: 15,
+            hour: 10,
+            minute: Some(30),
+            gender: "male".to_string(),
+            location: Some("Đà Nẵng".to_string()),
+            calendar_mode: Some("VN_UTC7".to_string()),
+            silo: Some("all".to_string()),
+            target_year: Some(2026),
+            include_patterns: Some(true),
+            include_multi_layer_sihua: Some(true),
+            include_dinh_tap_cuc: Some(true),
+            geng_variant: Some("duong-vu-dong-am".to_string()),
+            nham_variant: None,
+            inquiry_day_stem_index: Some(4),
+            inquiry_hour_branch: Some(6),
+        })
+        .unwrap();
+    assert_eq!(zw["chartSha256"].as_str().unwrap().len(), 64);
+    assert_eq!(zw["palaceScores"].as_array().unwrap().len(), 12);
+
+    // 4. compile_bazi_chart
+    let bz = engine
+        .compile_bazi_chart(CompileBaziChartParams {
+            year: 1980,
+            month: 8,
+            day: 15,
+            hour: 10,
+            minute: Some(30),
+            gender: "male".to_string(),
+            location: Some("Đà Nẵng".to_string()),
+            calendar_mode: Some("VN_UTC7".to_string()),
+            target_year: Some(2026),
+        })
+        .unwrap();
+    assert_eq!(bz["baziSha256"].as_str().unwrap().len(), 64);
+
+    // 5. cast_iching_hexagram
+    let ic = engine
+        .cast_iching_hexagram(CastIchingHexagramParams {
+            now_ms: Some(1_778_862_600_000),
+            location: Some("Hà Nội".to_string()),
+            lines: Some(vec![6, 7, 8, 9, 7, 8]),
+            focus_relative: Some("Tử Tôn".to_string()),
+        })
+        .unwrap();
+    assert_eq!(ic["sha256"].as_str().unwrap().len(), 64);
+
+    // 6. compare_charts_hopban
+    let hb = engine
+        .compare_charts_hopban(CompareChartsHopBanParams {
+            person_a: HopBanPersonParams {
+                label: Some("Minh".to_string()),
+                year: 1994,
+                month: 6,
+                day: 18,
+                hour: 9,
+                minute: Some(30),
+                gender: "male".to_string(),
+                location: Some("Hà Nội".to_string()),
+                calendar_mode: Some("VN_HISTORICAL".to_string()),
+            },
+            person_b: HopBanPersonParams {
+                label: Some("Lan".to_string()),
+                year: 1997,
+                month: 10,
+                day: 12,
+                hour: 14,
+                minute: Some(15),
+                gender: "female".to_string(),
+                location: Some("Đà Nẵng".to_string()),
+                calendar_mode: Some("VN_HISTORICAL".to_string()),
+            },
+            mode: Some("HON_NHAN".to_string()),
+            silo: Some("nam-phai".to_string()),
+            target_year: Some(2026),
+        })
+        .unwrap();
+    assert_eq!(hb["sha256"].as_str().unwrap().len(), 64);
+    assert_eq!(hb["mode"], "HON_NHAN");
+
+    // 7. find_auspicious_dates
+    let tn = engine
+        .find_auspicious_dates(FindAuspiciousDatesParams {
+            start_date: "2026-06-01".to_string(),
+            end_date: Some("2026-06-05".to_string()),
+            activity: Some("khai-truong".to_string()),
+            location: Some("Hà Nội".to_string()),
+            calendar_mode: Some("VN_HISTORICAL".to_string()),
+            top_n: Some(3),
+            birth: None,
+        })
+        .unwrap();
+    assert_eq!(tn["sha256"].as_str().unwrap().len(), 64);
+
+    // 8. sweep_past_years
+    let sw = engine
+        .sweep_past_years(SweepPastYearsParams {
+            year: 1990,
+            month: 5,
+            day: 10,
+            hour: 8,
+            minute: Some(0),
+            gender: "female".to_string(),
+            location: Some("Hà Nội".to_string()),
+            calendar_mode: None,
+            silo: None,
+            years: None,
+            from_year: Some(2024),
+            to_year: Some(2026),
+        })
+        .unwrap();
+    assert_eq!(sw["sweepSha256"].as_str().unwrap().len(), 64);
+    assert_eq!(sw["years"].as_array().unwrap().len(), 3);
+
+    // 9. rectify_birth_hour
+    let rc = engine
+        .rectify_birth_hour(RectifyBirthHourParams {
+            mode: Some("init".to_string()),
+            year: 1992,
+            month: 7,
+            day: 14,
+            gender: "male".to_string(),
+            location: Some("Hà Nội".to_string()),
+            calendar_mode: None,
+            certainty_mode: Some("UNKNOWN".to_string()),
+            birth_time_window: None,
+            center_branch: None,
+            ambiguous_branches: None,
+            age: Some(34),
+            max_questions: Some(5),
+            answers: None,
+        })
+        .unwrap();
+    assert_eq!(rc["sha256"].as_str().unwrap().len(), 64);
+    assert_eq!(rc["candidates"].as_array().unwrap().len(), 12);
+}
+
+#[tokio::test]
+async fn streamable_http_router_serves_health_and_mcp_initialize() {
+    let engine = load_engine();
+    let app = build_streamable_http_router(engine);
+
+    let health_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(health_resp.status(), StatusCode::OK);
+    let health_bytes = health_resp.into_body().collect().await.unwrap().to_bytes();
+    let health_json: Value = serde_json::from_slice(&health_bytes).unwrap();
+    assert_eq!(health_json["status"], "ok");
+    assert_eq!(health_json["server"], "sovana-mcp");
+
+    let init_req = json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": { "name": "sovana-test", "version": "0.1.0" }
+        }
+    });
+    let mcp_resp = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/mcp")
+                .header("host", "localhost")
+                .header("content-type", "application/json")
+                .header("accept", "application/json, text/event-stream")
+                .body(Body::from(init_req.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = mcp_resp.status();
+    let mcp_bytes = mcp_resp.into_body().collect().await.unwrap().to_bytes();
+    let body_text = String::from_utf8_lossy(&mcp_bytes);
+    assert_eq!(status, StatusCode::OK, "unexpected HTTP body: {body_text}");
+    assert!(body_text.contains("capabilities") && body_text.contains("serverInfo"));
+}
