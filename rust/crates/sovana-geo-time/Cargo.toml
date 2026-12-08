@@ -1,0 +1,19 @@
+[package]
+name = "sovana-geo-time"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure Rust NASA JPL DE440s ephemeris, VN/CN lunisolar calendar, Meeus True Solar Time, Bi-temporal Vietnam GIS, Historical Timezones, Vincenty, and Electional engine — bit-exact RFC 8785 SHA-256 lockstep with TypeScript & Python"
+
+[lib]
+name = "sovana_geo_time"
+path = "src/lib.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false }
+chrono-tz = "0.10"
+ryu-js = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-normalization = "0.1"

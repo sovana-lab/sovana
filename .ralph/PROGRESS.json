@@ -16,7 +16,20 @@
         {
           "id": "A1",
           "title": "Reorganize Rust workspace & complete sovana-geo-time parity",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T14:28:17Z",
+          "metrics": {
+            "srcLoc": 4239,
+            "totalRustLoc": 5127,
+            "testsPassed": 5,
+            "dailySweepDays": 73414,
+            "dailySweepSha256": "5ac0f49b6819749e271625f4463d5b3a9d9de3264c6cd3ca3227aea372f3c51d",
+            "adversarialVectors": 10000,
+            "adversarial10kSha256": "9a0e16cb93ad83cf36fe7ef43526a37c712cafc549ba487e552030bb6fe16da4",
+            "roundTripChecks": 146828,
+            "mismatches": 0,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Promote rust/ workspace with crates/sovana-geo-time (plus RFC 8785 JCS + SHA-256, VN bi-temporal GIS, TZ regimes, Vincenty, electional 12 Truc / 28 Tu).",
             "Add golden lockstep test verifying 100% SHA-256 parity with packages/geo-time."

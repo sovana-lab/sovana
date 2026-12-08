@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
-    "sovana-geo-time",
+    "crates/sovana-geo-time",
 ]
 
 [workspace.package]
