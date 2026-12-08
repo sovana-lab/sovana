@@ -285,7 +285,7 @@ def run_west_oracle_1000(vector_count: int = 1024) -> dict[str, Any]:
         # Precompute Moon geocentric states across all 1,024 dates for vectorized Node/Lilith comparison
         p_mg_all, v_mg_all = eval_raw_body_ssb("moon_geo", jd_tts, de440s_spk, small_spks, with_velocity=True)
 
-        for idx, (req, resp) in enumerate(zip(reqs, wasm_resps)):
+        for idx, (req, resp) in enumerate(zip(reqs, wasm_resps, strict=True)):
             if resp["ephemerisSource"] != "SVNEPH02_JPL_DE440S":
                 source_mismatch_count += 1
             if not resp["sha256Match"]:

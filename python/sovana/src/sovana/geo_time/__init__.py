@@ -128,6 +128,7 @@ __all__ = [
     "SexagenaryPillars",
     "SolarDateResult",
     "SolarTermInfo",
+    "TimeMode",
     "TimezoneResolution",
     "TrueSolarTimeResult",
     "UNIX_EPOCH_JD",

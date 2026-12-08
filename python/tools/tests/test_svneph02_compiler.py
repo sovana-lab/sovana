@@ -5,11 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 
-from jplephem.spk import SPK
-from skyfield.api import Loader
-from skyfield.framelib import ecliptic_frame
-from skyfield.nutationlib import iau2000b_radians
-
 from ephemeris_compiler.compile_ephemeris import ensure_de440s, repo_root
 from ephemeris_compiler.compile_svneph02 import (
     ARCSEC_PER_RAD,
@@ -23,6 +18,10 @@ from ephemeris_compiler.compile_svneph02 import (
     eval_svneph02_ssb,
     parse_svneph02,
 )
+from jplephem.spk import SPK
+from skyfield.api import Loader
+from skyfield.framelib import ecliptic_frame
+from skyfield.nutationlib import iau2000b_radians
 
 
 def test_svneph02_binary_size_checksum_and_accuracy() -> None:

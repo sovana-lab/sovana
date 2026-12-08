@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from sovana.geo_time import normalize_birth_temporal, sha256_canonical
 from sovana.kernel import compile_chart_ir
 
@@ -11,19 +10,58 @@ BEIJING = {"lat": 39.9042, "lon": 116.4074}
 KASHGAR = {"lat": 39.4677, "lon": 75.9898}
 
 JADE_PROBES = [
-    ("BASE", 1995, 6, 20, 10, 0, BEIJING, 28800, "Mang Chủng", ["Ất Hợi", "Nhâm Ngọ", "Nhâm Ngọ", "Ất Tỵ"]),
-    ("A1", 1985, 2, 10, 12, 0, BEIJING, 28800, "Lập Xuân", ["Ất Sửu", "Mậu Dần", "Canh Thìn", "Nhâm Ngọ"]),
-    ("A2", 1966, 1, 28, 12, 0, BEIJING, 28800, "Đại Hàn", ["Ất Tỵ", "Kỷ Sửu", "Đinh Hợi", "Bính Ngọ"]),
-    ("B1", 1990, 6, 15, 23, 30, BEIJING, 32400, "Mang Chủng", ["Canh Ngọ", "Nhâm Ngọ", "Tân Hợi", "Kỷ Hợi"]),
-    ("B2", 1990, 6, 15, 22, 30, BEIJING, 32400, "Mang Chủng", ["Canh Ngọ", "Nhâm Ngọ", "Tân Hợi", "Kỷ Hợi"]),
-    ("C1", 1988, 2, 4, 22, 0, BEIJING, 28800, "Đại Hàn", ["Đinh Mão", "Quý Sửu", "Kỷ Sửu", "Ất Hợi"]),
-    ("C2", 1988, 2, 4, 23, 0, BEIJING, 28800, "Lập Xuân", ["Mậu Thìn", "Giáp Dần", "Kỷ Sửu", "Ất Hợi"]),
-    ("D1", 1995, 6, 15, 9, 20, KASHGAR, 28800, "Mang Chủng", ["Ất Hợi", "Nhâm Ngọ", "Đinh Sửu", "Quý Mão"]),
-    ("D2", 1995, 6, 15, 9, 20, BEIJING, 28800, "Mang Chủng", ["Ất Hợi", "Nhâm Ngọ", "Đinh Sửu", "Ất Tỵ"]),
-    ("E1", 1988, 7, 15, 15, 30, BEIJING, 32400, "Tiểu Thử", ["Mậu Thìn", "Kỷ Mùi", "Tân Mùi", "Ất Mùi"]),
-    ("E2", 1988, 11, 15, 15, 30, BEIJING, 28800, "Lập Đông", ["Mậu Thìn", "Quý Hợi", "Giáp Tuất", "Nhâm Thân"]),
-    ("F1", 2024, 8, 7, 8, 0, BEIJING, 28800, "Đại Thử", ["Giáp Thìn", "Tân Mùi", "Quý Mão", "Bính Thìn"]),
-    ("F2", 2024, 8, 7, 9, 0, BEIJING, 28800, "Lập Thu", ["Giáp Thìn", "Nhâm Thân", "Quý Mão", "Bính Thìn"]),
+    (
+        "BASE", 1995, 6, 20, 10, 0, BEIJING, 28800, "Mang Chủng",
+        ["Ất Hợi", "Nhâm Ngọ", "Nhâm Ngọ", "Ất Tỵ"],
+    ),
+    (
+        "A1", 1985, 2, 10, 12, 0, BEIJING, 28800, "Lập Xuân",
+        ["Ất Sửu", "Mậu Dần", "Canh Thìn", "Nhâm Ngọ"],
+    ),
+    (
+        "A2", 1966, 1, 28, 12, 0, BEIJING, 28800, "Đại Hàn",
+        ["Ất Tỵ", "Kỷ Sửu", "Đinh Hợi", "Bính Ngọ"],
+    ),
+    (
+        "B1", 1990, 6, 15, 23, 30, BEIJING, 32400, "Mang Chủng",
+        ["Canh Ngọ", "Nhâm Ngọ", "Tân Hợi", "Kỷ Hợi"],
+    ),
+    (
+        "B2", 1990, 6, 15, 22, 30, BEIJING, 32400, "Mang Chủng",
+        ["Canh Ngọ", "Nhâm Ngọ", "Tân Hợi", "Kỷ Hợi"],
+    ),
+    (
+        "C1", 1988, 2, 4, 22, 0, BEIJING, 28800, "Đại Hàn",
+        ["Đinh Mão", "Quý Sửu", "Kỷ Sửu", "Ất Hợi"],
+    ),
+    (
+        "C2", 1988, 2, 4, 23, 0, BEIJING, 28800, "Lập Xuân",
+        ["Mậu Thìn", "Giáp Dần", "Kỷ Sửu", "Ất Hợi"],
+    ),
+    (
+        "D1", 1995, 6, 15, 9, 20, KASHGAR, 28800, "Mang Chủng",
+        ["Ất Hợi", "Nhâm Ngọ", "Đinh Sửu", "Quý Mão"],
+    ),
+    (
+        "D2", 1995, 6, 15, 9, 20, BEIJING, 28800, "Mang Chủng",
+        ["Ất Hợi", "Nhâm Ngọ", "Đinh Sửu", "Ất Tỵ"],
+    ),
+    (
+        "E1", 1988, 7, 15, 15, 30, BEIJING, 32400, "Tiểu Thử",
+        ["Mậu Thìn", "Kỷ Mùi", "Tân Mùi", "Ất Mùi"],
+    ),
+    (
+        "E2", 1988, 11, 15, 15, 30, BEIJING, 28800, "Lập Đông",
+        ["Mậu Thìn", "Quý Hợi", "Giáp Tuất", "Nhâm Thân"],
+    ),
+    (
+        "F1", 2024, 8, 7, 8, 0, BEIJING, 28800, "Đại Thử",
+        ["Giáp Thìn", "Tân Mùi", "Quý Mão", "Bính Thìn"],
+    ),
+    (
+        "F2", 2024, 8, 7, 9, 0, BEIJING, 28800, "Lập Thu",
+        ["Giáp Thìn", "Nhâm Thân", "Quý Mão", "Bính Thìn"],
+    ),
 ]
 
 
