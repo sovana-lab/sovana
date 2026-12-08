@@ -15,7 +15,7 @@
 <p align="center">
   <strong>Live Free Community App:</strong> <a href="https://vanmenh-tuvi.vercel.app">vanmenh-tuvi.vercel.app</a> ·
   <strong>MCP:</strong> <code>npx -y sovana-mcp@0.4.0</code> ·
-  <strong>Community:</strong> <a href="https://github.com/sovana-lab/tuvi-master/discussions">Discussions</a> ·
+  <strong>Community:</strong> <a href="https://github.com/sovana-lab/sovana/discussions">Discussions</a> ·
   <strong>License:</strong> <a href="./LICENSE">AGPL-3.0-only</a> · <a href="./TRADEMARK.md">Trademark</a> · <a href="./NOTICE">Commercial</a>
 </p>
 
@@ -52,7 +52,7 @@ SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **S
 
 ### Standalone MCP Config (`npx -y sovana-mcp`)
 
-Supported across **Claude** (Desktop & Code), **Cursor**, **VS Code** (`.vscode/mcp.json`), **Windsurf**, **Antigravity**, **Gemini CLI**, **Continue**, **OpenCode**, and **Codex** — see complete copy-paste configs in [`CLIENT_SETUP_GUIDES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/mcp-directories/CLIENT_SETUP_GUIDES.md).
+Supported across **Claude** (Desktop & Code), **Cursor**, **VS Code** (`.vscode/mcp.json`), **Windsurf**, **Antigravity**, **Gemini CLI**, **Continue**, **OpenCode**, and **Codex** — see complete copy-paste configs in [`packages/mcp/README.md`](./packages/mcp/README.md) and the [Interactive AI Agents & MCP Guide](https://vanmenh-tuvi.vercel.app/agents).
 
 <details open>
 <summary><strong>Claude Desktop / Cursor / Windsurf / Antigravity (JSON)</strong></summary>
@@ -145,7 +145,7 @@ Point your MCP client `command` to `node` and `args` to `["/absolute/path/to/sov
 | **2 Specialist Subagents (`agents/`)** | `sovana-diviner` (multi-system chart reading) · `sovana-rectifier` (ambiguous shichen & pre-1975 timezone rectification) |
 | **10 MCP Tools (`sovana-mcp`)** | `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `compare_charts_hopban` · `find_auspicious_dates` · `sweep_past_years` · `rectify_birth_hour` · `manage_dossier` *(opt-in via `SOVANA_DOSSIER_DIR`)* |
 
-See [`packages/mcp/README.md`](./packages/mcp/README.md) for local package schemas, plus [`WORKED_MCP_EXAMPLES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/WORKED_MCP_EXAMPLES.md) and the [`tuvi-master` DevRel Hub](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/README.md) (Cookbook & Python Guide, Tool Reference & Launch Kits).
+See [`packages/mcp/README.md`](./packages/mcp/README.md) for local package schemas, plus the [Agent Skill Blueprint](https://vanmenh-tuvi.vercel.app/skill.md) and [Interactive MCP Guide](https://vanmenh-tuvi.vercel.app/agents).
 
 ---
 
@@ -197,7 +197,7 @@ console.log(chart.ziweiNamPhai.cucNameVi, chart.empiricalForks.consensusMode, pa
 
 ## Quickstart 3: Python (`sovana`)
 
-> **Installation status:** Python `sovana` (`0.4.0` in repo) is pending PyPI publication (`HTTP 404` today — `pip`/`uvx` registry install is not yet published). Today, install directly from this repository (`uv sync --all-packages` or `pip install -e ./python/sovana`), or use the zero-install Node/MCP server via `npx -y sovana-mcp@0.4.0`. See the [`tuvi-master` DevRel Hub](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/README.md) for the Cookbook & Python Guide.
+> **Installation status:** Python `sovana` (`0.4.0` in repo) is pending PyPI publication (`HTTP 404` today — `pip`/`uvx` registry install is not yet published). Today, install directly from this repository (`uv sync --all-packages` or `pip install -e ./python/sovana`), or use the zero-install Node/MCP server via `npx -y sovana-mcp@0.4.0`. See [`python/sovana`](./python/sovana) and [`packages/mcp/README.md`](./packages/mcp/README.md) for usage examples.
 
 ```python
 from sovana.geo_time import normalize_birth_temporal, resolve_location, sha256_canonical
@@ -243,7 +243,7 @@ SOVANA builds respectfully on ideas from open-source pioneers (`iztro`, `lunar-t
 
 ## Verified Benchmarks & Lockstep Proofs
 
-Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, e.g., V2-M1 `v0.2.1` CI run `47669992244` & npm publish `47670286224`, V2-M2 `v0.2.2`, V2-M3 `v0.2.3`, V2-M5a `v0.2.4`, and V2-M6a `v0.3.0`). Full reconciled evidence and aggregate SHA-256 digests live in [`VERIFIED_BENCHMARKS_AND_PROOFS.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/VERIFIED_BENCHMARKS_AND_PROOFS.md):
+Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, e.g., V2-M1 `v0.2.1` CI run `47669992244` & npm publish `47670286224`, V2-M2 `v0.2.2`, V2-M3 `v0.2.3`, V2-M5a `v0.2.4`, `v0.3.0`, and `v0.4.0`). Summary benchmarks & lockstep suites below (run `pnpm verify:lockstep` locally to reproduce):
 
 | Verification Suite | Scope | Mismatches | Measured Speed / Evidence |
 |---|---|---:|---|
@@ -261,7 +261,7 @@ Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm ve
 
 Want to see SOVANA running in production?
 
-- **[Vận Mệnh (`vanmenh-tuvi.vercel.app`)](https://vanmenh-tuvi.vercel.app)** — Live mobile-first 6-chapter paper UI & AI oracle for Zi Wei Dou Shu, Four Pillars, Chu Dịch, *Hợp bàn* synastry & Blind Birth-Hour Rectification powered by `sovana-geo-time`, `sovana-kernel`, and `sovana-solver` (source at [`sovana-lab/vanmenh`](https://github.com/sovana-lab/vanmenh)).
+- **[Vận Mệnh (`vanmenh-tuvi.vercel.app`)](https://vanmenh-tuvi.vercel.app)** — Live mobile-first 6-chapter paper UI & AI oracle for Zi Wei Dou Shu, Four Pillars, Chu Dịch, *Hợp bàn* synastry & Blind Birth-Hour Rectification powered by open-source `sovana-geo-time`, `sovana-kernel`, and `sovana-solver`.
 
 ---
 
@@ -294,14 +294,12 @@ pnpm verify:lockstep
 
 ## Community, Documentation & Security
 
-- **DevRel Hub (Cookbook & Python Guide, Tool Reference & Launch Kits):** [`tuvi-master/marketing/devrel/README.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/README.md)
-- **Live Worked MCP Examples:** [`WORKED_MCP_EXAMPLES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/WORKED_MCP_EXAMPLES.md)
-- **Verified Benchmarks & Proofs:** [`VERIFIED_BENCHMARKS_AND_PROOFS.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/VERIFIED_BENCHMARKS_AND_PROOFS.md)
-- **Client Setup Guides (Claude, Cursor, VS Code, Windsurf, Antigravity, Gemini CLI, Continue, OpenCode, Codex):** [`CLIENT_SETUP_GUIDES.md`](https://github.com/sovana-lab/tuvi-master/blob/main/marketing/devrel/mcp-directories/CLIENT_SETUP_GUIDES.md)
+- **MCP Setup & Tool Reference:** [`packages/mcp/README.md`](./packages/mcp/README.md) & [Interactive AI Agents Guide](https://vanmenh-tuvi.vercel.app/agents)
+- **HTTP Oracle & Agent Skill Blueprint:** [`vanmenh-tuvi.vercel.app/skill.md`](https://vanmenh-tuvi.vercel.app/skill.md) & [`vanmenh-tuvi.vercel.app/llms.txt`](https://vanmenh-tuvi.vercel.app/llms.txt)
 - **Contributing Guide:** [CONTRIBUTING.md](./CONTRIBUTING.md)
 - **Code of Conduct:** [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
 - **Security Policy:** [SECURITY.md](./SECURITY.md)
-- **Ecosystem Discussions:** [`sovana-lab/tuvi-master` Discussions](https://github.com/sovana-lab/tuvi-master/discussions) (and [`sovana-lab/sovana` Discussions](https://github.com/sovana-lab/sovana/discussions))
+- **Community Discussions:** [`sovana-lab/sovana` Discussions](https://github.com/sovana-lab/sovana/discussions)
 - **Author:** Nguyễn Thanh Thế ([Sovana Lab](https://github.com/sovana-lab))
 
 ---
