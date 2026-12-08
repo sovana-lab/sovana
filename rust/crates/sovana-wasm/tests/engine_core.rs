@@ -228,4 +228,26 @@ fn western_tools_load_svneph02_and_conform_to_west_v1_contract() {
     assert_eq!(prof["contractVersion"], "west-v1");
     assert_eq!(prof["annualProfection"]["age"], 30);
     assert_eq!(prof["sha256"].as_str().unwrap().len(), 64);
+
+    let jyotish_req = json!({
+        "birth": {
+            "utcIso": "1995-08-18T05:30:00Z",
+            "latitudeDeg": 21.0285,
+            "longitudeDeg": 105.8542
+        },
+        "targetUtcIso": "2026-06-21T12:00:00Z"
+    })
+    .to_string();
+    let jyotish: serde_json::Value =
+        serde_json::from_str(&eng.compile_jyotish_chart(&jyotish_req).unwrap()).unwrap();
+    assert_eq!(jyotish["contractVersion"], "jyotish-v1");
+    assert_eq!(jyotish["ephemerisSource"], "SVNEPH02_JPL_DE440S");
+    assert_eq!(jyotish["ayanamsaMode"], "sidereal_lahiri");
+    assert_eq!(jyotish["grahas"].as_array().unwrap().len(), 9);
+    assert_eq!(jyotish["sha256"].as_str().unwrap().len(), 64);
+
+    let west_only = sovana_wasm::SovanaWestEngineCore::from_svneph02(&sv_bytes).unwrap();
+    let jyotish_west: serde_json::Value =
+        serde_json::from_str(&west_only.compile_jyotish_chart(&jyotish_req).unwrap()).unwrap();
+    assert_eq!(jyotish_west["sha256"], jyotish["sha256"]);
 }

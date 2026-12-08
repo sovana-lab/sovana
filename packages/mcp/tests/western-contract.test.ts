@@ -170,4 +170,82 @@ describe('packages/mcp Western tools conformance to specs/west/west-api-contract
     expect((prof.annualProfection as { age: number }).age).toBe(30);
     assertSha256Integrity(prof);
   });
+
+  it('validates compile_jyotish_chart (D1, D9, D10, 27 Nakshatras, 9 Navagrahas, 120y Vimshottari Dasha)', () => {
+    const jyotish = callSovanaTool('compile_jyotish_chart', {
+      birth: birthA,
+      targetUtcIso: '2026-06-21T12:00:00Z',
+    }) as Record<string, unknown>;
+    expect(jyotish.contractVersion).toBe('jyotish-v1');
+    expect(jyotish.ephemerisSource).toBe('SVNEPH02_JPL_DE440S');
+    expect(jyotish.ayanamsaMode).toBe('sidereal_lahiri');
+    expect(Number(jyotish.ayanamsaDeg)).toBeGreaterThan(23);
+    expect(typeof jyotish.julianDayUt).toBe('number');
+
+    const lagna = jyotish.lagna as Record<string, unknown>;
+    expect(lagna.id).toBe('lagna');
+    expect(lagna.house).toBe(1);
+    expect(lagna.d9House).toBe(1);
+    expect(lagna.d10House).toBe(1);
+    expect(Number(lagna.nakshatraIndex)).toBeGreaterThanOrEqual(0);
+    expect(Number(lagna.nakshatraIndex)).toBeLessThanOrEqual(26);
+    expect(Number(lagna.pada)).toBeGreaterThanOrEqual(1);
+    expect(Number(lagna.pada)).toBeLessThanOrEqual(4);
+
+    const grahas = jyotish.grahas as Array<Record<string, unknown>>;
+    expect(grahas).toHaveLength(9);
+    expect(grahas.map((g) => g.id)).toEqual([
+      'sun',
+      'moon',
+      'mars',
+      'mercury',
+      'jupiter',
+      'venus',
+      'saturn',
+      'rahu',
+      'ketu',
+    ]);
+    for (const g of grahas) {
+      expect(VALID_SIGNS.has(String(g.signEn))).toBe(true);
+      expect(VALID_SIGNS.has(String(g.d9SignEn))).toBe(true);
+      expect(VALID_SIGNS.has(String(g.d10SignEn))).toBe(true);
+      expect(Number(g.house)).toBeGreaterThanOrEqual(1);
+      expect(Number(g.house)).toBeLessThanOrEqual(12);
+      expect(Number(g.d9House)).toBeGreaterThanOrEqual(1);
+      expect(Number(g.d9House)).toBeLessThanOrEqual(12);
+      expect(Number(g.d10House)).toBeGreaterThanOrEqual(1);
+      expect(Number(g.d10House)).toBeLessThanOrEqual(12);
+      expect(['exalted', 'own', 'debilitated', 'neutral']).toContain(g.dignity);
+    }
+
+    const rahu = grahas.find((g) => g.id === 'rahu')!;
+    const ketu = grahas.find((g) => g.id === 'ketu')!;
+    expect(rahu.isRetrograde).toBe(true);
+    expect(ketu.isRetrograde).toBe(true);
+    const rkDiff = (Number(ketu.longitudeDeg) - Number(rahu.longitudeDeg) + 360) % 360;
+    expect(Math.abs(rkDiff - 180)).toBeLessThan(1e-9);
+
+    const dasha = jyotish.vimshottariDasha as {
+      birthNakshatra: string;
+      birthNakshatraLord: string;
+      birthBalanceYears: number;
+      yearBasisDays: number;
+      mahadashas: Array<{ lord: string; durationYears: number; startUtcIso: string; endUtcIso: string }>;
+      activeAtTarget: {
+        targetUtcIso: string;
+        mahadashaLord: string;
+        antardashaLord: string;
+        antardashaStartUtcIso: string;
+        antardashaEndUtcIso: string;
+      };
+    };
+    expect(dasha.mahadashas).toHaveLength(9);
+    const totalYears = dasha.mahadashas.reduce((acc, m) => acc + m.durationYears, 0);
+    expect(totalYears).toBeCloseTo(120.0, 9);
+    expect(dasha.activeAtTarget.targetUtcIso).toBe('2026-06-21T12:00:00.000Z');
+    expect(dasha.activeAtTarget.antardashaStartUtcIso <= dasha.activeAtTarget.targetUtcIso).toBe(true);
+    expect(dasha.activeAtTarget.targetUtcIso <= dasha.activeAtTarget.antardashaEndUtcIso).toBe(true);
+
+    assertSha256Integrity(jyotish);
+  });
 });

@@ -239,6 +239,13 @@ impl SovanaWasmEngine {
     pub fn compute_profections(&self, input_json: &str) -> Result<String, JsError> {
         self.inner.compute_profections(input_json).map_err(to_js_err)
     }
+
+    #[wasm_bindgen(js_name = "compileJyotishChart")]
+    pub fn compile_jyotish_chart(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compile_jyotish_chart(input_json)
+            .map_err(to_js_err)
+    }
 }
 
 /// Lightweight West-only WASM engine requiring only `svneph02_1900_2100.bin` (~40ms cold-start).
@@ -278,5 +285,12 @@ impl SovanaWestWasmEngine {
     #[wasm_bindgen(js_name = "computeProfections")]
     pub fn compute_profections(&self, input_json: &str) -> Result<String, JsError> {
         self.inner.compute_profections(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "compileJyotishChart")]
+    pub fn compile_jyotish_chart(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compile_jyotish_chart(input_json)
+            .map_err(to_js_err)
     }
 }

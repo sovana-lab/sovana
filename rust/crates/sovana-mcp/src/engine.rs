@@ -22,7 +22,8 @@ use sovana_solver::{
     HopBanOptions, SolverContext, compute_expert_palace_scores,
 };
 use sovana_west::{
-    NatalRequest, SynastryRequest, TransitsRequest, cast_western_natal as west_cast_natal,
+    JyotishChartRequest, NatalRequest, SynastryRequest, TransitsRequest,
+    cast_western_natal as west_cast_natal, compile_jyotish_chart as west_compile_jyotish_chart,
     compute_profections as west_compute_profections, compute_synastry as west_compute_synastry,
     compute_transits as west_compute_transits,
 };
@@ -1592,6 +1593,16 @@ pub struct ComputeProfectionsParams {
     pub options: Option<WestChartOptionsParam>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CompileJyotishChartParams {
+    pub birth: WestBirthMomentParam,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_utc_iso: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ayanamsa: Option<String>,
+}
+
 impl SovanaMcpEngine {
     pub fn cast_western_natal(&self, params: CastWesternNatalParams) -> Result<Value, String> {
         let val = serde_json::to_value(params).map_err(|e| e.to_string())?;
@@ -1625,6 +1636,13 @@ impl SovanaMcpEngine {
         .map_err(|e| e.to_string())?;
         let resp =
             west_compute_profections(&self.ephemeris, &req, target_age).map_err(|e| e.to_string())?;
+        serde_json::to_value(resp).map_err(|e| e.to_string())
+    }
+
+    pub fn compile_jyotish_chart(&self, params: CompileJyotishChartParams) -> Result<Value, String> {
+        let val = serde_json::to_value(params).map_err(|e| e.to_string())?;
+        let req: JyotishChartRequest = serde_json::from_value(val).map_err(|e| e.to_string())?;
+        let resp = west_compile_jyotish_chart(&self.ephemeris, &req).map_err(|e| e.to_string())?;
         serde_json::to_value(resp).map_err(|e| e.to_string())
     }
 

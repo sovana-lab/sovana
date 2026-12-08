@@ -56,7 +56,7 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
 
     const list = handleJsonRpcRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const tools = (list?.result as { tools: typeof SOVANA_MCP_TOOLS }).tools;
-    expect(tools).toHaveLength(14);
+    expect(tools).toHaveLength(15);
     expect(tools.map((t) => t.name)).toEqual([
       'resolve_vietnam_location',
       'convert_vietnam_calendar',
@@ -72,6 +72,7 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
       'compute_transits',
       'compute_synastry',
       'compute_profections',
+      'compile_jyotish_chart',
     ]);
     for (const tool of tools) {
       if (tool.name === 'manage_dossier') {

@@ -10,11 +10,11 @@ use sovana_mcp::dossier::{
 };
 use sovana_mcp::engine::{
     CastIchingHexagramParams, CastWesternNatalParams, CompareChartsHopBanParams,
-    CompileBaziChartParams, CompileZiweiChartParams, ComputeProfectionsParams,
-    ComputeSynastryParams, ComputeTransitsParams, ConvertVietnamCalendarParams,
-    FindAuspiciousDatesParams, HopBanPersonParams, RectifyBirthHourParams,
-    ResolveVietnamLocationParams, SweepPastYearsParams, WestBirthMomentParam,
-    WestChartOptionsParam,
+    CompileBaziChartParams, CompileJyotishChartParams, CompileZiweiChartParams,
+    ComputeProfectionsParams, ComputeSynastryParams, ComputeTransitsParams,
+    ConvertVietnamCalendarParams, FindAuspiciousDatesParams, HopBanPersonParams,
+    RectifyBirthHourParams, ResolveVietnamLocationParams, SweepPastYearsParams,
+    WestBirthMomentParam, WestChartOptionsParam,
 };
 use sovana_mcp::{SovanaMcpEngine, SovanaMcpServer, build_streamable_http_router};
 use std::sync::Arc;
@@ -29,10 +29,11 @@ fn load_engine() -> Arc<SovanaMcpEngine> {
 fn all_9_east_tools_execute_with_deterministic_sha256() {
     let engine = load_engine();
     let tools = SovanaMcpServer::tool_names();
-    assert_eq!(tools.len(), 14);
+    assert_eq!(tools.len(), 15);
     assert!(tools.contains(&"resolve_vietnam_location"));
     assert!(tools.contains(&"rectify_birth_hour"));
     assert!(tools.contains(&"manage_dossier"));
+    assert!(tools.contains(&"compile_jyotish_chart"));
 
     // 1. resolve_vietnam_location
     let loc = engine
@@ -215,7 +216,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
 #[test]
 fn all_4_western_tools_conform_to_west_v1_contract() {
     let engine = load_engine();
-    assert_eq!(SovanaMcpServer::tool_names().len(), 14);
+    assert_eq!(SovanaMcpServer::tool_names().len(), 15);
 
     let birth_a = WestBirthMomentParam {
         name: Some("Hanoi".into()),
@@ -285,13 +286,33 @@ fn all_4_western_tools_conform_to_west_v1_contract() {
 
     let prof = engine
         .compute_profections(ComputeProfectionsParams {
-            birth: birth_a,
+            birth: birth_a.clone(),
             target_age: 30,
             options: None,
         })
         .unwrap();
     assert_eq!(prof["contractVersion"], "west-v1");
     assert_eq!(prof["annualProfection"]["age"], 30);
+
+    let jyotish = engine
+        .compile_jyotish_chart(CompileJyotishChartParams {
+            birth: birth_a,
+            target_utc_iso: Some("2026-06-21T12:00:00Z".into()),
+            ayanamsa: None,
+        })
+        .unwrap();
+    assert_eq!(jyotish["contractVersion"], "jyotish-v1");
+    assert_eq!(jyotish["ephemerisSource"], "SVNEPH02_JPL_DE440S");
+    assert_eq!(jyotish["ayanamsaMode"], "sidereal_lahiri");
+    assert_eq!(jyotish["grahas"].as_array().unwrap().len(), 9);
+    assert_eq!(
+        jyotish["vimshottariDasha"]["mahadashas"]
+            .as_array()
+            .unwrap()
+            .len(),
+        9
+    );
+    assert_eq!(jyotish["sha256"].as_str().unwrap().len(), 64);
 }
 
 #[test]

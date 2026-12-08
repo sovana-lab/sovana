@@ -3,10 +3,10 @@
 use crate::dossier::ManageDossierParams;
 use crate::engine::{
     CastIchingHexagramParams, CastWesternNatalParams, CompareChartsHopBanParams,
-    CompileBaziChartParams, CompileZiweiChartParams, ComputeProfectionsParams,
-    ComputeSynastryParams, ComputeTransitsParams, ConvertVietnamCalendarParams,
-    FindAuspiciousDatesParams, McpHealthInfo, RectifyBirthHourParams,
-    ResolveVietnamLocationParams, SovanaMcpEngine, SweepPastYearsParams,
+    CompileBaziChartParams, CompileJyotishChartParams, CompileZiweiChartParams,
+    ComputeProfectionsParams, ComputeSynastryParams, ComputeTransitsParams,
+    ConvertVietnamCalendarParams, FindAuspiciousDatesParams, McpHealthInfo,
+    RectifyBirthHourParams, ResolveVietnamLocationParams, SovanaMcpEngine, SweepPastYearsParams,
 };
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
@@ -59,6 +59,7 @@ impl SovanaMcpServer {
                 "compute_transits" => "compute_transits",
                 "compute_synastry" => "compute_synastry",
                 "compute_profections" => "compute_profections",
+                "compile_jyotish_chart" => "compile_jyotish_chart",
                 _ => "unknown",
             })
             .collect()
@@ -325,13 +326,33 @@ impl SovanaMcpServer {
             self.engine.compute_profections(params),
         )
     }
+
+    #[tool(
+        name = "compile_jyotish_chart",
+        description = "Compile a deterministic Jyotish (Vedic astrology) chart using NASA JPL DE440s (SVNEPH02) and Sidereal Lahiri Ayanamsa: D1 Rashi (Whole Sign), 9 Navagrahas, Parashara dignities, 27 Nakshatras & Padas, D9 Navamsa, D10 Dasamsa, and 120-year Vimshottari Dasha with RFC 8785 SHA-256.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn compile_jyotish_chart(
+        &self,
+        Parameters(params): Parameters<CompileJyotishChartParams>,
+    ) -> CallToolResult {
+        to_tool_result(
+            "compile_jyotish_chart",
+            self.engine.compile_jyotish_chart(params),
+        )
+    }
 }
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for SovanaMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
-            "SOVANA v0.5.0 native Rust MCP server (NASA JPL DE440s, Vietnam bi-temporal GIS, Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trach Nhat, Retrodictive Sweep, Birth-Hour Rectification, opt-in Destiny Memory manage_dossier, and Western Astrology: cast_western_natal, compute_transits, compute_synastry, compute_profections).",
+            "SOVANA v0.5.0 native Rust MCP server (NASA JPL DE440s, Vietnam bi-temporal GIS, Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trach Nhat, Retrodictive Sweep, Birth-Hour Rectification, opt-in Destiny Memory manage_dossier, Western Astrology: cast_western_natal, compute_transits, compute_synastry, compute_profections, and Jyotish/Vedic Astrology: compile_jyotish_chart).",
         )
     }
 }

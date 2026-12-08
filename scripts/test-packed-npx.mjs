@@ -218,6 +218,23 @@ try {
         },
       },
     },
+    {
+      jsonrpc: '2.0',
+      id: 14,
+      method: 'tools/call',
+      params: {
+        name: 'compile_jyotish_chart',
+        arguments: {
+          birth: {
+            name: 'Hanoi Sample',
+            utcIso: '1990-06-15T07:30:00Z',
+            latitudeDeg: 21.0285,
+            longitudeDeg: 105.8542,
+          },
+          targetUtcIso: '2026-06-21T12:00:00Z',
+        },
+      },
+    },
   ];
 
   const replies = await new Promise((resolveDone, rejectDone) => {
@@ -248,22 +265,22 @@ try {
       for (const p of parts) {
         if (p.trim()) out.push(JSON.parse(p.trim()));
       }
-      if (out.length === 13) {
+      if (out.length === 14) {
         child.kill();
       }
     });
     child.on('close', () => {
-      if (out.length === 13) {
+      if (out.length === 14) {
         if (errBuf) finish(rejectDone, new Error(`Unexpected stderr: ${errBuf}`));
         else finish(resolveDone, out);
       } else {
-        finish(rejectDone, new Error(`Child exited early with ${out.length}/13 replies; stderr=${errBuf}`));
+        finish(rejectDone, new Error(`Child exited early with ${out.length}/14 replies; stderr=${errBuf}`));
       }
     });
     child.on('error', (err) => finish(rejectDone, err));
     const timer = setTimeout(() => {
       child.kill();
-      finish(rejectDone, new Error(`Timed out waiting for 13 replies (got ${out.length}); stderr=${errBuf}`));
+      finish(rejectDone, new Error(`Timed out waiting for 14 replies (got ${out.length}); stderr=${errBuf}`));
     }, 15000);
     for (const r of requests) child.stdin.write(`${JSON.stringify(r)}\n`);
     child.stdin.end();
@@ -272,8 +289,8 @@ try {
   if (replies[0].result.serverInfo.version !== version) {
     throw new Error(`Packed MCP server version mismatch: ${replies[0].result.serverInfo.version}`);
   }
-  if (replies[1].result.tools.length !== 14) {
-    throw new Error(`Expected 14 MCP tools, got ${replies[1].result.tools.length}`);
+  if (replies[1].result.tools.length !== 15) {
+    throw new Error(`Expected 15 MCP tools, got ${replies[1].result.tools.length}`);
   }
   for (let i = 2; i < replies.length; i++) {
     if (replies[i].result.isError) {
@@ -345,6 +362,21 @@ try {
       `Packed cast_western_natal standalone WASM verification failed: ephemerisSource=${wn.ephemerisSource}, bodies=${wn.bodies?.length}`,
     );
   }
+  const jy = replies[13].result.structuredContent;
+  if (
+    !/^[0-9a-f]{64}$/.test(jy.sha256) ||
+    jy.contractVersion !== 'jyotish-v1' ||
+    jy.ephemerisSource !== 'SVNEPH02_JPL_DE440S' ||
+    jy.ayanamsaMode !== 'sidereal_lahiri' ||
+    !Array.isArray(jy.grahas) ||
+    jy.grahas.length !== 9 ||
+    !Array.isArray(jy.vimshottariDasha?.mahadashas) ||
+    jy.vimshottariDasha.mahadashas.length !== 9
+  ) {
+    throw new Error(
+      `Packed compile_jyotish_chart standalone WASM verification failed: contractVersion=${jy.contractVersion}, ephemerisSource=${jy.ephemerisSource}`,
+    );
+  }
 
   const syncOut = runCmd(
     'npx',
@@ -366,7 +398,7 @@ try {
   }
 
   console.log(
-    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 14 tools + standalone Rust/WASM SVNEPH02 JPL DE440s + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + sweep_past_years + rectify_birth_hour + manage_dossier opt-in guard + --sync-context verified outside monorepo)`,
+    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 15 tools + standalone Rust/WASM SVNEPH02 JPL DE440s + Jyotish D1/D9/D10/Vimshottari + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + sweep_past_years + rectify_birth_hour + manage_dossier opt-in guard + --sync-context verified outside monorepo)`,
   );
 } finally {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

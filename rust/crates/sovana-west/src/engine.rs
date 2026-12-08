@@ -29,7 +29,7 @@ pub fn compute_contract_sha256<T: serde::Serialize>(payload: &T) -> Result<Strin
     sha256_canonical(&val).map_err(WestError::Serialization)
 }
 
-fn validate_birth_input(b: &BirthMomentInput) -> Result<(), WestError> {
+pub(crate) fn validate_birth_input(b: &BirthMomentInput) -> Result<(), WestError> {
     if !b.latitude_deg.is_finite() || !(-90.0..=90.0).contains(&b.latitude_deg) {
         return Err(WestError::InvalidInput(format!(
             "latitudeDeg out of range [-90, 90]: {}",

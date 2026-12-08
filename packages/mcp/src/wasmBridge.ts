@@ -87,6 +87,7 @@ interface WasmEngineInstance {
   computeTransits(inputJson: string): string;
   computeSynastry(inputJson: string): string;
   computeProfections(inputJson: string): string;
+  compileJyotishChart(inputJson: string): string;
 }
 
 const require = createRequire(import.meta.url);
@@ -445,4 +446,11 @@ export function bridgeComputeSynastry(input: Record<string, unknown>): Record<st
 export function bridgeComputeProfections(input: Record<string, unknown>): Record<string, unknown> {
   const engine = ensureWesternWasmEngine('compute_profections');
   return JSON.parse(engine.computeProfections(JSON.stringify(input))) as Record<string, unknown>;
+}
+
+export function bridgeCompileJyotishChart(
+  input: Record<string, unknown>,
+): Record<string, unknown> {
+  const engine = ensureWesternWasmEngine('compile_jyotish_chart');
+  return JSON.parse(engine.compileJyotishChart(JSON.stringify(input))) as Record<string, unknown>;
 }

@@ -29,6 +29,7 @@ import {
   bridgeCastDivinationAtInstant,
   bridgeCastWesternNatal,
   bridgeCompileChartIR,
+  bridgeCompileJyotishChart,
   bridgeComputeExpertPalaceScores,
   bridgeComputeProfections,
   bridgeComputeSynastry,
@@ -676,6 +677,37 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
         birth: WEST_BIRTH_MOMENT_SCHEMA,
         targetAge: { type: 'integer', minimum: 0, maximum: 130 },
         options: WEST_CHART_OPTIONS_SCHEMA,
+      },
+    },
+  },
+  {
+    name: 'compile_jyotish_chart',
+    description:
+      'Compile a deterministic Jyotish (Vedic astrology) chart using NASA JPL DE440s (SVNEPH02) and Sidereal Lahiri Ayanamsa: D1 Rashi (Whole Sign), 9 Navagrahas (Sun..Saturn + Rahu/Ketu), Parashara dignities, 27 Nakshatras & Padas, D9 Navamsa, D10 Dasamsa, and 120-year Vimshottari Dasha with RFC 8785 SHA-256.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['birth'],
+      additionalProperties: false,
+      properties: {
+        birth: WEST_BIRTH_MOMENT_SCHEMA,
+        targetUtcIso: { type: 'string', format: 'date-time' },
+        ayanamsa: {
+          type: 'string',
+          enum: [
+            'sidereal_lahiri',
+            'sidereal_raman',
+            'sidereal_krishnamurti',
+            'sidereal_fagan_bradley',
+            'sidereal_true_citra',
+            'lahiri',
+            'raman',
+            'krishnamurti',
+            'fagan_bradley',
+            'true_citra',
+          ],
+          default: 'sidereal_lahiri',
+        },
       },
     },
   },
@@ -1743,6 +1775,10 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
 
     case 'compute_profections': {
       return bridgeComputeProfections(args);
+    }
+
+    case 'compile_jyotish_chart': {
+      return bridgeCompileJyotishChart(args);
     }
 
     default:

@@ -6,10 +6,11 @@
 use sovana_ephemeris::wrap_deg_signed;
 use sovana_geo_time::sha256_canonical;
 use sovana_west::{
-    cast_western_natal, compute_annual_profection, compute_lots, compute_lunar_return,
-    compute_profections, compute_sect, compute_solar_return, compute_synastry, compute_transits,
-    evaluate_dignities, AyanamsaId, BirthMomentInput, BodyId, BodyPlacement, DignitySummary,
-    DignityTag, EphemerisEngine, EphemerisSource, HouseSystemId, LotId, NatalRequest, Sect,
+    cast_western_natal, compile_jyotish_chart, compute_annual_profection, compute_lots,
+    compute_lunar_return, compute_profections, compute_sect, compute_solar_return,
+    compute_synastry, compute_transits, evaluate_dignities, AyanamsaId, BirthMomentInput,
+    BodyId, BodyPlacement, DignitySummary, DignityTag, EphemerisEngine, EphemerisSource,
+    HouseSystemId, JyotishAyanamsa, JyotishChartRequest, LotId, NatalRequest, Sect,
     SynastryRequest, TransitsRequest, WestChartOptions, ZodiacSign, ZodiacType,
 };
 use std::path::PathBuf;
@@ -222,4 +223,23 @@ fn natal_transits_synastry_profections_and_returns_contract_conformance() {
     let lr_err_as = wrap_deg_signed(lr_moon.longitude_deg - lr.natal_longitude_deg).abs() * 3600.0;
     assert!(lr_err_as < 0.01, "Lunar return Moon err = {lr_err_as}\"");
     assert!(lr.exact_utc_iso.starts_with("2026-06-"));
+
+    // 6. Jyotish / Vedic chart (SVNEPH02 + Lahiri Ayanamsa + D1/D9/D10 + 27 Nakshatras + 120y Vimshottari Dasha)
+    let jyotish = compile_jyotish_chart(
+        &eph,
+        &JyotishChartRequest {
+            birth: birth_a,
+            target_utc_iso: Some("2026-06-21T12:00:00Z".into()),
+            ayanamsa: None,
+        },
+    )
+    .expect("compile_jyotish_chart");
+    assert_eq!(jyotish.contract_version, "jyotish-v1");
+    assert_eq!(jyotish.ephemeris_source, EphemerisSource::Svneph02JplDe440s);
+    assert_eq!(jyotish.ayanamsa_mode, JyotishAyanamsa::SiderealLahiri);
+    assert!(jyotish.ayanamsa_deg > 23.0);
+    assert_eq!(jyotish.grahas.len(), 9);
+    let mut j_val = serde_json::to_value(&jyotish).unwrap();
+    j_val.as_object_mut().unwrap().remove("sha256");
+    assert_eq!(sha256_canonical(&j_val).unwrap(), jyotish.sha256);
 }

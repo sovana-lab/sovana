@@ -14,7 +14,7 @@
 
 <p align="center">
   <strong>Live Free Community App:</strong> <a href="https://vanmenh-tuvi.vercel.app">vanmenh-tuvi.vercel.app</a> ·
-  <strong>MCP:</strong> <code>npx -y sovana-mcp@0.4.1</code> ·
+  <strong>MCP:</strong> <code>npx -y sovana-mcp@0.5.0</code> ·
   <strong>Community:</strong> <a href="https://github.com/sovana-lab/sovana/discussions">Discussions</a> ·
   <strong>License:</strong> <a href="./LICENSE">AGPL-3.0-only</a> · <a href="./TRADEMARK.md">Trademark</a> · <a href="./NOTICE">Commercial</a>
 </p>
@@ -156,8 +156,8 @@ See [`packages/mcp/README.md`](./packages/mcp/README.md) for local package schem
 | [`sovana-geo-time`](./packages/geo-time) | Node.js & Browser | `22.1 KB` (`22,135 B`) | NASA JPL DE440s ephemeris (`1900–2100`), VN/CN lunisolar converter, bi-temporal `63↔34` Vietnam GIS (`696` legacy districts), historical timezones, Meeus True Solar Time, WGS-84 Vincenty, and Trạch Nhật electional engine (`12 Trực`, `28 Tú`, `Hoàng/Hắc Đạo`) |
 | [`sovana-kernel`](./packages/kernel) | Node.js & Browser | `25.5 KB` (`25,495 B`) | Immutable `ChartIR` compiler: 3-silo Tử Vi (`nam-phai` `105` natal + `9` Lưu Niên stars; `toan-thu` `105` natal + `9` Lưu Niên stars; `bac-phai-phi-tinh` `104` natal + `9` Lưu Niên stars), 12×12 Phi Cung, *Tự Hóa*, *Lai Nhân Cung*, `42+8` patterns, full M1+V2-M2 Bát Tự (10 Đại Vận, *Thần Sát*, Chi/Can interactions, *Dụng Thần* synthesis, *Lưu Niên/Lưu Nguyệt*, *Điều Hậu*), and *Tăng San Bốc Dịch* Chu Dịch |
 | [`sovana-solver`](./packages/solver) | Node.js & Browser | `24.8 KB` (`24,790 B`) | Stratified forward-chaining DAG rule solver (`72` sample rules, Church-Rosser confluent, incl. Phi Tinh + 7 V2-M2 Bát Tự/Lục Hào AST ops), paraconsistent conflict tracking, unified 12-palace scoring, Shannon-entropy rectifier (`[0, 120]` age-clamped), and 3-mode Hợp Bàn (`HON_NHAN`, `HOP_TAC`, `CHA_ME_CON_CAI`) |
-| [`sovana-mcp`](./packages/mcp) | Node.js (`>=22`) | Zero deps | Model Context Protocol (`2025-03-26` / `2024-11-05`) stdio JSON-RPC 2.0 server (`npx -y sovana-mcp@0.4.1`) exposing 10 tools (`9` deterministic read-only + `1` opt-in dossier store) & `--sync-context` CLI |
-| [`sovana`](./python/sovana) | Python `>=3.11` | Pure Python + Pydantic | Bit-exact Python mirror (`0.4.1` in repo; PyPI publication pending — use local workspace install today) verified via RFC 8785 Canonical JSON SHA-256 lockstep |
+| [`sovana-mcp`](./packages/mcp) | Node.js (`>=22`) | Zero deps | Model Context Protocol (`2025-03-26` / `2024-11-05`) stdio JSON-RPC 2.0 server (`npx -y sovana-mcp@0.5.0`) exposing 14 tools (`10` Eastern + `4` Western JPL DE440s via bundled standalone Rust/WASM) & `--sync-context` CLI |
+| [`sovana`](./python/sovana) | Python `>=3.11` | Pure Python + Pydantic | Bit-exact Python mirror (`0.5.0` in repo; PyPI publication pending — use local workspace install today) verified via RFC 8785 Canonical JSON SHA-256 lockstep |
 | [`examples/xray-inspector`](./examples/xray-inspector) | Browser | Self-contained HTML | Standalone visual X-Ray inspector for 12-palace charts, DAG provenance graphs, and astronomical telemetry |
 
 ---
@@ -236,17 +236,19 @@ SOVANA builds respectfully on ideas from open-source pioneers (`iztro`, `lunar-t
 | Quantitative Bazi (*Cùng Thông Bảo Giám*) + 64-hex I-Ching | — | — | Bazi | **Both + Köppen climate audit** |
 | Bayesian Blind Birth-Hour Rectification + DAG Solver | — | — | — | **Yes (Church-Rosser confluent)** |
 | Bit-Exact TypeScript ↔ Python SHA-256 Lockstep | — | — | — | **Yes (RFC 8785 JCS)** |
-| Zero-Dependency MCP Server (`npx -y sovana-mcp@0.4.1`) | — | — | — | **Yes (`10` tools + `--sync-context`)** |
+| Zero-Dependency MCP Server (`npx -y sovana-mcp@0.5.0`) | — | — | — | **Yes (`14` tools + standalone Rust/WASM + `--sync-context`)** |
 | Cross-Harness Agent Plugin (Claude / Antigravity / Codex / OpenCode / Cursor) | — | — | — | **Yes (`6` skills, `6` commands, `2` agents)** |
 
 ---
 
 ## Verified Benchmarks & Lockstep Proofs
 
-Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, e.g., V2-M1 `v0.2.1` CI run `47669992244` & npm publish `47670286224`, V2-M2 `v0.2.2`, V2-M3 `v0.2.3`, V2-M5a `v0.2.4`, `v0.3.0`, `v0.4.0`, and `v0.4.1`). Summary benchmarks & lockstep suites below (run `pnpm verify:lockstep` locally to reproduce):
+Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, including `v0.5.0` polyglot Rust/WASM + TS + Python CI). Summary benchmarks & lockstep suites below (run `pnpm verify:lockstep` locally to reproduce):
 
 | Verification Suite | Scope | Mismatches | Measured Speed / Evidence |
 |---|---|---:|---|
+| Independent BaZi Convention Probes ([Jade Almanac CC0 Audit](https://jadealmanac.com/bazi-calculator/conventions)) | `13` fixed birth probes (Li Chun, Late Zi, Kashgar/Beijing solar correction, China 1986–1991 DST) across TS, Python & Rust | **`0`** | [`jade-almanac-probes.test.ts`](./packages/geo-time/tests/jade-almanac-probes.test.ts) · [`test_jade_almanac_probes.py`](./python/sovana/tests/test_jade_almanac_probes.py) · [`jade_almanac_probes.rs`](./rust/crates/sovana-geo-time/tests/jade_almanac_probes.rs) |
+| Western Astrology JPL DE440s Oracle (`SVNEPH02`, 1.42 MB) | `1,024` natal/transit/polar vectors (19 bodies, 9 house systems) | **`0`** | Max body err `0.369″`, max angle err `0.009″`, `0.843 ms/chart` in Node WASM |
 | Full Civil-Day Solar ↔ Lunar Sweep (`1900–2100`) | `73,414` days (`146,828` VN + CN checks) | **`0`** | TS `1.97 s` · Py `21.6 s` (README) / `1.63 s` · `14.10 s` (CI `47635574609`) |
 | Adversarial Geo-Time Lockstep (`TS ↔ Py`) | `10,000` edge-case vectors | **`0`** | TS **`0.0957 ms/op`** Ubuntu CI / **`0.079 ms/op`** Win CI (`0.227 ms/op` README) |
 | Full-Stack Lockstep (`geo-time` + `kernel` + `solver`) | `1,200` full charts + `+120` V2-M1 Phi Tinh + `20` V2-M3 Trạch Nhật suites (`269` days) + `36` V2-M5a 3-mode Hợp Bàn pairs (`108` evals) + `12` `[0, 120]` rectify clamp ages | **`0`** | TS `3.54 ms/vec` Ubuntu CI / `2.65 ms/vec` Win CI (`3.35 ms/vec` README) |

@@ -5,6 +5,7 @@ pub mod engine;
 pub mod hellenistic;
 pub mod houses;
 pub mod types;
+pub mod vedic;
 pub mod zodiac;
 
 pub use aspects::{
@@ -22,4 +23,11 @@ pub use hellenistic::{
 pub use houses::{assign_house, compute_houses, compute_tropical_angles, POLAR_THRESHOLD_DEG};
 pub use sovana_ephemeris::{BodyId, BodyState, EphemerisEngine, EphemerisSource};
 pub use types::*;
+pub use vedic::{
+    compile_jyotish_chart, compute_d10_rashi_index, compute_d9_rashi_index, compute_nakshatra,
+    compute_vimshottari_dasha, parashara_dignity, JyotishAyanamsa, JyotishBodyPlacement,
+    JyotishChartRequest, JyotishChartResponse, JyotishDignity, VimshottariActiveTarget,
+    VimshottariDasha, VimshottariMahadasha, JYOTISH_CONTRACT_VERSION, VIMSHOTTARI_CYCLE,
+    VIMSHOTTARI_TOTAL_YEARS, VIMSHOTTARI_YEAR_BASIS_DAYS,
+};
 pub use zodiac::{apply_zodiac_longitude, compute_ayanamsa_deg, true_citra_ayanamsa_deg};

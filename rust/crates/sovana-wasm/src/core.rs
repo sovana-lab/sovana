@@ -22,9 +22,11 @@ use sovana_solver::{
     create_initial_rectification_state,
 };
 use sovana_west::{
-    BirthMomentInput, NatalRequest, SynastryRequest, TransitsRequest, WestChartOptions,
-    cast_western_natal as west_cast_natal, compute_profections as west_compute_profections,
-    compute_synastry as west_compute_synastry, compute_transits as west_compute_transits,
+    BirthMomentInput, JyotishChartRequest, NatalRequest, SynastryRequest, TransitsRequest,
+    WestChartOptions, cast_western_natal as west_cast_natal,
+    compile_jyotish_chart as west_compile_jyotish_chart,
+    compute_profections as west_compute_profections, compute_synastry as west_compute_synastry,
+    compute_transits as west_compute_transits,
 };
 
 /// All 13 binary/JSON spec slices needed to initialize `SovanaEngineCore`.
@@ -548,6 +550,13 @@ impl SovanaEngineCore {
             .map_err(|e| e.to_string())?;
         canonical_json(&out)
     }
+
+    pub fn compile_jyotish_chart(&self, input_json: &str) -> Result<String, String> {
+        let req: JyotishChartRequest = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid compileJyotishChart JSON: {e}"))?;
+        let out = west_compile_jyotish_chart(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
 }
 
 /// Lightweight West-only in-memory engine holding only `SVNEPH02` ephemeris for fast serverless cold starts.
@@ -601,6 +610,13 @@ impl SovanaWestEngineCore {
         };
         let out = west_compute_profections(&self.ephemeris, &natal_req, req.target_age)
             .map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compile_jyotish_chart(&self, input_json: &str) -> Result<String, String> {
+        let req: JyotishChartRequest = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid compileJyotishChart JSON: {e}"))?;
+        let out = west_compile_jyotish_chart(&self.ephemeris, &req).map_err(|e| e.to_string())?;
         canonical_json(&out)
     }
 }
