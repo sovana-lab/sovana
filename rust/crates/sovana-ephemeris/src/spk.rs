@@ -6,6 +6,7 @@
 use crate::reduction::SsbProvider;
 use crate::time::{JD_J2000, SEC_PER_DAY};
 use crate::{BodyId, EphemerisError};
+use std::borrow::Cow;
 
 const DAF_RECORD_BYTES: usize = 1024;
 const AU_KM: f64 = 149_597_870.7;
@@ -30,16 +31,28 @@ struct SpkType2Segment {
     data_start_word: usize, // 0-based f64 word index in file
 }
 
-/// Pure synchronous NASA NAIF DAF/SPK Type 2 reader over `&'a [u8]`.
+/// Pure synchronous NASA NAIF DAF/SPK Type 2 reader backed by a borrowed or owned byte buffer.
 pub struct SpkType2Kernel<'a> {
-    data: &'a [u8],
+    data: Cow<'a, [u8]>,
     endian: Endian,
     segments: Vec<SpkType2Segment>,
+}
+
+impl SpkType2Kernel<'static> {
+    /// Construct an owned `'static` `SpkType2Kernel` from `Vec<u8>`.
+    pub fn from_owned(bytes: Vec<u8>) -> Result<Self, EphemerisError> {
+        Self::from_cow(Cow::Owned(bytes))
+    }
 }
 
 impl<'a> SpkType2Kernel<'a> {
     /// Parse a DAF/SPK binary from memory and index all Type 2 segments.
     pub fn from_bytes(bytes: &'a [u8]) -> Result<Self, EphemerisError> {
+        Self::from_cow(Cow::Borrowed(bytes))
+    }
+
+    fn from_cow(data: Cow<'a, [u8]>) -> Result<Self, EphemerisError> {
+        let bytes: &[u8] = data.as_ref();
         if bytes.len() < DAF_RECORD_BYTES * 2 {
             return Err(EphemerisError::InvalidSpk("DAF buffer too small".into()));
         }
@@ -167,7 +180,7 @@ impl<'a> SpkType2Kernel<'a> {
         }
 
         Ok(Self {
-            data: bytes,
+            data,
             endian,
             segments,
         })
@@ -196,8 +209,8 @@ impl<'a> SpkType2Kernel<'a> {
 
         let rec_word = seg.data_start_word + (rec_idx as usize) * seg.rsize;
         let rec_byte = rec_word * 8;
-        let mid_sec = read_f64(self.data, rec_byte, self.endian).ok()?;
-        let radius_sec = read_f64(self.data, rec_byte + 8, self.endian).ok()?;
+        let mid_sec = read_f64(&self.data, rec_byte, self.endian).ok()?;
+        let radius_sec = read_f64(&self.data, rec_byte + 8, self.endian).ok()?;
         let u = (et - mid_sec) / radius_sec;
         let deg = seg.coeff_count - 1;
 
@@ -211,7 +224,7 @@ impl<'a> SpkType2Kernel<'a> {
         for axis in 0..3 {
             let axis_off = rec_byte + (2 + axis * seg.coeff_count) * 8;
             for (j, slot) in coeffs.iter_mut().enumerate().take(seg.coeff_count) {
-                *slot = read_f64(self.data, axis_off + j * 8, self.endian).ok()?;
+                *slot = read_f64(&self.data, axis_off + j * 8, self.endian).ok()?;
             }
 
             let mut b1 = 0.0_f64;

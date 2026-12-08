@@ -209,4 +209,31 @@ impl SovanaWasmEngine {
             .compute_invariant_intersection(input_json)
             .map_err(to_js_err)
     }
+
+    #[wasm_bindgen(js_name = "loadWesternEphemeris")]
+    pub fn load_western_ephemeris(&mut self, svneph02_bin: &[u8]) -> Result<(), JsError> {
+        self.inner
+            .load_western_ephemeris(svneph02_bin)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "castWesternNatal")]
+    pub fn cast_western_natal(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.cast_western_natal(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeTransits")]
+    pub fn compute_transits(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.compute_transits(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeSynastry")]
+    pub fn compute_synastry(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.compute_synastry(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeProfections")]
+    pub fn compute_profections(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.compute_profections(input_json).map_err(to_js_err)
+    }
 }

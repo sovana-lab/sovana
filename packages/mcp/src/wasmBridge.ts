@@ -82,6 +82,11 @@ interface WasmEngineInstance {
   selectNextQuestion(inputJson: string): string;
   answerQuestion(inputJson: string): string;
   sha256Canonical(inputJson: string): string;
+  loadWesternEphemeris(svneph02Bin: Uint8Array): void;
+  castWesternNatal(inputJson: string): string;
+  computeTransits(inputJson: string): string;
+  computeSynastry(inputJson: string): string;
+  computeProfections(inputJson: string): string;
 }
 
 const require = createRequire(import.meta.url);
@@ -184,6 +189,10 @@ function ensureWasm(): { mod: WasmModuleBindings; engine: WasmEngineInstance } |
   const mod = require(wasmEntry) as WasmModuleBindings;
   const buffers = readSpecBuffers(specDir);
   const engine = new mod.SovanaWasmEngine(...buffers);
+  const svneph02Path = path.join(specDir, 'ephemeris', 'svneph02_1900_2100.bin');
+  if (fs.existsSync(svneph02Path)) {
+    engine.loadWesternEphemeris(new Uint8Array(fs.readFileSync(svneph02Path)));
+  }
 
   cachedBackendKey = cacheKey;
   cachedWasmMod = mod;
@@ -398,4 +407,34 @@ export function bridgeAnswerQuestion(
     ) as RectificationState;
   }
   return tsAnswerQuestion(state, questionId, answerValue, questionBank);
+}
+
+function ensureWesternWasmEngine(toolName: string): WasmEngineInstance {
+  const wasm = ensureWasm();
+  if (!wasm) {
+    throw new Error(
+      `Western astrology tool '${toolName}' requires the compiled SOVANA WASM backend (do not force SOVANA_BACKEND=ts).`,
+    );
+  }
+  return wasm.engine;
+}
+
+export function bridgeCastWesternNatal(input: Record<string, unknown>): Record<string, unknown> {
+  const engine = ensureWesternWasmEngine('cast_western_natal');
+  return JSON.parse(engine.castWesternNatal(JSON.stringify(input))) as Record<string, unknown>;
+}
+
+export function bridgeComputeTransits(input: Record<string, unknown>): Record<string, unknown> {
+  const engine = ensureWesternWasmEngine('compute_transits');
+  return JSON.parse(engine.computeTransits(JSON.stringify(input))) as Record<string, unknown>;
+}
+
+export function bridgeComputeSynastry(input: Record<string, unknown>): Record<string, unknown> {
+  const engine = ensureWesternWasmEngine('compute_synastry');
+  return JSON.parse(engine.computeSynastry(JSON.stringify(input))) as Record<string, unknown>;
+}
+
+export function bridgeComputeProfections(input: Record<string, unknown>): Record<string, unknown> {
+  const engine = ensureWesternWasmEngine('compute_profections');
+  return JSON.parse(engine.computeProfections(JSON.stringify(input))) as Record<string, unknown>;
 }

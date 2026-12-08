@@ -25,8 +25,12 @@ function loadWasmBindings() {
 
 export function loadDefaultEastBuffers(specRoot = defaultSpecRoot) {
   const read = (relPath) => new Uint8Array(fs.readFileSync(path.join(specRoot, relPath)));
+  const svneph02Path = path.join(specRoot, 'ephemeris/svneph02_1900_2100.bin');
   return {
     ephemerisBin: read('ephemeris/ephemeris_1900_2100.bin'),
+    svneph02Bin: fs.existsSync(svneph02Path)
+      ? new Uint8Array(fs.readFileSync(svneph02Path))
+      : undefined,
     geoJson: read('geo/vn_bi_temporal_geo.json'),
     tzRegimesJson: read('geo/vn_tz_regimes.json'),
     electionalJson: read('axioms/electional.json'),
@@ -49,7 +53,7 @@ export function createSovanaWasmEngine(specRootOrBuffers) {
       ? loadDefaultEastBuffers(specRootOrBuffers)
       : specRootOrBuffers;
 
-  return new wasm.SovanaWasmEngine(
+  const engine = new wasm.SovanaWasmEngine(
     bufs.ephemerisBin,
     bufs.geoJson,
     bufs.tzRegimesJson,
@@ -64,6 +68,10 @@ export function createSovanaWasmEngine(specRootOrBuffers) {
     bufs.terminologyJson,
     bufs.rectificationQuestionsJson,
   );
+  if (bufs.svneph02Bin) {
+    engine.loadWesternEphemeris(bufs.svneph02Bin);
+  }
+  return engine;
 }
 
 export function canonicalJson(inputJson) {

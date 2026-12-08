@@ -237,7 +237,18 @@
         {
           "id": "B5",
           "title": "Expose Western tools in sovana-wasm, packages/mcp, and native sovana-mcp",
-          "status": "pending",
+          "status": "done",
+          "verifiedAt": "2026-12-08T16:25:00Z",
+          "metrics": {
+            "wasmRawBytes": 4741641,
+            "wasmGzipBytes": 972084,
+            "rustWorkspaceTestsPassed": 30,
+            "pnpmTestsPassed": 68,
+            "mcpToolsNodeCatalog": 14,
+            "mcpToolsNativeRust": 13,
+            "pluginValidationPassed": true,
+            "clippyWarnings": 0
+          },
           "scope": [
             "Export cast_western_natal, compute_transits, compute_synastry, compute_profections in sovana-wasm, packages/mcp, and crates/sovana-mcp.",
             "Validate JSON outputs directly against specs/west/west-api-contract.v1.json."

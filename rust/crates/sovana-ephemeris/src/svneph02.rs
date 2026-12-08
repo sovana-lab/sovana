@@ -3,6 +3,7 @@
 use crate::reduction::SsbProvider;
 use crate::{BodyId, EphemerisError};
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 
 const MAGIC_V2: &[u8; 8] = b"SVNEPH02";
 const HEADER_LEN: usize = 32;
@@ -27,17 +28,29 @@ struct DirectoryEntry {
     axis_stride: usize,
 }
 
-/// Pure synchronous `SVNEPH02` reader backed by an immutable byte slice (`&'a [u8]`).
+/// Pure synchronous `SVNEPH02` reader backed by a borrowed or owned byte buffer.
 pub struct Svneph02Kernel<'a> {
-    data: &'a [u8],
+    data: Cow<'a, [u8]>,
     pub jd_start: f64,
     pub jd_end: f64,
     entries: Vec<DirectoryEntry>,
 }
 
+impl Svneph02Kernel<'static> {
+    /// Construct an owned `'static` `SVNEPH02` reader from `Vec<u8>`.
+    pub fn from_owned(bytes: Vec<u8>) -> Result<Self, EphemerisError> {
+        Self::from_cow(Cow::Owned(bytes))
+    }
+}
+
 impl<'a> Svneph02Kernel<'a> {
     /// Validate header, directory bounds, and EOF SHA-256 checksum trailer without allocation copies.
     pub fn from_bytes(bytes: &'a [u8]) -> Result<Self, EphemerisError> {
+        Self::from_cow(Cow::Borrowed(bytes))
+    }
+
+    fn from_cow(data: Cow<'a, [u8]>) -> Result<Self, EphemerisError> {
+        let bytes: &[u8] = data.as_ref();
         if bytes.len() < HEADER_LEN + DIR_ENTRY_LEN + TRAILER_LEN {
             return Err(EphemerisError::InvalidHeader(
                 "SVNEPH02 buffer shorter than minimum size".into(),
@@ -146,7 +159,7 @@ impl<'a> Svneph02Kernel<'a> {
 
         entries.sort_by_key(|e| e.body_code);
         Ok(Self {
-            data: bytes,
+            data,
             jd_start,
             jd_end,
             entries,
@@ -193,7 +206,7 @@ impl<'a> Svneph02Kernel<'a> {
             let mut off = base + axis * e.axis_stride;
             for (j, slot) in coeffs.iter_mut().enumerate().take(deg + 1) {
                 let w = e.widths[j];
-                let q = decode_signed_le(self.data, off, w);
+                let q = decode_signed_le(&self.data, off, w);
                 *slot = (q as f64) * e.scales[j];
                 off += usize::from(w);
             }

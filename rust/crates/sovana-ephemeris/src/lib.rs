@@ -193,6 +193,16 @@ pub struct EphemerisEngine<'a> {
     spk: Option<SpkType2Kernel<'a>>,
 }
 
+impl EphemerisEngine<'static> {
+    /// Construct an owned `'static` engine backed by an in-memory `SVNEPH02` byte vector.
+    pub fn from_svneph02_owned(bytes: Vec<u8>) -> Result<Self, EphemerisError> {
+        Ok(Self {
+            svneph02: Some(Svneph02Kernel::from_owned(bytes)?),
+            spk: None,
+        })
+    }
+}
+
 impl<'a> EphemerisEngine<'a> {
     /// Construct an engine backed primarily by an in-memory `SVNEPH02` slice.
     pub fn from_svneph02_bytes(bytes: &'a [u8]) -> Result<Self, EphemerisError> {

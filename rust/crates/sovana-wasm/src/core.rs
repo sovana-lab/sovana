@@ -8,6 +8,7 @@ use sovana_east::{
     BaziChartIR, CastDivinationInput, ChartIR, CompileChartInput, EastContext, Gender,
     GengSihuaVariant, LiuyaoFocusRelative, MultiLayerSihuaOptions, NhamSihuaVariant, ZiweiChartIR,
 };
+use sovana_ephemeris::EphemerisEngine;
 use sovana_geo_time::{
     ConvertLunarToSolarInput, EvaluateElectionalDayInput, FindAuspiciousDatesInput,
     GeoTimeContext, LocationQuery, NormalizeBirthInput, NormalizedBirthTemporal,
@@ -19,6 +20,11 @@ use sovana_solver::{
     RectificationQuestion, RectificationState, RuleIR, SolverContext, SolverReportIR,
     compute_expert_palace_scores, compute_invariant_intersection_plain,
     create_initial_rectification_state,
+};
+use sovana_west::{
+    BirthMomentInput, NatalRequest, SynastryRequest, TransitsRequest, WestChartOptions,
+    cast_western_natal as west_cast_natal, compute_profections as west_compute_profections,
+    compute_synastry as west_compute_synastry, compute_transits as west_compute_transits,
 };
 
 /// All 13 binary/JSON spec slices needed to initialize `SovanaEngineCore`.
@@ -212,11 +218,21 @@ pub fn sha256_canonical_str(input_json: &str) -> Result<String, String> {
     Ok(sha256_hex(&canon))
 }
 
-/// Pure synchronous in-memory SOVANA East + Solver engine.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ComputeProfectionsInput {
+    birth: BirthMomentInput,
+    target_age: u32,
+    #[serde(default)]
+    options: Option<WestChartOptions>,
+}
+
+/// Pure synchronous in-memory SOVANA East + Solver + Western ephemeris engine.
 pub struct SovanaEngineCore {
     pub geo: GeoTimeContext,
     pub east: EastContext,
     pub solver: SolverContext,
+    pub ephemeris: EphemerisEngine<'static>,
 }
 
 impl SovanaEngineCore {
@@ -241,7 +257,19 @@ impl SovanaEngineCore {
             bufs.terminology_json,
             bufs.rectification_questions_json,
         )?;
-        Ok(Self { geo, east, solver })
+        Ok(Self {
+            geo,
+            east,
+            solver,
+            ephemeris: EphemerisEngine::fallback_only(),
+        })
+    }
+
+    /// Load compact `SVNEPH02` (`1900..2100`) binary into the Western astrology engine.
+    pub fn load_western_ephemeris(&mut self, svneph02_bin: &[u8]) -> Result<(), String> {
+        self.ephemeris = EphemerisEngine::from_svneph02_owned(svneph02_bin.to_vec())
+            .map_err(|e| format!("Failed to load SVNEPH02 binary: {e}"))?;
+        Ok(())
     }
 
     pub fn engine_info_json(&self) -> Result<String, String> {
@@ -485,6 +513,39 @@ impl SovanaEngineCore {
         };
         let out =
             compute_invariant_intersection_plain(&input.candidate_reports, &input.bazi, mode);
+        canonical_json(&out)
+    }
+
+    pub fn cast_western_natal(&self, input_json: &str) -> Result<String, String> {
+        let req: NatalRequest = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid castWesternNatal JSON: {e}"))?;
+        let out = west_cast_natal(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_transits(&self, input_json: &str) -> Result<String, String> {
+        let req: TransitsRequest = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeTransits JSON: {e}"))?;
+        let out = west_compute_transits(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_synastry(&self, input_json: &str) -> Result<String, String> {
+        let req: SynastryRequest = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeSynastry JSON: {e}"))?;
+        let out = west_compute_synastry(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_profections(&self, input_json: &str) -> Result<String, String> {
+        let req: ComputeProfectionsInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeProfections JSON: {e}"))?;
+        let natal_req = NatalRequest {
+            birth: req.birth,
+            options: req.options,
+        };
+        let out = west_compute_profections(&self.ephemeris, &natal_req, req.target_age)
+            .map_err(|e| e.to_string())?;
         canonical_json(&out)
     }
 }

@@ -26,8 +26,12 @@ import {
   bridgeAnalyzeZiweiMultiLayerSihua,
   bridgeAnswerQuestion,
   bridgeCastDivinationAtInstant,
+  bridgeCastWesternNatal,
   bridgeCompileChartIR,
   bridgeComputeExpertPalaceScores,
+  bridgeComputeProfections,
+  bridgeComputeSynastry,
+  bridgeComputeTransits,
   bridgeConvertLunarToSolar,
   bridgeCreateRectificationSessionFromCharts,
   bridgeDetectDinhTapCuc,
@@ -41,6 +45,57 @@ import {
   bridgeSelectNextQuestion,
   bridgeSha256Canonical,
 } from './wasmBridge.js';
+
+const WEST_BIRTH_MOMENT_SCHEMA = {
+  type: 'object',
+  required: ['utcIso', 'latitudeDeg', 'longitudeDeg'],
+  additionalProperties: false,
+  properties: {
+    name: { type: 'string', maxLength: 120 },
+    utcIso: { type: 'string', format: 'date-time' },
+    latitudeDeg: { type: 'number', minimum: -90, maximum: 90 },
+    longitudeDeg: { type: 'number', minimum: -180, maximum: 180 },
+    elevationMeters: { type: 'number', default: 0 },
+    timezoneId: { type: 'string' },
+  },
+} as const;
+
+const WEST_CHART_OPTIONS_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    zodiac: { type: 'string', enum: ['tropical', 'sidereal'], default: 'tropical' },
+    ayanamsa: {
+      type: 'string',
+      enum: ['none', 'lahiri', 'fagan_bradley', 'raman', 'krishnamurti', 'true_citra'],
+      default: 'none',
+    },
+    houseSystem: {
+      type: 'string',
+      enum: [
+        'whole_sign',
+        'placidus',
+        'koch',
+        'porphyry',
+        'equal',
+        'regiomontanus',
+        'campanus',
+        'alcabitius',
+        'topocentric',
+      ],
+      default: 'placidus',
+    },
+    polarFallback: {
+      type: 'string',
+      enum: ['porphyry', 'whole_sign', 'equal'],
+      default: 'whole_sign',
+    },
+    includeAsteroids: { type: 'boolean', default: true },
+    includeMinorAspects: { type: 'boolean', default: false },
+    includeHellenistic: { type: 'boolean', default: true },
+    profectionTargetAge: { type: 'integer', minimum: 0, maximum: 130 },
+  },
+} as const;
 
 export interface McpToolAnnotations {
   readOnlyHint: boolean;
@@ -545,6 +600,69 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
       },
       required: ['action'],
       additionalProperties: false,
+    },
+  },
+  {
+    name: 'cast_western_natal',
+    description:
+      'Compute a deterministic Western natal chart (SVNEPH02 NASA JPL DE440s + Small-Body SPK, 9 house systems with >=66.55 deg Polar Fallback, Tropical & 5 Sidereal ayanamsas, Aspects, Hellenistic Dignities & Lots) with RFC 8785 SHA-256.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['birth'],
+      additionalProperties: false,
+      properties: {
+        birth: WEST_BIRTH_MOMENT_SCHEMA,
+        options: WEST_CHART_OPTIONS_SCHEMA,
+      },
+    },
+  },
+  {
+    name: 'compute_transits',
+    description:
+      'Compute planetary transits at transitUtcIso over a Western natal chart with house placements and applying/separating natal-to-transit aspects.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['natal', 'transitUtcIso'],
+      additionalProperties: false,
+      properties: {
+        natal: WEST_BIRTH_MOMENT_SCHEMA,
+        transitUtcIso: { type: 'string', format: 'date-time' },
+        options: WEST_CHART_OPTIONS_SCHEMA,
+      },
+    },
+  },
+  {
+    name: 'compute_synastry',
+    description:
+      'Compute dual-chart Western synastry returning both natal charts, inter-chart aspects, and shortest-arc composite midpoints with RFC 8785 SHA-256.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['personA', 'personB'],
+      additionalProperties: false,
+      properties: {
+        personA: WEST_BIRTH_MOMENT_SCHEMA,
+        personB: WEST_BIRTH_MOMENT_SCHEMA,
+        options: WEST_CHART_OPTIONS_SCHEMA,
+      },
+    },
+  },
+  {
+    name: 'compute_profections',
+    description:
+      'Compute Whole-Sign Annual Profection (profected house, sign, Lord of the Year, and activated natal placements) for targetAge.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['birth', 'targetAge'],
+      additionalProperties: false,
+      properties: {
+        birth: WEST_BIRTH_MOMENT_SCHEMA,
+        targetAge: { type: 'integer', minimum: 0, maximum: 130 },
+        options: WEST_CHART_OPTIONS_SCHEMA,
+      },
     },
   },
 ] as const;
@@ -1573,6 +1691,22 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
 
     case 'manage_dossier': {
       return handleManageDossier(args);
+    }
+
+    case 'cast_western_natal': {
+      return bridgeCastWesternNatal(args);
+    }
+
+    case 'compute_transits': {
+      return bridgeComputeTransits(args);
+    }
+
+    case 'compute_synastry': {
+      return bridgeComputeSynastry(args);
+    }
+
+    case 'compute_profections': {
+      return bridgeComputeProfections(args);
     }
 
     default:

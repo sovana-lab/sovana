@@ -1,10 +1,11 @@
 //! Native `rmcp` ServerHandler + Streamable HTTP Axum router for `sovana-mcp`.
 
 use crate::engine::{
-    CastIchingHexagramParams, CompareChartsHopBanParams, CompileBaziChartParams,
-    CompileZiweiChartParams, ConvertVietnamCalendarParams, FindAuspiciousDatesParams,
-    McpHealthInfo, RectifyBirthHourParams, ResolveVietnamLocationParams, SovanaMcpEngine,
-    SweepPastYearsParams,
+    CastIchingHexagramParams, CastWesternNatalParams, CompareChartsHopBanParams,
+    CompileBaziChartParams, CompileZiweiChartParams, ComputeProfectionsParams,
+    ComputeSynastryParams, ComputeTransitsParams, ConvertVietnamCalendarParams,
+    FindAuspiciousDatesParams, McpHealthInfo, RectifyBirthHourParams,
+    ResolveVietnamLocationParams, SovanaMcpEngine, SweepPastYearsParams,
 };
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
@@ -52,6 +53,10 @@ impl SovanaMcpServer {
                 "find_auspicious_dates" => "find_auspicious_dates",
                 "sweep_past_years" => "sweep_past_years",
                 "rectify_birth_hour" => "rectify_birth_hour",
+                "cast_western_natal" => "cast_western_natal",
+                "compute_transits" => "compute_transits",
+                "compute_synastry" => "compute_synastry",
+                "compute_profections" => "compute_profections",
                 _ => "unknown",
             })
             .collect()
@@ -229,6 +234,77 @@ impl SovanaMcpServer {
         Parameters(params): Parameters<RectifyBirthHourParams>,
     ) -> CallToolResult {
         to_tool_result("rectify_birth_hour", self.engine.rectify_birth_hour(params))
+    }
+
+    #[tool(
+        name = "cast_western_natal",
+        description = "Compute a deterministic Western natal chart (SVNEPH02 NASA JPL DE440s + Small-Body SPK, 9 house systems with >=66.55 deg Polar Fallback, Tropical & 5 Sidereal ayanamsas, Aspects, Hellenistic Dignities & Lots) with RFC 8785 SHA-256.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn cast_western_natal(
+        &self,
+        Parameters(params): Parameters<CastWesternNatalParams>,
+    ) -> CallToolResult {
+        to_tool_result("cast_western_natal", self.engine.cast_western_natal(params))
+    }
+
+    #[tool(
+        name = "compute_transits",
+        description = "Compute planetary transits at transitUtcIso over a Western natal chart with house placements and applying/separating natal-to-transit aspects.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn compute_transits(
+        &self,
+        Parameters(params): Parameters<ComputeTransitsParams>,
+    ) -> CallToolResult {
+        to_tool_result("compute_transits", self.engine.compute_transits(params))
+    }
+
+    #[tool(
+        name = "compute_synastry",
+        description = "Compute dual-chart Western synastry returning both natal charts, inter-chart aspects, and shortest-arc composite midpoints with RFC 8785 SHA-256.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn compute_synastry(
+        &self,
+        Parameters(params): Parameters<ComputeSynastryParams>,
+    ) -> CallToolResult {
+        to_tool_result("compute_synastry", self.engine.compute_synastry(params))
+    }
+
+    #[tool(
+        name = "compute_profections",
+        description = "Compute Whole-Sign Annual Profection (profected house, sign, Lord of the Year, and activated natal placements) for targetAge.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn compute_profections(
+        &self,
+        Parameters(params): Parameters<ComputeProfectionsParams>,
+    ) -> CallToolResult {
+        to_tool_result(
+            "compute_profections",
+            self.engine.compute_profections(params),
+        )
     }
 }
 

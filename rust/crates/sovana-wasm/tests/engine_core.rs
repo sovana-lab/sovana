@@ -142,3 +142,90 @@ fn engine_core_json_contracts_and_determinism() {
     let st0: serde_json::Value = serde_json::from_str(&st0_json).unwrap();
     assert_eq!(st0["candidates"].as_array().unwrap().len(), 12);
 }
+
+#[test]
+fn western_tools_load_svneph02_and_conform_to_west_v1_contract() {
+    let mut eng = load_engine();
+    let sv_bytes = std::fs::read(repo_root().join("specs/ephemeris/svneph02_1900_2100.bin")).unwrap();
+    eng.load_western_ephemeris(&sv_bytes).unwrap();
+
+    let natal_json = eng
+        .cast_western_natal(
+            &json!({
+                "birth": {
+                    "utcIso": "1995-08-18T05:30:00Z",
+                    "latitudeDeg": 21.0285,
+                    "longitudeDeg": 105.8542
+                },
+                "options": {
+                    "houseSystem": "placidus",
+                    "profectionTargetAge": 30
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+    let natal: serde_json::Value = serde_json::from_str(&natal_json).unwrap();
+    assert_eq!(natal["contractVersion"], "west-v1");
+    assert_eq!(natal["ephemerisSource"], "SVNEPH02_JPL_DE440S");
+    assert_eq!(natal["bodies"].as_array().unwrap().len(), 19);
+    assert_eq!(natal["sha256"].as_str().unwrap().len(), 64);
+
+    let tr_json = eng
+        .compute_transits(
+            &json!({
+                "natal": {
+                    "utcIso": "1995-08-18T05:30:00Z",
+                    "latitudeDeg": 21.0285,
+                    "longitudeDeg": 105.8542
+                },
+                "transitUtcIso": "2026-06-21T12:00:00Z"
+            })
+            .to_string(),
+        )
+        .unwrap();
+    let tr: serde_json::Value = serde_json::from_str(&tr_json).unwrap();
+    assert_eq!(tr["contractVersion"], "west-v1");
+    assert_eq!(tr["transitBodies"].as_array().unwrap().len(), 19);
+    assert_eq!(tr["sha256"].as_str().unwrap().len(), 64);
+
+    let syn_json = eng
+        .compute_synastry(
+            &json!({
+                "personA": {
+                    "utcIso": "1995-08-18T05:30:00Z",
+                    "latitudeDeg": 21.0285,
+                    "longitudeDeg": 105.8542
+                },
+                "personB": {
+                    "utcIso": "1997-03-21T14:15:00Z",
+                    "latitudeDeg": 48.8566,
+                    "longitudeDeg": 2.3522
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+    let syn: serde_json::Value = serde_json::from_str(&syn_json).unwrap();
+    assert_eq!(syn["contractVersion"], "west-v1");
+    assert_eq!(syn["compositeMidpoints"].as_array().unwrap().len(), 19);
+    assert_eq!(syn["sha256"].as_str().unwrap().len(), 64);
+
+    let prof_json = eng
+        .compute_profections(
+            &json!({
+                "birth": {
+                    "utcIso": "1995-08-18T05:30:00Z",
+                    "latitudeDeg": 21.0285,
+                    "longitudeDeg": 105.8542
+                },
+                "targetAge": 30
+            })
+            .to_string(),
+        )
+        .unwrap();
+    let prof: serde_json::Value = serde_json::from_str(&prof_json).unwrap();
+    assert_eq!(prof["contractVersion"], "west-v1");
+    assert_eq!(prof["annualProfection"]["age"], 30);
+    assert_eq!(prof["sha256"].as_str().unwrap().len(), 64);
+}

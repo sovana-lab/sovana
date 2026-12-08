@@ -6,10 +6,12 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use sovana_mcp::engine::{
-    CastIchingHexagramParams, CompareChartsHopBanParams, CompileBaziChartParams,
-    CompileZiweiChartParams, ConvertVietnamCalendarParams, FindAuspiciousDatesParams,
-    HopBanPersonParams, RectifyBirthHourParams, ResolveVietnamLocationParams,
-    SweepPastYearsParams,
+    CastIchingHexagramParams, CastWesternNatalParams, CompareChartsHopBanParams,
+    CompileBaziChartParams, CompileZiweiChartParams, ComputeProfectionsParams,
+    ComputeSynastryParams, ComputeTransitsParams, ConvertVietnamCalendarParams,
+    FindAuspiciousDatesParams, HopBanPersonParams, RectifyBirthHourParams,
+    ResolveVietnamLocationParams, SweepPastYearsParams, WestBirthMomentParam,
+    WestChartOptionsParam,
 };
 use sovana_mcp::{SovanaMcpEngine, SovanaMcpServer, build_streamable_http_router};
 use std::sync::Arc;
@@ -24,7 +26,7 @@ fn load_engine() -> Arc<SovanaMcpEngine> {
 fn all_9_east_tools_execute_with_deterministic_sha256() {
     let engine = load_engine();
     let tools = SovanaMcpServer::tool_names();
-    assert_eq!(tools.len(), 9);
+    assert_eq!(tools.len(), 13);
     assert!(tools.contains(&"resolve_vietnam_location"));
     assert!(tools.contains(&"rectify_birth_hour"));
 
@@ -197,6 +199,84 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
         .unwrap();
     assert_eq!(rc["sha256"].as_str().unwrap().len(), 64);
     assert_eq!(rc["candidates"].as_array().unwrap().len(), 12);
+}
+
+#[test]
+fn all_4_western_tools_conform_to_west_v1_contract() {
+    let engine = load_engine();
+    assert_eq!(SovanaMcpServer::tool_names().len(), 13);
+
+    let birth_a = WestBirthMomentParam {
+        name: Some("Hanoi".into()),
+        utc_iso: "1995-08-18T05:30:00Z".into(),
+        latitude_deg: 21.0285,
+        longitude_deg: 105.8542,
+        elevation_meters: 10.0,
+        timezone_id: Some("Asia/Ho_Chi_Minh".into()),
+    };
+    let natal = engine
+        .cast_western_natal(CastWesternNatalParams {
+            birth: birth_a.clone(),
+            options: Some(WestChartOptionsParam {
+                profection_target_age: Some(30),
+                ..WestChartOptionsParam::default()
+            }),
+        })
+        .unwrap();
+    assert_eq!(natal["contractVersion"], "west-v1");
+    assert_eq!(natal["ephemerisSource"], "SVNEPH02_JPL_DE440S");
+    assert_eq!(natal["bodies"].as_array().unwrap().len(), 19);
+    assert_eq!(natal["sha256"].as_str().unwrap().len(), 64);
+
+    // Polar fallback check at lat = 70.0
+    let polar = engine
+        .cast_western_natal(CastWesternNatalParams {
+            birth: WestBirthMomentParam {
+                latitude_deg: 70.0,
+                ..birth_a.clone()
+            },
+            options: None,
+        })
+        .unwrap();
+    assert_eq!(polar["houses"]["houseFallbackApplied"], true);
+    assert_eq!(polar["houses"]["effectiveSystem"], "whole_sign");
+
+    let transits = engine
+        .compute_transits(ComputeTransitsParams {
+            natal: birth_a.clone(),
+            transit_utc_iso: "2026-06-21T12:00:00Z".into(),
+            options: None,
+        })
+        .unwrap();
+    assert_eq!(transits["contractVersion"], "west-v1");
+    assert_eq!(transits["transitBodies"].as_array().unwrap().len(), 19);
+
+    let syn = engine
+        .compute_synastry(ComputeSynastryParams {
+            person_a: birth_a.clone(),
+            person_b: WestBirthMomentParam {
+                name: Some("Paris".into()),
+                utc_iso: "1997-03-21T14:15:00Z".into(),
+                latitude_deg: 48.8566,
+                longitude_deg: 2.3522,
+                elevation_meters: 35.0,
+                timezone_id: Some("Europe/Paris".into()),
+            },
+            options: None,
+        })
+        .unwrap();
+    assert_eq!(syn["contractVersion"], "west-v1");
+    assert_eq!(syn["compositeMidpoints"].as_array().unwrap().len(), 19);
+
+    let prof = engine
+        .compute_profections(ComputeProfectionsParams {
+            birth: birth_a,
+            target_age: 30,
+            options: None,
+        })
+        .unwrap();
+    assert_eq!(prof["contractVersion"], "west-v1");
+    assert_eq!(prof["annualProfection"]["age"], 30);
 }
 
 #[tokio::test]

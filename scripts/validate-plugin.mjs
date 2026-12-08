@@ -173,7 +173,7 @@ if (existsSync(mcpDist)) {
     `MCP_SERVER_VERSION (${mcpMod.MCP_SERVER_VERSION}) !== ${expectedVersion}`,
   );
   validToolNames = new Set(mcpMod.SOVANA_MCP_TOOLS.map((t) => t.name));
-  assert(validToolNames.size === 10, `Expected 10 MCP tools, got ${validToolNames.size}`);
+  assert(validToolNames.size === 14, `Expected 14 MCP tools, got ${validToolNames.size}`);
   for (const tool of mcpMod.SOVANA_MCP_TOOLS) {
     if (tool.name === 'manage_dossier') {
       assert(

@@ -10,6 +10,7 @@ use sovana_east::{
     MultiLayerSihuaOptions, NhamSihuaVariant, ZiweiPalaceTuHoaClass, ZiweiSilo,
     ZiweiSongTuHoaKind,
 };
+use sovana_ephemeris::EphemerisEngine;
 use sovana_geo_time::{
     BRANCHES_VI, CalendarMode, ConvertLunarToSolarInput, ElectionalPersonalProfile,
     FindAuspiciousDatesInput, GeoTimeContext, LateZiPolicy, LeapMonthPolicy, LocationQuery,
@@ -19,15 +20,21 @@ use sovana_solver::{
     BirthTimeCertaintyMode, BirthTimeWindow, CreateRectificationSessionOptions, HopBanMode,
     HopBanOptions, SolverContext, compute_expert_palace_scores,
 };
+use sovana_west::{
+    NatalRequest, SynastryRequest, TransitsRequest, cast_western_natal as west_cast_natal,
+    compute_profections as west_compute_profections, compute_synastry as west_compute_synastry,
+    compute_transits as west_compute_transits,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// In-memory SOVANA East + Solver engine initialized from the 13 `specs/` files.
+/// In-memory SOVANA East + Solver + Western ephemeris engine initialized from `specs/`.
 pub struct SovanaMcpEngine {
     pub geo: GeoTimeContext,
     pub east: EastContext,
     pub solver: SolverContext,
+    pub ephemeris: EphemerisEngine<'static>,
 }
 
 impl SovanaMcpEngine {
@@ -95,7 +102,21 @@ impl SovanaMcpEngine {
             &read("sample_rules/terminology_vi.json")?,
             &read("sample_rules/rectification_questions.json")?,
         )?;
-        Ok(Self { geo, east, solver })
+        let sv_path = spec_dir.join("ephemeris/svneph02_1900_2100.bin");
+        let ephemeris = if sv_path.is_file() {
+            let bytes = std::fs::read(&sv_path)
+                .map_err(|e| format!("Failed to read '{}': {e}", sv_path.display()))?;
+            EphemerisEngine::from_svneph02_owned(bytes)
+                .map_err(|e| format!("Failed to load SVNEPH02: {e}"))?
+        } else {
+            EphemerisEngine::fallback_only()
+        };
+        Ok(Self {
+            geo,
+            east,
+            solver,
+            ephemeris,
+        })
     }
 }
 
@@ -1455,6 +1476,113 @@ impl SovanaMcpEngine {
         let mut out = payload.as_object().expect("object").clone();
         out.insert("sha256".to_string(), json!(sha256));
         Ok(Value::Object(out))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WestBirthMomentParam {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub utc_iso: String,
+    pub latitude_deg: f64,
+    pub longitude_deg: f64,
+    #[serde(default)]
+    pub elevation_meters: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timezone_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WestChartOptionsParam {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zodiac: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ayanamsa: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub house_system: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub polar_fallback: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_asteroids: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_minor_aspects: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_hellenistic: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profection_target_age: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CastWesternNatalParams {
+    pub birth: WestBirthMomentParam,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub options: Option<WestChartOptionsParam>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ComputeTransitsParams {
+    pub natal: WestBirthMomentParam,
+    pub transit_utc_iso: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub options: Option<WestChartOptionsParam>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ComputeSynastryParams {
+    pub person_a: WestBirthMomentParam,
+    pub person_b: WestBirthMomentParam,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub options: Option<WestChartOptionsParam>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ComputeProfectionsParams {
+    pub birth: WestBirthMomentParam,
+    pub target_age: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub options: Option<WestChartOptionsParam>,
+}
+
+impl SovanaMcpEngine {
+    pub fn cast_western_natal(&self, params: CastWesternNatalParams) -> Result<Value, String> {
+        let val = serde_json::to_value(params).map_err(|e| e.to_string())?;
+        let req: NatalRequest = serde_json::from_value(val).map_err(|e| e.to_string())?;
+        let resp = west_cast_natal(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        serde_json::to_value(resp).map_err(|e| e.to_string())
+    }
+
+    pub fn compute_transits(&self, params: ComputeTransitsParams) -> Result<Value, String> {
+        let val = serde_json::to_value(params).map_err(|e| e.to_string())?;
+        let req: TransitsRequest = serde_json::from_value(val).map_err(|e| e.to_string())?;
+        let resp = west_compute_transits(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        serde_json::to_value(resp).map_err(|e| e.to_string())
+    }
+
+    pub fn compute_synastry(&self, params: ComputeSynastryParams) -> Result<Value, String> {
+        let val = serde_json::to_value(params).map_err(|e| e.to_string())?;
+        let req: SynastryRequest = serde_json::from_value(val).map_err(|e| e.to_string())?;
+        let resp = west_compute_synastry(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        serde_json::to_value(resp).map_err(|e| e.to_string())
+    }
+
+    pub fn compute_profections(&self, params: ComputeProfectionsParams) -> Result<Value, String> {
+        let target_age = params.target_age;
+        let birth_val = serde_json::to_value(params.birth).map_err(|e| e.to_string())?;
+        let opts_val = serde_json::to_value(params.options).map_err(|e| e.to_string())?;
+        let req: NatalRequest = serde_json::from_value(json!({
+            "birth": birth_val,
+            "options": opts_val,
+        }))
+        .map_err(|e| e.to_string())?;
+        let resp =
+            west_compute_profections(&self.ephemeris, &req, target_age).map_err(|e| e.to_string())?;
+        serde_json::to_value(resp).map_err(|e| e.to_string())
     }
 }
 
