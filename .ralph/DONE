@@ -1,0 +1,52 @@
+# SOVANA Pure Rust Rewrite + Western Astrology v1 — RALPH LOOP COMPLETE
+
+Branch: `feat/rust-kernel-western`
+Status: **Stage A (A1–A5) and Stage B (B1–B6) COMPLETE (`11/11` milestones `"done"`)**
+License & IP: 100% original clean-room `AGPL-3.0-only` authored by Sovana Lab (NASA JPL `DE440s`, NASA Horizons Small-Body SPK, NASA NAIF DAF/SPK Type 2 spec, Meeus formulas, IAU 2000B/2006 P03, VSOP87D, ELP2000-82B, classical public-domain texts). Zero `vanmenh/apps/web/**` edits; `main` untouched.
+
+## Milestone Commit SHAs (`feat/rust-kernel-western`)
+
+- `dcc10b3` — `chore(ralph): configure Pure Rust + Western v1 contract and Orca Ralph loop harness`
+- `b39b9ad` — `feat(rust): A1 reorganize workspace and complete sovana-geo-time parity`
+- `1bea41c` — `feat(rust): A2 port sovana-kernel to crates/sovana-east with SHA-256 lockstep`
+- `38c8efd` — `feat(rust): A3 port sovana-solver to crates/sovana-solver with SHA-256 lockstep`
+- `e7ed8b3` — `feat(rust): A4 add crates/sovana-wasm server-side Node 22 WASM and lockstep bridge`
+- `3c4bfee` — `feat(rust): A5 add native crates/sovana-mcp (rmcp) and wire WASM backend into packages/mcp`
+- `8551c39` — `feat(rust): B1 compile compact SVNEPH02 Chebyshev ephemeris (<1.5MB, <0.06 arcsec)`
+- `fb70581` — `feat(rust): B2 implement crates/sovana-ephemeris (SVNEPH02, DAF/SPK Type 2, VSOP87D+ELP2000)`
+- `0801801` — `feat(rust): B3 implement crates/sovana-west core (zodiac, 9 houses + polar fallback, aspects)`
+- `49d1752` — `feat(rust): B4 implement Hellenistic dignities, lots, profections, transits, returns & synastry`
+- `43be36d` — `feat(rust): B5 expose Western tools in sovana-wasm, packages/mcp, and crates/sovana-mcp`
+- `ce81a88` — `feat(rust): B6 add 1,024-vector JPL differential oracle (<1 arcsec) and pass all global gates`
+
+## Artifact & Binary Sizes
+
+- `specs/ephemeris/svneph02_1900_2100.bin`: **1,419,670 bytes** (`1,390,115 bytes` gzip) — strictly `< 1.5 MB` (`1,500,000 bytes`)
+- `specs/ephemeris/ephemeris_1900_2100.bin`: **58,904 bytes** (`40,781 bytes` gzip)
+- `rust/crates/sovana-wasm/dist/sovana_wasm_bg.wasm`: **4,741,641 bytes** raw (**972,084 bytes** gzip level-9)
+
+## 1,024-Vector Western Differential Oracle (`verify_west_oracle_1000.py`)
+
+Verified Node 22 WASM `castWesternNatal` across 1,024 randomized dates (`1900-01-03` .. `2100-12-29`), all 9 house systems, polar circles & poles (`|lat| >= 66.55 deg`), retrograde stations, and equinox/solstice cusps against Skyfield JPL `DE440s` + unquantized NASA Horizons Small-Body SPK Type 21 + IAU 2000B/2006:
+
+- `vectorCount`: `1024`
+- `maxJdUtErrMs`: `0.0` ms
+- `maxAngleErrArcsec`: `0.00881"` (`GMST`, `LST`, `obliquityTrueDeg`, `MC`, `ASC`)
+- `maxBodyErrArcsec`: `0.36948"` overall (`< 1.0"` limit):
+  - `sun`: `0.020177"`, `moon`: `0.001422"`, `mercury`: `0.022002"`, `venus`: `0.010153"`, `mars`: `0.005535"`
+  - `jupiter`: `0.006309"`, `saturn`: `0.00525"`, `uranus`: `0.002448"`, `neptune`: `0.007227"`, `pluto`: `0.002547"`
+  - `chiron`: `0.001936"`, `ceres`: `0.006082"`, `pallas`: `0.002741"`, `juno`: `0.003745"`, `vesta`: `0.004072"`
+  - `mean_north_node`: `0.0"`, `true_north_node`: `0.004664"`, `mean_lilith`: `0.0"`, `true_lilith`: `0.36948"`
+- `nanInfCount`: `0`, `sha256MismatchCount`: `0`, `polarFallbackMismatchCount`: `0`, `sourceMismatchCount`: `0`
+
+## Global Verification Gates (All Passed)
+
+- `cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings`: `0` warnings
+- `cargo check --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown -p sovana-wasm`: exited `0`
+- `cargo test --manifest-path rust/Cargo.toml --workspace`: **31 passed**, `0` failed (`sovana-east`: 5, `sovana-ephemeris`: 4, `sovana-geo-time`: 5, `sovana-mcp`: 3, `sovana-solver`: 5, `sovana-wasm`: 2, `sovana-west`: 7 incl. `differential_1024`)
+- `uv run pytest python/tools/tests`: **10 passed, 2 skipped** (offline opt-in network tests in `test_oracle_fuzzer.py`), `0` failed
+- `node rust/crates/sovana-wasm/tests/verify_node_wasm.mjs`: **1,200 vectors, 0 mismatches** (`fullStackAggSha256`: `2c234cb8a3a26a46942b3ded26f1ef001e2bf0957148e15cf82bf0c14e7f3791`)
+- `pnpm build` & `pnpm typecheck`: exited `0` across `5` workspace packages (`geo-time`, `kernel`, `solver`, `mcp`, `xray-inspector`)
+- `pnpm test`: **68 passed**, `0` failed (`geo-time`: 16, `kernel`: 11, `solver`: 25, `xray-inspector`: 3, `mcp`: 13)
+- `pnpm validate:plugin`: PASSED (`v0.4.1 · 8 cross-harness manifests · 6 skills · 6 commands · 2 agents · 14 MCP tools`)
+- `pnpm verify:lockstep`: **0 mismatches** (`73,414` daily sweep, `10,000` adversarial vectors, `1,200` full-stack solver + `2,520` palace scores, `269` electional days, `108` Hop Ban 3-mode pairs, `12` rectification age-clamps)
