@@ -244,16 +244,16 @@ fn full_1200_compile_chart_ir_lockstep_sha256() {
     assert_eq!(vecs.len(), 1200);
 
     let expected_samples: [(usize, &str); 10] = [
-        (0, "cf58067449b0deadcdfd1e1a08ac26b4850ca3ff43e8bea02e79b663deb0d3fa"),
-        (1, "6497334228cfa9c13d1a8fa4c9c6e55b3dccd0ac59f106e6fd0253bed1a2ba81"),
-        (2, "4c4fea3a909aa70d540f9989e8387d32c67677a0940c44391bf74345abcea037"),
-        (3, "bf1f01a89fc06999d013a84ec70ee966a51ea1485e21e403162e695b213b7a51"),
-        (5, "5fd9c6ddd36a644515cd2d3add526f4c651694637391a9752a954d5ca98ca80c"),
-        (8, "0a610a44ef569456c9942eb0bbbf56f8d5d29869b3bf26c4ee61b93f3730638d"),
-        (12, "3a626c944fad0294975fa2c16bfdfee04ade96f2971ff8e8a64c22c0f6539518"),
-        (100, "ab47bdd7b3fef8f632945e08dc8b82c6e231f83a828909aa65fc42f8f8c755f3"),
-        (500, "29bd8d682d2288b0ae366f6562ae6bab6497cd551e2b7a1671a4ba97a22fe1b0"),
-        (1199, "02cf751dec1dba507feca73c5eefb1e9006e6f83a3242b8c38e10dd651860dda"),
+        (0, "813b4e2c63e52fb333f135e72c728380fa165d9adc8f5b4ee871c62272a1fc05"),
+        (1, "c35659fcf5a0e56f23cd55ccc409b38c4699ffef7163991adcb385fbbcc606b6"),
+        (2, "4a77aef441f7ecc0ca344d0a4028dd718869b1e858f6b87b54898f3de55d7867"),
+        (3, "64f4918f649503e03fa46ae003951fa6b10695a70e4804ce7f442c3cfd559fc4"),
+        (5, "cedd59371409a30af373a0b60ceaf2f6b451d3ccf4a989b57e1e60ed20194fdf"),
+        (8, "9f21eecafccd19aa43a378b4aceb97511b1d008b5357e037204ef05560218460"),
+        (12, "21a495840608e14319aa9e2a7e8181cc11f5ef06851145010027f0c7a1cfab6a"),
+        (100, "515961418ffa042eeb9dff3f464ef1a2a94bcf82ad6117247d6b273c64661dc9"),
+        (500, "dd77e1b7bd647ff0b9ff3ba55d3ae594b54209b5e4e012ad5d7081b6f9f7e34c"),
+        (1199, "2700728bf28c55747938f5974cbd2642dc3877346d60074e5470357f89cd64c4"),
     ];
 
     let t0 = Instant::now();
@@ -287,7 +287,7 @@ fn full_1200_compile_chart_ir_lockstep_sha256() {
     println!("Rust 1,200 full-stack ChartIR sweep elapsed: {elapsed_ms:.2} ms | SHA-256: {root}");
     assert_eq!(
         root,
-        "86898e529ca5938e62025ca9c8b24a90cbee57a76cde3d3ed43caec7bbfb69ea"
+        "b62eac8bba3bef64c6033f84e6ff95820e3b81359580e65c18a9075cc882dbdb"
     );
 }
 
@@ -433,7 +433,7 @@ fn multi_layer_sihua_bac_phai_and_phi_cung_lockstep() {
         .unwrap();
     assert_eq!(
         sha256_canonical(&c2006).unwrap(),
-        "aedbbf0638f4634b6639c2675faa8375ffa51d68ab48216bdeaa9263403b166e"
+        "b15a21037afc7b78eb9d411a5337416e6e71135d2f7fa49173bb8351867a99a7"
     );
 
     let ml2026 = east_ctx.analyze_ziwei_multi_layer_sihua(
@@ -497,7 +497,7 @@ fn multi_layer_sihua_bac_phai_and_phi_cung_lockstep() {
         .unwrap();
     assert_eq!(
         sha256_canonical(&c1992).unwrap(),
-        "dddb69f28790bb438eba144ab52cccf6fe5a579a4b08c91fc295c45b39020fd3"
+        "45726182e5f494bde40fdbb16c471062846a833e85821e5f574432c6a6e254d3"
     );
 
     let bp = c1992.ziwei_bac_phai_phi_tinh.as_ref().unwrap();

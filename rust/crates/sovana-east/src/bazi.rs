@@ -738,9 +738,34 @@ pub fn cast_bazi_chart(
     let fps = [year_pillar, month_pillar, day_pillar, hour_pillar];
 
     let mut raw_e = [0i64; 5];
+    let mut has_el_root = [false; 5];
+    let mut has_el_main = [false; 5];
+    for p in &fps {
+        for h in &p.hidden_stems {
+            if h.weight_bps >= 300 {
+                has_el_root[h.stem_index >> 1] = true;
+            }
+            if h.weight_bps >= 600 {
+                has_el_main[h.stem_index >> 1] = true;
+            }
+        }
+    }
     for p in &fps {
         let se = p.pillar.stem_index >> 1;
-        raw_e[se] += 1_000_000;
+        let child_e = (se + 1) % 5;
+        let stem_w = if has_el_root[se] || has_el_main[child_e] {
+            1_000_000
+        } else {
+            let mult = ax.seasonal_multiplier_bps[ELEMENTS_VI[se]][m_br];
+            if mult <= 650 {
+                mult * 500
+            } else if mult < 1000 {
+                mult * 1000
+            } else {
+                1_000_000
+            }
+        };
+        raw_e[se] += stem_w;
         for h in &p.hidden_stems {
             let he = h.stem_index >> 1;
             raw_e[he] += h.weight_bps * ax.seasonal_multiplier_bps[ELEMENTS_VI[he]][m_br];
@@ -753,7 +778,6 @@ pub fn cast_bazi_chart(
     let f_i = (dm_e + 3) % 5;
 
     let day_master_score_bps = js_round(((raw_e[dm_e] + raw_e[r_i]) * 10_000) as f64 / tot as f64);
-    let strength_class = str_of(day_master_score_bps);
     let mut s_arr = [0i64; 5];
     let mut element_scores_bps = HashMap::with_capacity(5);
     for i in 0..5 {
@@ -806,12 +830,6 @@ pub fn cast_bazi_chart(
             .collect(),
         summary_vi: raw_dh.summary_vi.clone(),
     };
-    let phu_uc_dung_than = compute_phu_uc(
-        dm_e,
-        strength_class,
-        &s_arr,
-        ax.phu_uc_templates_vi.as_ref().unwrap_or(&HashMap::new()),
-    );
     let tai_yuan = PillarPair::new(
         ps.bazi_month_pillar.stem_index as i64 + 1,
         m_br as i64 + 3,
@@ -850,28 +868,86 @@ pub fn cast_bazi_chart(
         .collect();
     let interactions = detect_inter(&n_slots, m_br, ax, None);
 
+    // 1. Đắc Lệnh: seasonal main element + Tứ Mộ (Sửu/Thìn/Mùi/Tuất) dư khí / tiến khí
     let m_ei = ELEMENTS_VI
         .iter()
         .position(|&e| e == b_els[m_br])
         .unwrap_or(0);
     let phase_idx = PHASE_BY_DIFF[floor_mod(m_ei as i64 - dm_e as i64, 5) as usize];
-    let dac_lenh = phase_idx <= 1;
+    let is_tu_mo_month = matches!(m_br, 1 | 4 | 7 | 10);
+    let tu_mo_dm_du_khi = is_tu_mo_month
+        && fps[1]
+            .hidden_stems
+            .iter()
+            .any(|h| (h.stem_index >> 1) == dm_e && h.weight_bps >= 300);
+    let tu_mo_resource_du_khi = is_tu_mo_month
+        && fps[1]
+            .hidden_stems
+            .iter()
+            .any(|h| (h.stem_index >> 1) == r_i && h.weight_bps >= 300)
+        && ax.seasonal_multiplier_bps[dm_el_vi][m_br] >= 800;
+    let dac_lenh = phase_idx <= 1 || tu_mo_dm_du_khi || tu_mo_resource_du_khi;
+    let month_phase_vi = if phase_idx <= 1 {
+        ax.month_phase_by_diff
+            .as_ref()
+            .and_then(|v| v.get(phase_idx).cloned())
+            .unwrap_or_default()
+    } else if tu_mo_dm_du_khi {
+        "Tướng (Dư Khí Tứ Mộ)".to_string()
+    } else if tu_mo_resource_du_khi {
+        "Tướng (Tiến Khí Tứ Mộ)".to_string()
+    } else {
+        ax.month_phase_by_diff
+            .as_ref()
+            .and_then(|v| v.get(phase_idx).cloned())
+            .unwrap_or_default()
+    };
+
+    // 2. Đắc Địa & Đắc Thế: DM roots, Ấn (resource) main-qi roots, Day Branch seat & Tứ Mộ khố
     let stg = ax.trang_sinh_stages_vi.as_deref().unwrap_or(&[]);
+    let stg_ts = stg.first().map(String::as_str).unwrap_or("");
+    let stg_lq = stg.get(3).map(String::as_str).unwrap_or("");
+    let stg_dv = stg.get(4).map(String::as_str).unwrap_or("");
     let mut rooted_positions = Vec::new();
+    let mut strong_root_positions = Vec::new();
+    let mut strong_root_count = 0usize;
+    let mut day_seat_strong = false;
     let mut exp_sup = 0usize;
     for (i, p) in fps.iter().enumerate() {
         let pe = p.pillar.stem_index >> 1;
         if i != 2 && (pe == dm_e || pe == r_i) {
             exp_sup += 1;
         }
-        if p
+        let has_dm_main = p
             .hidden_stems
             .iter()
-            .any(|h| (h.stem_index >> 1) == dm_e && h.weight_bps >= 300)
-            || p.trang_sinh_vi == stg[0]
-            || p.trang_sinh_vi == stg[3]
-            || p.trang_sinh_vi == stg[4]
-        {
+            .any(|h| (h.stem_index >> 1) == dm_e && h.weight_bps >= 600);
+        let has_dm_mid = p
+            .hidden_stems
+            .iter()
+            .any(|h| (h.stem_index >> 1) == dm_e && h.weight_bps >= 300);
+        let has_res_main = p
+            .hidden_stems
+            .iter()
+            .any(|h| (h.stem_index >> 1) == r_i && h.weight_bps >= 600);
+        let has_day_kho = i == 2
+            && matches!(p.pillar.branch_index, 1 | 4 | 7 | 10)
+            && p.hidden_stems
+                .iter()
+                .any(|h| (h.stem_index >> 1) == dm_e && h.weight_bps >= 100);
+        let is_strong_stage = p.trang_sinh_vi == stg_lq || p.trang_sinh_vi == stg_dv;
+        // Only Yang Tràng Sinh (Dần/Tỵ/Thân/Hợi) holds physical qi; Yin Tràng Sinh (Ngọ/Dậu/Tý/Mão) is conceptual.
+        let is_any_root_stage =
+            (dm_stem.is_multiple_of(2) && p.trang_sinh_vi == stg_ts) || is_strong_stage;
+
+        if has_dm_main || has_res_main || is_strong_stage {
+            strong_root_count += 1;
+            strong_root_positions.push(pos_name(p.position).to_string());
+            if i == 2 && (has_dm_main || has_res_main) {
+                day_seat_strong = true;
+            }
+        }
+        if has_dm_mid || has_res_main || is_any_root_stage || has_day_kho {
             rooted_positions.push(pos_name(p.position).to_string());
         }
     }
@@ -883,55 +959,222 @@ pub fn cast_bazi_chart(
     let tiet_hao_khac_score_bps = sc_out + sc_wlt + sc_off;
     let dac_tro = exp_sup >= 1 || support_score_bps >= 4500;
 
+    // 3. Hợp Hóa & Structural Adjustments (widened clamp ±2500 bps)
     let mut adj: i64 = 0;
+    let mut has_dm_tam_hop_or_hoi = false;
+    let mut hostile_absorbed_pos: HashSet<String> = HashSet::new();
+    let mut clashed_pos: HashSet<String> = HashSet::new();
+    let mut all_xung_pos: HashSet<String> = HashSet::new();
+    for bi in &interactions.branch_interactions {
+        if bi.kind == BaziBranchInteractionKind::LucXung {
+            for p in &bi.positions {
+                all_xung_pos.insert(p.clone());
+            }
+        }
+    }
     let is_sup = |el: Option<&str>| -> bool { el == Some(dm_el_vi) || el == Some(ELEMENTS_VI[r_i]) };
     for si in &interactions.stem_interactions {
         if si.hoa_status == Some(BaziHoaStatus::HopHoa) {
             adj += if is_sup(si.result_element_vi.as_deref()) {
-                300
+                450
             } else {
-                -200
+                -350
             };
         }
     }
+    let mut seen_ban_tam_hop: HashSet<String> = HashSet::new();
+    let mut seen_luc_hop: HashSet<String> = HashSet::new();
+    let mut seen_luc_xung: HashSet<String> = HashSet::new();
     for bi in &interactions.branch_interactions {
-        if bi.kind == BaziBranchInteractionKind::TamHop
-            || bi.kind == BaziBranchInteractionKind::TamHoi
-        {
-            adj += if is_sup(bi.result_element_vi.as_deref()) {
-                400
-            } else {
-                -250
-            };
-        } else if bi.kind == BaziBranchInteractionKind::LucHop
-            && bi.hoa_status == Some(BaziHoaStatus::HopHoa)
-        {
-            adj += if is_sup(bi.result_element_vi.as_deref()) {
-                250
-            } else {
-                -150
-            };
-        } else if bi.kind == BaziBranchInteractionKind::LucXung
-            && bi.positions.iter().any(|p| rooted_positions.contains(p))
-        {
-            adj -= 100;
+        match bi.kind {
+            BaziBranchInteractionKind::TamHoi => {
+                let is_hoa = bi.hoa_status == Some(BaziHoaStatus::HopHoa);
+                let broken_by_xung = bi.positions.iter().any(|p| all_xung_pos.contains(p));
+                if is_sup(bi.result_element_vi.as_deref()) {
+                    has_dm_tam_hop_or_hoi = true;
+                    adj += if broken_by_xung {
+                        if is_hoa { 750 } else { 550 }
+                    } else if is_hoa {
+                        1500
+                    } else {
+                        1100
+                    };
+                } else {
+                    for p in &bi.positions {
+                        hostile_absorbed_pos.insert(p.clone());
+                    }
+                    adj += if broken_by_xung {
+                        if is_hoa { -600 } else { -425 }
+                    } else if is_hoa {
+                        -1200
+                    } else {
+                        -850
+                    };
+                }
+            }
+            BaziBranchInteractionKind::TamHop => {
+                let is_hoa = bi.hoa_status == Some(BaziHoaStatus::HopHoa);
+                let broken_by_xung = bi.positions.iter().any(|p| all_xung_pos.contains(p));
+                if is_sup(bi.result_element_vi.as_deref()) {
+                    has_dm_tam_hop_or_hoi = true;
+                    adj += if broken_by_xung {
+                        if is_hoa { 600 } else { 450 }
+                    } else if is_hoa {
+                        1200
+                    } else {
+                        900
+                    };
+                } else {
+                    for p in &bi.positions {
+                        hostile_absorbed_pos.insert(p.clone());
+                    }
+                    adj += if broken_by_xung {
+                        if is_hoa { -320 } else { -230 }
+                    } else if is_hoa {
+                        -950
+                    } else {
+                        -700
+                    };
+                }
+            }
+            BaziBranchInteractionKind::BanTamHop => {
+                let key = format!(
+                    "{}:{}",
+                    bi.result_element_vi.as_deref().unwrap_or(""),
+                    bi.subtype.as_deref().unwrap_or("")
+                );
+                if !seen_ban_tam_hop.insert(key) {
+                    continue;
+                }
+                let sub = bi.subtype.as_deref();
+                if sub == Some("SINH_VUONG") {
+                    adj += if is_sup(bi.result_element_vi.as_deref()) {
+                        450
+                    } else {
+                        -350
+                    };
+                } else if sub == Some("VUONG_MO") {
+                    adj += if is_sup(bi.result_element_vi.as_deref()) {
+                        350
+                    } else {
+                        -250
+                    };
+                }
+            }
+            BaziBranchInteractionKind::LucHop if bi.hoa_status == Some(BaziHoaStatus::HopHoa) => {
+                let mut pair = bi.branches_vi.clone();
+                pair.sort();
+                let key = pair.join("-");
+                if !seen_luc_hop.insert(key) {
+                    continue;
+                }
+                let supports = is_sup(bi.result_element_vi.as_deref())
+                    || is_sup(bi.alt_element_vi.as_deref());
+                adj += if supports { 550 } else { -400 };
+            }
+            BaziBranchInteractionKind::LucXung
+                if bi.positions.iter().any(|p| rooted_positions.contains(p)) =>
+            {
+                let mut pair = bi.branches_vi.clone();
+                pair.sort();
+                let key = pair.join("-");
+                if !seen_luc_xung.insert(key) {
+                    continue;
+                }
+                let is_earth_tu_mo_xung = bi
+                    .branches_vi
+                    .iter()
+                    .all(|b| matches!(b.as_str(), "Sửu" | "Thìn" | "Mùi" | "Tuất"));
+                if dm_e == 2 && is_earth_tu_mo_xung {
+                    // Tứ Mộ Earth clash (Thìn-Tuất / Sửu-Mùi) stimulates Earth DM (Thổ xung tắc vượng)
+                    adj += 250;
+                } else {
+                    for p in &bi.positions {
+                        clashed_pos.insert(p.clone());
+                    }
+                    adj -= if strong_root_count >= 2 && rooted_positions.len() >= 2 {
+                        100
+                    } else {
+                        200
+                    };
+                }
+            }
+            _ => {}
         }
     }
-    adj = adj.clamp(-1200, 1200);
+    if tu_mo_dm_du_khi && phase_idx > 1 {
+        adj += 300;
+    }
+    if !dac_lenh {
+        if day_seat_strong {
+            adj += 350;
+        }
+        if day_master_score_bps < 5000 {
+            if strong_root_count >= 2 && (exp_sup >= 1 || rooted_positions.len() >= 3) {
+                adj += 500;
+            } else if rooted_positions.len() >= 2 && exp_sup >= 2 {
+                adj += 400;
+            }
+        }
+        // Tỷ Kiên Lâm Lập (all 4 stems same element as DM, e.g. 4x Nhâm Dần) when Month is Thực Thương
+        let all_dm_stems = fps.iter().all(|p| (p.pillar.stem_index >> 1) == dm_e);
+        if all_dm_stems && m_ei == o_i {
+            adj += 1100;
+        }
+    }
+    adj = adj.clamp(-2500, 2500);
     let eff_bps = (day_master_score_bps + adj).clamp(0, 10_000);
+    let effective_strength_class = str_of(eff_bps);
+
+    let strong_unabsorbed_roots = strong_root_positions
+        .iter()
+        .filter(|p| !hostile_absorbed_pos.contains(*p) && !clashed_pos.contains(*p))
+        .count();
+    let month_root_clashed = clashed_pos.contains("month");
 
     let mut sp = BaziSpecialPattern::None;
-    if !dac_lenh && !dac_dia && exp_sup == 0 && eff_bps <= 2200 {
-        if sc_wlt >= sc_off && sc_wlt >= sc_out && sc_wlt >= 4200 {
-            sp = BaziSpecialPattern::TongTai;
-        } else if sc_off >= sc_wlt && sc_off >= sc_out && sc_off >= 4200 {
+    if eff_bps <= 3400
+        && (m_ei != dm_e || hostile_absorbed_pos.contains("month"))
+        && sc_out >= sc_wlt
+        && sc_out >= sc_off
+        && sc_out >= 3500
+        && (sc_out + sc_wlt) >= 5800
+        && sc_off <= 1200
+        && (!dac_lenh || is_tu_mo_month || sc_out >= 5000)
+    {
+        sp = BaziSpecialPattern::TongNhi;
+    } else if (!dac_lenh || month_root_clashed)
+        && eff_bps <= 3600
+        && (strong_unabsorbed_roots == 0
+            || (eff_bps <= 2700 && sc_off >= 5000 && s_arr[r_i] <= 300)
+            || (eff_bps <= 2500
+                && sc_wlt >= 4500
+                && (sc_wlt + sc_out) >= 7000
+                && s_arr[r_i] <= 400))
+    {
+        if sc_off >= sc_wlt
+            && sc_off >= sc_out
+            && (sc_off >= 3000
+                || (sc_off + sc_wlt >= 5500 && sc_off >= 2400)
+                || (sc_off >= 2400 && tiet_hao_khac_score_bps >= 6500))
+        {
             sp = BaziSpecialPattern::TongSat;
-        } else if sc_out >= 4200 {
-            sp = BaziSpecialPattern::TongNhi;
+        } else if (sc_wlt >= sc_off && sc_wlt >= sc_out && sc_wlt >= 3000)
+            || (sc_wlt + sc_out >= 5800 && sc_wlt >= 2500 && sc_off > 1200)
+        {
+            sp = BaziSpecialPattern::TongTai;
         }
-    } else if eff_bps >= 8500 && sc_off <= 400 {
+    } else if eff_bps >= 8500 && sc_off <= 550 {
         sp = BaziSpecialPattern::TongVuong;
-    } else if dac_lenh && eff_bps >= 7800 && sc_off <= 800 {
+    } else if (dac_lenh || has_dm_tam_hop_or_hoi)
+        && ((eff_bps >= 7400 && sc_off <= 900)
+            || (has_dm_tam_hop_or_hoi && eff_bps >= 8500 && sc_off <= 1500)
+            || (eff_bps >= 6400
+                && (eff_bps + sc_out) >= 9200
+                && sc_off <= 400
+                && rooted_positions.len() >= 3)
+            || (dm_e == 2 && eff_bps >= 6400 && sc_off <= 300 && rooted_positions.len() == 4))
+    {
         sp = BaziSpecialPattern::ChuyenVuong;
     }
 
@@ -951,11 +1194,7 @@ pub fn cast_bazi_chart(
 
     let strength_breakdown = BaziStrengthBreakdownIR {
         dac_lenh,
-        month_phase_vi: ax
-            .month_phase_by_diff
-            .as_ref()
-            .and_then(|v| v.get(phase_idx).cloned())
-            .unwrap_or_default(),
+        month_phase_vi,
         dac_dia,
         rooted_positions,
         dac_tro,
@@ -963,10 +1202,18 @@ pub fn cast_bazi_chart(
         tiet_hao_khac_score_bps,
         interaction_adjustment_bps: adj,
         effective_day_master_score_bps: eff_bps,
-        effective_strength_class: str_of(eff_bps),
+        effective_strength_class,
         special_pattern: sp,
         special_pattern_label_vi: sp_label,
     };
+
+    let strength_class = effective_strength_class;
+    let phu_uc_dung_than = compute_phu_uc(
+        dm_e,
+        strength_class,
+        &s_arr,
+        ax.phu_uc_templates_vi.as_ref().unwrap_or(&HashMap::new()),
+    );
 
     let mut dh_el_vis: Vec<String> = Vec::new();
     for &i in &dieu_hau.primary_god_stem_indices {

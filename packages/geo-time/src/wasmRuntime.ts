@@ -57,12 +57,14 @@ function resolveWasmEntry(): string | null {
   return null;
 }
 
+function hasAllRequiredSpecs(dir: string): boolean {
+  return REQUIRED_SPECS.every((rel) => fs.existsSync(path.join(dir, rel)));
+}
+
 function resolveSpecDir(): string | null {
   const envSpecDir = process.env.SOVANA_SPEC_DIR?.trim();
   if (envSpecDir) {
-    return fs.existsSync(path.join(envSpecDir, 'ephemeris/ephemeris_1900_2100.bin'))
-      ? envSpecDir
-      : null;
+    return hasAllRequiredSpecs(envSpecDir) ? envSpecDir : null;
   }
 
   const candidates = [
@@ -74,7 +76,7 @@ function resolveSpecDir(): string | null {
     path.resolve(pkgRoot, '../mcp/dist/runtime/specs'),
   ];
   for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, 'ephemeris/ephemeris_1900_2100.bin'))) {
+    if (hasAllRequiredSpecs(dir)) {
       return dir;
     }
   }

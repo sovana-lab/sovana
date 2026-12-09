@@ -582,9 +582,29 @@ def cast_bazi_chart(
     four_pillars = (year_pillar, month_pillar, day_pillar, hour_pillar)
 
     elem_raw = [0, 0, 0, 0, 0]
+    has_el_root = [False, False, False, False, False]
+    has_el_main = [False, False, False, False, False]
+    for p in four_pillars:
+        for hs in p.hidden_stems:
+            he = stem_element_index(hs.stem_index)
+            if hs.weight_bps >= 300:
+                has_el_root[he] = True
+            if hs.weight_bps >= 600:
+                has_el_main[he] = True
     for p in four_pillars:
         se = stem_element_index(p.pillar.stem_index)
-        elem_raw[se] += 1_000_000
+        child_e = (se + 1) % 5
+        if has_el_root[se] or has_el_main[child_e]:
+            stem_w = 1_000_000
+        else:
+            mult = ax.seasonal_multiplier_bps[ELEMENTS_VI[se]][month_branch]
+            if mult <= 650:
+                stem_w = mult * 500
+            elif mult < 1000:
+                stem_w = mult * 1000
+            else:
+                stem_w = 1_000_000
+        elem_raw[se] += stem_w
         for hs in p.hidden_stems:
             he = stem_element_index(hs.stem_index)
             elem_raw[he] += (
@@ -603,7 +623,6 @@ def cast_bazi_chart(
     def strength_of(s: int) -> BaziStrengthClass:
         return "THAN_VUONG" if s >= 5200 else ("THAN_NHUOC" if s <= 4400 else "CAN_BANG")
 
-    strength_class = strength_of(day_master_score_bps)
     element_scores_bps = {
         ELEMENTS_VI[i]: js_round((elem_raw[i] * 10_000) / total_raw) for i in range(5)
     }
@@ -646,9 +665,6 @@ def cast_bazi_chart(
         primary_god_stems_vi=[STEMS_VI[i] for i in raw_dh.primary_god_stem_indices],
         summary_vi=raw_dh.summary_vi,
     )
-    phu_uc_dung_than = _compute_phu_uc_dung_than(
-        dm_elem_idx, strength_class, element_scores_bps, ax.phu_uc_templates_vi
-    )
     tai_yuan = _make_pillar_pair(
         temporal.pillars.bazi_month_pillar.stem_index + 1, month_branch + 3
     )
@@ -674,16 +690,72 @@ def cast_bazi_chart(
 
     month_elem_idx = _ELEM_IDX[b_els[month_branch]]
     phase_idx = _PHASE_BY_DIFF[floor_mod(month_elem_idx - dm_elem_idx, 5)]
-    dac_lenh = phase_idx in (0, 1)
-    rooted_positions: list[str] = [
-        str(p.position)
-        for p in four_pillars
-        if any(
+    is_tu_mo_month = month_branch in (1, 4, 7, 10)
+    tu_mo_dm_du_khi = is_tu_mo_month and any(
+        stem_element_index(h.stem_index) == dm_elem_idx and h.weight_bps >= 300
+        for h in month_pillar.hidden_stems
+    )
+    tu_mo_resource_du_khi = (
+        is_tu_mo_month
+        and any(
+            stem_element_index(h.stem_index) == res_idx and h.weight_bps >= 300
+            for h in month_pillar.hidden_stems
+        )
+        and ax.seasonal_multiplier_bps[dm_elem_vi][month_branch] >= 800
+    )
+    dac_lenh = phase_idx in (0, 1) or tu_mo_dm_du_khi or tu_mo_resource_du_khi
+    if phase_idx in (0, 1):
+        month_phase_vi = ax.month_phase_by_diff[phase_idx] if ax.month_phase_by_diff else ""
+    elif tu_mo_dm_du_khi:
+        month_phase_vi = "Tướng (Dư Khí Tứ Mộ)"
+    elif tu_mo_resource_du_khi:
+        month_phase_vi = "Tướng (Tiến Khí Tứ Mộ)"
+    else:
+        month_phase_vi = ax.month_phase_by_diff[phase_idx] if ax.month_phase_by_diff else ""
+
+    stg = ax.trang_sinh_stages_vi or []
+    stg_ts = stg[0] if len(stg) > 0 else ""
+    stg_lq = stg[3] if len(stg) > 3 else ""
+    stg_dv = stg[4] if len(stg) > 4 else ""
+    rooted_positions: list[str] = []
+    strong_root_positions: list[str] = []
+    strong_root_count = 0
+    day_seat_strong = False
+    exposed_sup = 0
+    for i, p in enumerate(four_pillars):
+        pe = stem_element_index(p.pillar.stem_index)
+        if i != 2 and pe in (dm_elem_idx, res_idx):
+            exposed_sup += 1
+        has_dm_main = any(
+            stem_element_index(h.stem_index) == dm_elem_idx and h.weight_bps >= 600
+            for h in p.hidden_stems
+        )
+        has_dm_mid = any(
             stem_element_index(h.stem_index) == dm_elem_idx and h.weight_bps >= 300
             for h in p.hidden_stems
         )
-        or p.trang_sinh_vi in ("Tràng Sinh", "Lâm Quan", "Đế Vượng")
-    ]
+        has_res_main = any(
+            stem_element_index(h.stem_index) == res_idx and h.weight_bps >= 600
+            for h in p.hidden_stems
+        )
+        has_day_kho = (
+            i == 2
+            and p.pillar.branch_index in (1, 4, 7, 10)
+            and any(
+                stem_element_index(h.stem_index) == dm_elem_idx and h.weight_bps >= 100
+                for h in p.hidden_stems
+            )
+        )
+        is_strong_stage = p.trang_sinh_vi in (stg_lq, stg_dv)
+        is_any_root_stage = (dm_stem % 2 == 0 and p.trang_sinh_vi == stg_ts) or is_strong_stage
+
+        if has_dm_main or has_res_main or is_strong_stage:
+            strong_root_count += 1
+            strong_root_positions.append(str(p.position))
+            if i == 2 and (has_dm_main or has_res_main):
+                day_seat_strong = True
+        if has_dm_mid or has_res_main or is_any_root_stage or has_day_kho:
+            rooted_positions.append(str(p.position))
     dac_dia = len(rooted_positions) > 0
     support_score_bps = element_scores_bps[dm_elem_vi] + element_scores_bps[ELEMENTS_VI[res_idx]]
     tiet_hao_khac_score_bps = (
@@ -691,50 +763,164 @@ def cast_bazi_chart(
         + element_scores_bps[ELEMENTS_VI[wealth_idx]]
         + element_scores_bps[ELEMENTS_VI[off_idx]]
     )
-    exposed_sup = sum(
-        1
-        for p in (year_pillar, month_pillar, hour_pillar)
-        if stem_element_index(p.pillar.stem_index) in (dm_elem_idx, res_idx)
-    )
     dac_tro = exposed_sup >= 1 or support_score_bps >= 4500
 
     adj = 0
+    has_dm_tam_hop_or_hoi = False
+    hostile_absorbed_pos: set[str] = set()
+    clashed_pos: set[str] = set()
+    all_xung_pos: set[str] = set()
+    for bi in interactions.branch_interactions:
+        if bi.kind == "LUC_XUNG":
+            for pos in bi.positions:
+                all_xung_pos.add(pos)
     sup_els = {dm_elem_vi, ELEMENTS_VI[res_idx]}
     for si in interactions.stem_interactions:
         if si.hoa_status == "HOP_HOA":
-            adj += 300 if si.result_element_vi in sup_els else -200
+            adj += 450 if si.result_element_vi in sup_els else -350
+    seen_ban_tam_hop: set[str] = set()
+    seen_luc_hop: set[str] = set()
+    seen_luc_xung: set[str] = set()
     for bi in interactions.branch_interactions:
-        if bi.kind in ("TAM_HOP", "TAM_HOI"):
-            adj += 400 if bi.result_element_vi in sup_els else -250
+        if bi.kind == "TAM_HOI":
+            is_hoa = bi.hoa_status == "HOP_HOA"
+            broken_by_xung = any(pos in all_xung_pos for pos in bi.positions)
+            if bi.result_element_vi in sup_els:
+                has_dm_tam_hop_or_hoi = True
+                if broken_by_xung:
+                    adj += 750 if is_hoa else 550
+                else:
+                    adj += 1500 if is_hoa else 1100
+            else:
+                for pos in bi.positions:
+                    hostile_absorbed_pos.add(pos)
+                if broken_by_xung:
+                    adj += -600 if is_hoa else -425
+                else:
+                    adj += -1200 if is_hoa else -850
+        elif bi.kind == "TAM_HOP":
+            is_hoa = bi.hoa_status == "HOP_HOA"
+            broken_by_xung = any(pos in all_xung_pos for pos in bi.positions)
+            if bi.result_element_vi in sup_els:
+                has_dm_tam_hop_or_hoi = True
+                if broken_by_xung:
+                    adj += 600 if is_hoa else 450
+                else:
+                    adj += 1200 if is_hoa else 900
+            else:
+                for pos in bi.positions:
+                    hostile_absorbed_pos.add(pos)
+                if broken_by_xung:
+                    adj += -320 if is_hoa else -230
+                else:
+                    adj += -950 if is_hoa else -700
+        elif bi.kind == "BAN_TAM_HOP":
+            key = f"{bi.result_element_vi or ''}:{bi.subtype or ''}"
+            if key in seen_ban_tam_hop:
+                continue
+            seen_ban_tam_hop.add(key)
+            if bi.subtype == "SINH_VUONG":
+                adj += 450 if bi.result_element_vi in sup_els else -350
+            elif bi.subtype == "VUONG_MO":
+                adj += 350 if bi.result_element_vi in sup_els else -250
         elif bi.kind == "LUC_HOP" and bi.hoa_status == "HOP_HOA":
-            adj += 250 if bi.result_element_vi in sup_els else -150
+            key = "-".join(sorted(bi.branches_vi))
+            if key in seen_luc_hop:
+                continue
+            seen_luc_hop.add(key)
+            supports = (bi.result_element_vi in sup_els) or (bi.alt_element_vi in sup_els)
+            adj += 550 if supports else -400
         elif bi.kind == "LUC_XUNG" and any(p in rooted_positions for p in bi.positions):
-            adj -= 100
-    adj = max(-1200, min(1200, adj))
+            key = "-".join(sorted(bi.branches_vi))
+            if key in seen_luc_xung:
+                continue
+            seen_luc_xung.add(key)
+            is_earth_tu_mo_xung = all(
+                b in ("Sửu", "Thìn", "Mùi", "Tuất") for b in bi.branches_vi
+            )
+            if dm_elem_idx == 2 and is_earth_tu_mo_xung:
+                adj += 250
+            else:
+                for pos in bi.positions:
+                    clashed_pos.add(pos)
+                adj -= 100 if (strong_root_count >= 2 and len(rooted_positions) >= 2) else 200
+    if tu_mo_dm_du_khi and phase_idx > 1:
+        adj += 300
+    if not dac_lenh:
+        if day_seat_strong:
+            adj += 350
+        if day_master_score_bps < 5000:
+            if strong_root_count >= 2 and (exposed_sup >= 1 or len(rooted_positions) >= 3):
+                adj += 500
+            elif len(rooted_positions) >= 2 and exposed_sup >= 2:
+                adj += 400
+        all_dm_stems = all(stem_element_index(p.pillar.stem_index) == dm_elem_idx for p in four_pillars)
+        if all_dm_stems and month_elem_idx == out_idx:
+            adj += 1100
+    adj = max(-2500, min(2500, adj))
     eff_bps = max(0, min(10_000, day_master_score_bps + adj))
     eff_class = strength_of(eff_bps)
 
+    sc_res = element_scores_bps[ELEMENTS_VI[res_idx]]
     sc_out, sc_wlt, sc_off = (
         element_scores_bps[ELEMENTS_VI[out_idx]],
         element_scores_bps[ELEMENTS_VI[wealth_idx]],
         element_scores_bps[ELEMENTS_VI[off_idx]],
     )
+    strong_unabsorbed_roots = sum(
+        1 for pos in strong_root_positions if pos not in hostile_absorbed_pos and pos not in clashed_pos
+    )
+    month_root_clashed = "month" in clashed_pos
+
     special_pattern: BaziSpecialPattern = "NONE"
-    if not dac_lenh and not dac_dia and exposed_sup == 0 and eff_bps <= 2200:
-        if sc_wlt >= sc_off and sc_wlt >= sc_out and sc_wlt >= 4200:
-            special_pattern = "TONG_TAI"
-        elif sc_off >= sc_wlt and sc_off >= sc_out and sc_off >= 4200:
+    if (
+        eff_bps <= 3400
+        and (month_elem_idx != dm_elem_idx or "month" in hostile_absorbed_pos)
+        and sc_out >= sc_wlt
+        and sc_out >= sc_off
+        and sc_out >= 3500
+        and (sc_out + sc_wlt) >= 5800
+        and sc_off <= 1200
+        and (not dac_lenh or is_tu_mo_month or sc_out >= 5000)
+    ):
+        special_pattern = "TONG_NHI"
+    elif (
+        (not dac_lenh or month_root_clashed)
+        and eff_bps <= 3600
+        and (
+            strong_unabsorbed_roots == 0
+            or (eff_bps <= 2700 and sc_off >= 5000 and sc_res <= 300)
+            or (eff_bps <= 2500 and sc_wlt >= 4500 and (sc_wlt + sc_out) >= 7000 and sc_res <= 400)
+        )
+    ):
+        if sc_off >= sc_wlt and sc_off >= sc_out and (
+            sc_off >= 3000
+            or (sc_off + sc_wlt >= 5500 and sc_off >= 2400)
+            or (sc_off >= 2400 and tiet_hao_khac_score_bps >= 6500)
+        ):
             special_pattern = "TONG_SAT"
-        elif sc_out >= 4200:
-            special_pattern = "TONG_NHI"
-    elif eff_bps >= 8500 and sc_off <= 400:
+        elif (sc_wlt >= sc_off and sc_wlt >= sc_out and sc_wlt >= 3000) or (
+            sc_wlt + sc_out >= 5800 and sc_wlt >= 2500 and sc_off > 1200
+        ):
+            special_pattern = "TONG_TAI"
+    elif eff_bps >= 8500 and sc_off <= 550:
         special_pattern = "TONG_VUONG"
-    elif dac_lenh and eff_bps >= 7800 and sc_off <= 800:
+    elif (dac_lenh or has_dm_tam_hop_or_hoi) and (
+        (eff_bps >= 7400 and sc_off <= 900)
+        or (has_dm_tam_hop_or_hoi and eff_bps >= 8500 and sc_off <= 1500)
+        or (
+            eff_bps >= 6400
+            and (eff_bps + sc_out) >= 9200
+            and sc_off <= 400
+            and len(rooted_positions) >= 3
+        )
+        or (dm_elem_idx == 2 and eff_bps >= 6400 and sc_off <= 300 and len(rooted_positions) == 4)
+    ):
         special_pattern = "CHUYEN_VUONG"
 
     strength_breakdown = BaziStrengthBreakdownIR(
         dac_lenh=dac_lenh,
-        month_phase_vi=ax.month_phase_by_diff[phase_idx] if ax.month_phase_by_diff else "Vượng",
+        month_phase_vi=month_phase_vi,
         dac_dia=dac_dia,
         rooted_positions=rooted_positions,
         dac_tro=dac_tro,
@@ -745,6 +931,11 @@ def cast_bazi_chart(
         effective_strength_class=eff_class,
         special_pattern=special_pattern,
         special_pattern_label_vi=ax.special_pattern_labels_vi.get(special_pattern, special_pattern),
+    )
+
+    strength_class = eff_class
+    phu_uc_dung_than = _compute_phu_uc_dung_than(
+        dm_elem_idx, strength_class, element_scores_bps, ax.phu_uc_templates_vi
     )
 
     dh_el_vis: list[str] = []
