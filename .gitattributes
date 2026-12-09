@@ -1,0 +1,12 @@
+# GitHub Linguist classification — keep language stats reflective of core runtime code
+packages/geo-time/data/wasm/** linguist-generated=true
+**/dist/** linguist-generated=true
+**/*.lock linguist-generated=true
+
+# Test suites, golden lockstep harnesses, examples, build scripts, and offline compilers
+tests/** linguist-vendored=true
+packages/*/tests/** linguist-vendored=true
+python/sovana/tests/** linguist-vendored=true
+python/tools/** linguist-vendored=true
+examples/** linguist-vendored=true
+scripts/** linguist-vendored=true

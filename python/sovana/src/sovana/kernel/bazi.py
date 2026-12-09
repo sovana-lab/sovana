@@ -713,7 +713,7 @@ def cast_bazi_chart(
     else:
         month_phase_vi = ax.month_phase_by_diff[phase_idx] if ax.month_phase_by_diff else ""
 
-    stg = ax.trang_sinh_stages_vi or []
+    stg: list[str] = list(ax.trang_sinh_stages_vi) if ax.trang_sinh_stages_vi else []
     stg_ts = stg[0] if len(stg) > 0 else ""
     stg_lq = stg[3] if len(stg) > 3 else ""
     stg_dv = stg[4] if len(stg) > 4 else ""
@@ -854,7 +854,9 @@ def cast_bazi_chart(
                 adj += 500
             elif len(rooted_positions) >= 2 and exposed_sup >= 2:
                 adj += 400
-        all_dm_stems = all(stem_element_index(p.pillar.stem_index) == dm_elem_idx for p in four_pillars)
+        all_dm_stems = all(
+            stem_element_index(p.pillar.stem_index) == dm_elem_idx for p in four_pillars
+        )
         if all_dm_stems and month_elem_idx == out_idx:
             adj += 1100
     adj = max(-2500, min(2500, adj))
@@ -868,7 +870,9 @@ def cast_bazi_chart(
         element_scores_bps[ELEMENTS_VI[off_idx]],
     )
     strong_unabsorbed_roots = sum(
-        1 for pos in strong_root_positions if pos not in hostile_absorbed_pos and pos not in clashed_pos
+        1
+        for pos in strong_root_positions
+        if pos not in hostile_absorbed_pos and pos not in clashed_pos
     )
     month_root_clashed = "month" in clashed_pos
 
