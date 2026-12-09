@@ -8,7 +8,7 @@
     "source": "github",
     "subfolder": "packages/mcp"
   },
-  "version": "0.5.0",
+  "version": "0.6.0",
   "remotes": [
     {
       "type": "streamable-http",
@@ -19,7 +19,7 @@
     {
       "registryType": "npm",
       "identifier": "sovana-mcp",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "transport": {
         "type": "stdio"
       }

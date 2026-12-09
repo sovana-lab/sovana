@@ -352,7 +352,7 @@ impl SovanaMcpServer {
 impl ServerHandler for SovanaMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
-            "SOVANA v0.5.0 native Rust MCP server (NASA JPL DE440s, Vietnam bi-temporal GIS, Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trach Nhat, Retrodictive Sweep, Birth-Hour Rectification, opt-in Destiny Memory manage_dossier, Western Astrology: cast_western_natal, compute_transits, compute_synastry, compute_profections, and Jyotish/Vedic Astrology: compile_jyotish_chart).",
+            "SOVANA v0.6.0 native Rust MCP server (NASA JPL DE440s, Vietnam bi-temporal GIS, Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trach Nhat, Retrodictive Sweep, Birth-Hour Rectification, opt-in Destiny Memory manage_dossier, Western Astrology: cast_western_natal, compute_transits, compute_synastry, compute_profections, and Jyotish/Vedic Astrology: compile_jyotish_chart).",
         )
     }
 }

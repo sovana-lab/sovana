@@ -1,6 +1,6 @@
 {
   "name": "sovana-mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "mcpName": "io.github.sovana-lab/sovana",
   "description": "Zero-dependency Model Context Protocol (MCP) stdio server for SOVANA — deterministic NASA JPL DE440s Vietnamese lunar calendar, bi-temporal 63<->34 Vietnam GIS, Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, and Trạch Nhật tools for AI agents.",
   "license": "AGPL-3.0-only",

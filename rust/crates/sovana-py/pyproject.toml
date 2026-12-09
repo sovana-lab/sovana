@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "sovana-py"
-version = "0.5.0"
+version = "0.6.0"
 description = "Native Rust PyO3 accelerator for the SOVANA deterministic engine"
 requires-python = ">=3.11"
 license = { text = "AGPL-3.0-only" }
