@@ -1,0 +1,240 @@
+{
+  "author": "sovana-lab",
+  "authorUrl": "https://github.com/sovana-lab",
+  "cloudEndpoint": "https://vanmenh-tuvi.vercel.app/api/mcp",
+  "description": "SOVANA — Open-Source Deterministic Astronomical Ephemeris, Bi-Temporal Vietnam GIS, Symbolic Calculation Engine, MCP Server & Cross-Harness Agent Plugin (AGPL-3.0-only)",
+  "homepage": "https://github.com/sovana-lab/sovana",
+  "identifier": "sovana-lab-sovana",
+  "name": "sovana-vanmenh-mcp",
+  "prompts": [],
+  "resources": [],
+  "tools": [
+    {
+      "name": "cast_ziwei_bazi_chart",
+      "title": "Cast Zi Wei Dou Shu & BaZi Chart (Zero-Hallucination)",
+      "description": "Compute a deterministic Vietnamese Zi Wei Dou Shu (105 natal + 9 Lưu Niên stars across Nam Phái, Toàn Thư, or Bắc Phái Phi Tinh) and BaZi Four Pillars chart using NASA JPL DE440s ephemeris, Vietnam historical timezones, and 63<->34 province GIS.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Optional display name for the subject."
+          },
+          "date": {
+            "type": "string",
+            "description": "Gregorian birth date in YYYY-MM-DD (e.g. 1996-05-15)."
+          },
+          "time": {
+            "type": "string",
+            "description": "Local civil birth time in HH:MM 24h format (e.g. 14:30)."
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "description": "Biological gender (male or female)."
+          },
+          "location": {
+            "type": "string",
+            "description": "Birth city or province in Vietnam (e.g. Hà Nội, TP.HCM, Đà Nẵng)."
+          },
+          "silo": {
+            "type": "string",
+            "enum": [
+              "nam-phai",
+              "toan-thu",
+              "bac-phai-phi-tinh"
+            ],
+            "description": "Zi Wei school (default: nam-phai)."
+          },
+          "targetYear": {
+            "type": "integer",
+            "description": "Transit / Lưu Niên year (1900..2100, default: current year)."
+          }
+        },
+        "required": [
+          "date",
+          "time"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "ask_ziwei_master",
+      "title": "Ask Deterministic Zi Wei Expert Question",
+      "description": "Answer a targeted life question (career, wealth, relationships, property, health, children, or annual luck) grounded 100% in the subject chart with classical Vietnamese & Chinese citations.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Gregorian birth date YYYY-MM-DD."
+          },
+          "time": {
+            "type": "string",
+            "description": "Birth time HH:MM (24h)."
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "description": "Birth location in Vietnam (default: Hà Nội)."
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "career",
+              "wealth",
+              "relationships",
+              "property",
+              "health",
+              "children",
+              "year"
+            ],
+            "description": "Domain topic to focus on."
+          },
+          "question": {
+            "type": "string",
+            "description": "Specific question from the user."
+          },
+          "targetYear": {
+            "type": "integer",
+            "description": "Target year (default: current year)."
+          }
+        },
+        "required": [
+          "date",
+          "time",
+          "question"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "analyze_hop_ban_synastry",
+      "title": "Analyze 2-Chart Compatibility (Hợp Bàn)",
+      "description": "Compute deterministic compatibility (partnership, romance, and parent-child synastry) between two people from their birth dates and times.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "personA": {
+            "type": "object",
+            "description": "First person birth details.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string",
+                "description": "YYYY-MM-DD"
+              },
+              "time": {
+                "type": "string",
+                "description": "HH:MM"
+              },
+              "gender": {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female"
+                ]
+              },
+              "location": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "time"
+            ]
+          },
+          "personB": {
+            "type": "object",
+            "description": "Second person birth details.",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string",
+                "description": "YYYY-MM-DD"
+              },
+              "time": {
+                "type": "string",
+                "description": "HH:MM"
+              },
+              "gender": {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female"
+                ]
+              },
+              "location": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "time"
+            ]
+          },
+          "targetYear": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "personA",
+          "personB"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "cast_liuyao_iching",
+      "title": "Cast I Ching / Liu Yao Hexagram (Chu Dịch Lục Hào)",
+      "description": "Cast a deterministic Mai Hoa / Liu Yao 6-line I Ching hexagram with primary/transformed hexagrams, moving lines, and classical Zhouyi texts for a strategic question.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "The question to cast an I Ching hexagram for."
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "version": "0.5.0"
+}
