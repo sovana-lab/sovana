@@ -32,13 +32,16 @@ LLMs cannot reliably compute lunisolar dates, solar terms, historical timezones,
 | **Vietnam 2025 Administrative Merger** (`Nghị quyết 202/2025/QH15`: `63 → 34` provinces) | Unmapped or stale province list | Bidirectional GIS: **63 legacy provinces (696 legacy districts) ↔ 34 post-2025 provinces** + `26` historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`) + `24` special zones |
 | **True Solar Time & Geodesics** | Uses civil clock time directly | Meeus Equation of Time + longitude meridian offset + WGS-84 Vincenty geodesic azimuth |
 | **Cross-School Integrity** | Mixes Vietnamese *Nam Phái*, *Toàn Thư*, and *Phi Tinh* rules silently | Compiles isolated `nam-phai` (`105` natal stars: `14` major + `91` auxiliary/ring/sha, plus `9` Lưu Niên transit stars), `toan-thu` (`105` natal + `9` Lưu Niên stars), & **`bac-phai-phi-tinh`** (`104` natal + `9` Lưu Niên stars, 12×12 *Phi Cung*, *Tự Hóa Ly Tâm/Hướng Tâm*, *Lai Nhân Cung Thể/Dụng*) with explicit `empiricalForks` |
-| **AI Thầy Số & Hallucination Control** | Prompts ask LLM to calculate dates/stars or guess twin charts blindly | First-class zero-dependency **MCP server (`npx -y sovana-mcp@0.4.1`, `10` tools incl. `sweep_past_years`, `rectify_birth_hour` & opt-in `manage_dossier`)**, **6 Thầy Số Agent Skills**, **6 Slash Commands**, **2 Specialist Subagents**, opt-in `--sync-context` CLI & RFC 8785 SHA-256 digests |
+| **AI Thầy Số & Hallucination Control** | Prompts ask LLM to calculate dates/stars or guess twin charts blindly | First-class zero-dependency **MCP server (`npx -y sovana-mcp@0.5.0` stdio + public Remote HTTP `https://vanmenh-tuvi.vercel.app/api/mcp`, `14` tools incl. `sweep_past_years`, `rectify_birth_hour`, Western JPL DE440s & Vedic/Jyotish)**, **6 Thầy Số Agent Skills**, **6 Slash Commands**, **2 Specialist Subagents**, opt-in `--sync-context` CLI & RFC 8785 SHA-256 digests |
 
 ---
 
-## Quickstart 1: Cross-Harness Agent Plugin + `npx -y sovana-mcp@0.4.1`
+## Quickstart 1: Zero-Install Remote MCP URL or `npx -y sovana-mcp@0.5.0`
 
-SOVANA ships as a **Cross-Harness Agent Plugin** — one canonical source of **Skills**, **Slash Commands**, **Specialist Subagents**, **Operating Rules**, and **MCP Tools** (`npx -y sovana-mcp@0.4.1`) with native manifests for every major AI coding harness:
+**Fastest way (ChatGPT Free/Plus, Claude.ai Web, Cursor, VS Code — zero Node.js required):**
+Paste **`https://vanmenh-tuvi.vercel.app/api/mcp`** (Authentication: `None` / Streamable HTTP) into ChatGPT Plugins or Claude Custom Connectors — see 1-click links at **[vanmenh-tuvi.vercel.app/agents](https://vanmenh-tuvi.vercel.app/agents)**.
+
+SOVANA also ships as a **Cross-Harness Agent Plugin** — one canonical source of **Skills**, **Slash Commands**, **Specialist Subagents**, **Operating Rules**, and **local stdio MCP Tools** (`npx -y sovana-mcp@0.5.0`) with native manifests for every major AI coding harness:
 
 | Harness | Install / Connect Command | Native Manifest |
 |---|---|---|
@@ -243,7 +246,9 @@ SOVANA builds respectfully on ideas from open-source pioneers (`iztro`, `lunar-t
 
 ## Verified Benchmarks & Lockstep Proofs
 
-Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, including `v0.5.0` polyglot Rust/WASM + TS + Python CI). Summary benchmarks & lockstep suites below (run `pnpm verify:lockstep` locally to reproduce):
+> **Full Public Report & Methodological Boundaries:** See **[BENCHMARK.md](./BENCHMARK.md)** for the complete 3-tier verification report (Tier 1 Astronomical JPL `DE440s` `<1 arcsec` · Tier 2 **`116/116` (100%) `iztro@2.5.8` cross-engine parity** & multi-school `empiricalForks` · Tier 3 Epistemic limits — SHA-256 proves computational determinism, not predictive fate certainty). Reproduce anytime via `node scripts/run-benchmark.mjs` and `pnpm verify:lockstep`.
+
+Every commit is verified in GitHub Actions across **Ubuntu + Windows** (`pnpm verify:lockstep`, including `v0.5.0` polyglot Rust/WASM + TS + Python CI). Summary benchmarks & lockstep suites below:
 
 | Verification Suite | Scope | Mismatches | Measured Speed / Evidence |
 |---|---|---:|---|
