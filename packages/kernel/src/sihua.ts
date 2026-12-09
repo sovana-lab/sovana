@@ -1,4 +1,4 @@
-import { BRANCHES_VI, STEMS_VI, floorMod, stripAccents, type NormalizedBirthTemporal } from 'sovana-geo-time';
+import { STEMS_VI, floorMod, getSovanaWasmEngine, stripAccents, type NormalizedBirthTemporal } from 'sovana-geo-time';
 import { loadBaziAxiom, loadZiweiAxiom } from './store.js';
 import type {
   GengSihuaVariant, NhamSihuaVariant, SihuaTransform, ZiweiCentripetalTuHoaEntryIR,
@@ -46,15 +46,26 @@ export function getSihuaTupleByStem(stem: number, silo: ZiweiSilo, gv: GengSihua
 }
 
 export function getLuuNguyetStemIndex(yStem: number, lMonth: number, o?: LuuNguyetOptions): number {
-  let em = Math.max(1, Math.min(12, Math.trunc(lMonth))), es = floorMod(Math.trunc(yStem), 10);
-  if (o?.isLeapMonth && (o.lunarDay ?? 1) > 15) {
-    if (em >= 12) { em = 1; es = o.nextYearStemIndex !== undefined ? floorMod(Math.trunc(o.nextYearStemIndex), 10) : floorMod(es + 1, 10); }
-    else em += 1;
-  }
-  return (((es % 5) * 2 + 2) % 10 + (em - 1)) % 10;
+  return JSON.parse(
+    getSovanaWasmEngine().getLuuNguyetStemIndex(
+      JSON.stringify({
+        yearStemIndex: Math.trunc(yStem),
+        lunarMonth: Math.trunc(lMonth),
+        ...(o ? { options: o } : {}),
+      }),
+    ),
+  ) as number;
 }
 
-export const getLuuThoiStemIndex = (dayStem: number, hBr: number) => ((floorMod(Math.trunc(dayStem), 10) % 5) * 2 + floorMod(Math.trunc(hBr), 12)) % 10;
+export const getLuuThoiStemIndex = (dayStem: number, hBr: number): number =>
+  JSON.parse(
+    getSovanaWasmEngine().getLuuThoiStemIndex(
+      JSON.stringify({
+        dayStemIndex: Math.trunc(dayStem),
+        hourBranch: Math.trunc(hBr),
+      }),
+    ),
+  ) as number;
 const hasStar = (pal: ZiweiPalaceIR, name: string) => pal.majorStars.some((s) => s.name === name) || pal.minorStars.some((s) => s.name === name);
 
 export function resolveSihuaPlacements(chart: ZiweiChartIR, stem: number, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default'): ZiweiSihuaPlacementIR[] {
@@ -162,44 +173,14 @@ export function resolveLaiNhanCung(chart: ZiweiChartIR, yStem: number, gv: GengS
   };
 }
 
-export function analyzeZiweiMultiLayerSihua(chart: ZiweiChartIR, temporal: NormalizedBirthTemporal, o?: MultiLayerSihuaOptions): ZiweiMultiLayerSihuaIR {
-  const gv: GengSihuaVariant = o?.gengVariant ?? 'default', nv: NhamSihuaVariant = o?.nhamVariant ?? 'default';
-  const yStem = temporal.pillars.lunarYearPillar.stemIndex, lYear = temporal.lunarActive.lunarYear, ty = o?.targetYear ?? chart.luuNien?.targetYear;
-  const rSh = (s: number) => resolveSihuaPlacements(chart, s, gv, nv);
-  const dongHan = resolveDongHan(chart, lYear, ty), banMenhSihua = rSh(yStem);
-  const mkDai = (sourceKind: 'DAI_HAN' | 'DONG_HAN', p: { branchIndex: number; branchVi: string; palaceName: string; stemIndex: number; stemVi: string }, startAge: number, endAge: number) =>
-    ({ sourceKind, palaceBranchIndex: p.branchIndex, palaceBranchVi: p.branchVi, palaceName: p.palaceName, stemIndex: p.stemIndex, stemVi: p.stemVi, startAge, endAge, transforms: rSh(p.stemIndex) });
-  let daiHanSihua: ZiweiMultiLayerSihuaIR['daiHanSihua'] = null, luuNienSihua: ZiweiSihuaPlacementIR[] = [];
-  const luuNguyetSihua: ZiweiLuuNguyetSihuaIR[] = [];
-  if (ty !== undefined) {
-    const nAge = Math.trunc(ty) - lYear + 1;
-    if (dongHan.activeEntry) daiHanSihua = mkDai('DONG_HAN', dongHan.activeEntry, dongHan.activeEntry.nominalAge, dongHan.activeEntry.nominalAge);
-    else {
-      const dx = chart.palaces.find((p) => nAge >= p.daiHanStartAge && nAge <= p.daiHanEndAge) ?? (chart.luuNien?.activeDaiHanPalaceBranch != null ? chart.palaces[chart.luuNien.activeDaiHanPalaceBranch] : undefined);
-      if (dx) daiHanSihua = mkDai('DAI_HAN', dx, dx.daiHanStartAge, dx.daiHanEndAge);
-    }
-    const tyStem = floorMod(Math.trunc(ty) - 4, 10), nEs = chart.luuNien?.nguyetHan ?? [];
-    luuNienSihua = rSh(tyStem);
-    for (let m = 1; m <= 12; m++) {
-      const mStem = getLuuNguyetStemIndex(tyStem, m), nh = nEs.find((e) => e.lunarMonth === m), bIdx = nh ? nh.branchIndex : floorMod(chart.menhBranch + (m - 1), 12), pal = chart.palaces[bIdx]!;
-      luuNguyetSihua.push({ lunarMonth: m, stemIndex: mStem, stemVi: STEMS_VI[mStem]!, nguyetHanBranchIndex: bIdx, nguyetHanBranchVi: pal.branchVi, nguyetHanPalaceName: pal.palaceName, transforms: rSh(mStem) });
-    }
-  }
-  let luuNhatSihua: ZiweiMultiLayerSihuaIR['luuNhatSihua'] = null, luuThoiSihua: ZiweiMultiLayerSihuaIR['luuThoiSihua'] = null;
-  if (o?.inquiryDayStemIndex !== undefined) {
-    const ds = floorMod(Math.trunc(o.inquiryDayStemIndex), 10);
-    luuNhatSihua = { stemIndex: ds, stemVi: STEMS_VI[ds]!, transforms: rSh(ds) };
-    if (o.inquiryHourBranch !== undefined) {
-      const hb = floorMod(Math.trunc(o.inquiryHourBranch), 12), hs = getLuuThoiStemIndex(ds, hb);
-      luuThoiSihua = { stemIndex: hs, stemVi: STEMS_VI[hs]!, hourBranch: hb, hourBranchVi: BRANCHES_VI[hb]!, transforms: rSh(hs) };
-    }
-  }
-  const tuHoaByBranch = chart.palaces.map((_, b) => detectPalaceTuHoa(chart, b, gv, nv));
-  const { outboundByBranch, inboundByBranch, matrix12x12 } = buildPhiCungMatrix(chart, gv, nv, tuHoaByBranch);
-  return {
-    silo: chart.silo, gengVariant: gv, nhamVariant: nv,
-    laiNhanCung: resolveLaiNhanCung(chart, yStem, gv, nv, tuHoaByBranch, outboundByBranch), dongHan, banMenhSihua, daiHanSihua,
-    luuNienSihua, luuNguyetSihua, luuNhatSihua, luuThoiSihua, tuHoaByBranch,
-    incomingPhiTinhByBranch: inboundByBranch, outboundPhiTinhByBranch: outboundByBranch, phiCungMatrix: matrix12x12,
-  };
+export function analyzeZiweiMultiLayerSihua(
+  chart: ZiweiChartIR,
+  temporal: NormalizedBirthTemporal,
+  o?: MultiLayerSihuaOptions,
+): ZiweiMultiLayerSihuaIR {
+  return JSON.parse(
+    getSovanaWasmEngine().analyzeZiweiMultiLayerSihua(
+      JSON.stringify({ chart, temporal, ...(o ? { options: o } : {}) }),
+    ),
+  ) as ZiweiMultiLayerSihuaIR;
 }

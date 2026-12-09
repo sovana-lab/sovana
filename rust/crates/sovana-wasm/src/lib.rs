@@ -98,6 +98,61 @@ impl SovanaWasmEngine {
         self.inner.map_34_to_63(id_or_name).map_err(to_js_err)
     }
 
+    #[wasm_bindgen(js_name = "listProvinces34")]
+    pub fn list_provinces_34(&self) -> Result<String, JsError> {
+        self.inner.list_provinces_34().map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "listProvinces63")]
+    pub fn list_provinces_63(&self) -> Result<String, JsError> {
+        self.inner.list_provinces_63().map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "resolveHistoricalTimezone")]
+    pub fn resolve_historical_timezone(&self, query_json: &str) -> Result<String, JsError> {
+        self.inner
+            .resolve_historical_timezone(query_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeTrueSolarTime")]
+    pub fn compute_true_solar_time(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_true_solar_time(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "solarToLunar")]
+    pub fn solar_to_lunar(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.solar_to_lunar(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "lunarToSolar")]
+    pub fn lunar_to_solar(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.lunar_to_solar(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "getLunarYearLeapInfo")]
+    pub fn get_lunar_year_leap_info(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .get_lunar_year_leap_info(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeSexagenaryPillars")]
+    pub fn compute_sexagenary_pillars(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_sexagenary_pillars(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeMigrationAzimuth")]
+    pub fn compute_migration_azimuth(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_migration_azimuth(input_json)
+            .map_err(to_js_err)
+    }
+
     #[wasm_bindgen(js_name = "normalizeBirthTemporal")]
     pub fn normalize_birth_temporal(&self, input_json: &str) -> Result<String, JsError> {
         self.inner
@@ -155,6 +210,49 @@ impl SovanaWasmEngine {
     #[wasm_bindgen(js_name = "detectDinhTapCuc")]
     pub fn detect_dinh_tap_cuc(&self, input_json: &str) -> Result<String, JsError> {
         self.inner.detect_dinh_tap_cuc(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "castZiweiChart")]
+    pub fn cast_ziwei_chart(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.cast_ziwei_chart(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "castBaziChart")]
+    pub fn cast_bazi_chart(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.cast_bazi_chart(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "castLiuyaoChart")]
+    pub fn cast_liuyao_chart(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.cast_liuyao_chart(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "deriveMaiHoaLines")]
+    pub fn derive_mai_hoa_lines(&self, temporal_json: &str) -> Result<String, JsError> {
+        self.inner
+            .derive_mai_hoa_lines(temporal_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeEmpiricalForks")]
+    pub fn compute_empirical_forks(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_empirical_forks(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "getLuuNguyetStemIndex")]
+    pub fn get_luu_nguyet_stem_index(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .get_luu_nguyet_stem_index(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "getLuuThoiStemIndex")]
+    pub fn get_luu_thoi_stem_index(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .get_luu_thoi_stem_index(input_json)
+            .map_err(to_js_err)
     }
 
     #[wasm_bindgen(js_name = "evaluateRulesDAG")]
@@ -246,6 +344,20 @@ impl SovanaWasmEngine {
             .compile_jyotish_chart(input_json)
             .map_err(to_js_err)
     }
+
+    #[wasm_bindgen(js_name = "computeSolarReturn")]
+    pub fn compute_solar_return(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_solar_return(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeLunarReturn")]
+    pub fn compute_lunar_return(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_lunar_return(input_json)
+            .map_err(to_js_err)
+    }
 }
 
 /// Lightweight West-only WASM engine requiring only `svneph02_1900_2100.bin` (~40ms cold-start).
@@ -291,6 +403,20 @@ impl SovanaWestWasmEngine {
     pub fn compile_jyotish_chart(&self, input_json: &str) -> Result<String, JsError> {
         self.inner
             .compile_jyotish_chart(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeSolarReturn")]
+    pub fn compute_solar_return(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_solar_return(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeLunarReturn")]
+    pub fn compute_lunar_return(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_lunar_return(input_json)
             .map_err(to_js_err)
     }
 }

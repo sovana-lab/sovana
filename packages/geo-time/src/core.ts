@@ -57,3 +57,8 @@ export {
   findAuspiciousDates,
   normalizeElectionalActivity,
 } from './electional.js';
+export {
+  getSovanaWasmEngine,
+  registerSovanaWasmEngineProvider,
+  type SovanaWasmEngineBindings,
+} from './store.js';

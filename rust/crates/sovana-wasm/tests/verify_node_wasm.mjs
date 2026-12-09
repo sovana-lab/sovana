@@ -8,24 +8,40 @@ import {
   MS_PER_DAY,
   canonicalJson,
   civilFromEpochDay,
+  computeMigrationAzimuth,
+  computeSexagenaryPillars,
+  computeTrueSolarTime,
   convertLunarToSolar,
   epochDayFromCivil,
   evaluateElectionalDay,
   findAuspiciousDates,
+  getLunarYearLeapInfo,
+  listProvinces34,
+  listProvinces63,
   loadEphemeris,
   loadGeoDataset,
+  lunarToSolar,
   map34To63,
   map63To34,
   normalizeBirthTemporal,
+  resolveHistoricalTimezone,
   resolveLocation,
   sha256Canonical,
+  solarToLunar,
 } from '../../../../packages/geo-time/dist/index.js';
 import {
   analyzeZiweiMultiLayerSihua,
+  castBaziChart,
   castDivinationAtInstant,
+  castLiuyaoChart,
+  castZiweiChart,
   compileChartIR,
+  computeEmpiricalForks,
+  deriveMaiHoaLines,
   detectDinhTapCuc,
   detectStructuredPatterns,
+  getLuuNguyetStemIndex,
+  getLuuThoiStemIndex,
 } from '../../../../packages/kernel/dist/index.js';
 import * as solverPkg from '../../../../packages/solver/dist/index.js';
 import {
@@ -298,6 +314,29 @@ function main() {
   };
   assertShaMatch('findAuspiciousDates', findAuspiciousDates(findDatesIn), engine.findAuspiciousDates(JSON.stringify(findDatesIn)));
 
+  // 3b. Category B Geo-time bindings vs live TS
+  const eph = loadEphemeris();
+  assertShaMatch('listProvinces34', listProvinces34(), engine.listProvinces34());
+  assertShaMatch('listProvinces63', listProvinces63(), engine.listProvinces63());
+  const tzQ = { year: 1968, month: 5, day: 15, hour: 23, minute: 30, tzZone: 'VN_SOUTH_RVN' };
+  assertShaMatch('resolveHistoricalTimezone', resolveHistoricalTimezone(tzQ), engine.resolveHistoricalTimezone(JSON.stringify(tzQ)));
+  const tstIn = { year: 2025, month: 2, day: 15, hour: 23, minute: 5, lon: 105.8542, utcOffsetSeconds: 25200 };
+  const tsTst = computeTrueSolarTime(tstIn);
+  assertShaMatch('computeTrueSolarTime', tsTst, engine.computeTrueSolarTime(JSON.stringify(tstIn)));
+  assertShaMatch('solarToLunar', solarToLunar(eph, 20308, 'VN_UTC7', 'keep'), engine.solarToLunar(JSON.stringify({ epochDay: 20308, calendarMode: 'VN_UTC7', leapMonthPolicy: 'keep' })));
+  assertShaMatch('lunarToSolar', lunarToSolar(eph, 2025, 6, 15, true, 'VN_UTC7'), engine.lunarToSolar(JSON.stringify({ lunarYear: 2025, lunarMonth: 6, lunarDay: 15, isLeapMonth: true, calendarMode: 'VN_UTC7' })));
+  assertShaMatch('getLunarYearLeapInfo', getLunarYearLeapInfo(2025, 'VN_UTC7'), engine.getLunarYearLeapInfo(JSON.stringify({ lunarYear: 2025, calendarMode: 'VN_UTC7' })));
+  assertShaMatch(
+    'computeSexagenaryPillars',
+    computeSexagenaryPillars(eph, tsTst.instantUnixMs, 2025, tsTst.trueSolarEpochDay, tsTst.shichenBranch, tsTst.isLateZi, 'next-day'),
+    engine.computeSexagenaryPillars(JSON.stringify({ instantUnixMs: tsTst.instantUnixMs, lunarYear: 2025, trueSolarEpochDay: tsTst.trueSolarEpochDay, shichenBranch: tsTst.shichenBranch, isLateZi: tsTst.isLateZi, lateZiPolicy: 'next-day' })),
+  );
+  assertShaMatch(
+    'computeMigrationAzimuth',
+    computeMigrationAzimuth(21.0285, 105.8542, 10.7769, 106.7009),
+    engine.computeMigrationAzimuth(JSON.stringify({ originLatDeg: 21.0285, originLonDeg: 105.8542, destLatDeg: 10.7769, destLonDeg: 106.7009 })),
+  );
+
   // 4. East Kernel extras vs live TS
   const inqIn = { nowMs: Date.UTC(2026, 4, 15, 16, 30, 0), location: 'Sài Gòn', lines: [6, 7, 8, 9, 7, 8] };
   assertShaMatch('castDivinationAtInstant', castDivinationAtInstant(inqIn), engine.castDivinationAtInstant(JSON.stringify(inqIn)));
@@ -320,6 +359,35 @@ function main() {
     detectDinhTapCuc(cCanh.ziweiBacPhaiPhiTinh, tCanh.lunarActive.lunarYear, { targetYear: 2026 }),
     engine.detectDinhTapCuc(JSON.stringify({ chart: cCanh.ziweiBacPhaiPhiTinh, lunarBirthYear: tCanh.lunarActive.lunarYear, targetYear: 2026 })),
   );
+
+  // 4b. Category B East bindings vs live TS
+  const tsZwNp = castZiweiChart(tCanh, 'male', 'nam-phai', 2026);
+  const tsZwTt = castZiweiChart(tCanh, 'male', 'toan-thu', 2026);
+  assertShaMatch('castZiweiChart:nam-phai', tsZwNp, engine.castZiweiChart(JSON.stringify({ temporal: tCanh, gender: 'male', silo: 'nam-phai', targetYear: 2026 })));
+  assertShaMatch('castZiweiChart:toan-thu', tsZwTt, engine.castZiweiChart(JSON.stringify({ temporal: tCanh, gender: 'male', silo: 'toan-thu', targetYear: 2026 })));
+  assertShaMatch('computeEmpiricalForks', computeEmpiricalForks(tCanh, tsZwNp, tsZwTt), engine.computeEmpiricalForks(JSON.stringify({ temporal: tCanh, namPhai: tsZwNp, toanThu: tsZwTt })));
+  assertShaMatch('castBaziChart', castBaziChart(tCanh, 'male', 2026), engine.castBaziChart(JSON.stringify({ temporal: tCanh, gender: 'male', targetYear: 2026 })));
+  const tsMhLines = deriveMaiHoaLines(tCanh);
+  assertShaMatch('deriveMaiHoaLines', tsMhLines, engine.deriveMaiHoaLines(JSON.stringify(tCanh)));
+  assertShaMatch('castLiuyaoChart', castLiuyaoChart(tCanh, tsMhLines, 'mai-hoa'), engine.castLiuyaoChart(JSON.stringify({ temporal: tCanh, lineValues: tsMhLines, method: 'mai-hoa' })));
+  assertShaMatch('getLuuNguyetStemIndex', getLuuNguyetStemIndex(0, 6, { isLeapMonth: true, lunarDay: 20 }), engine.getLuuNguyetStemIndex(JSON.stringify({ yearStemIndex: 0, lunarMonth: 6, options: { isLeapMonth: true, lunarDay: 20 } })));
+  assertShaMatch('getLuuThoiStemIndex', getLuuThoiStemIndex(0, 3), engine.getLuuThoiStemIndex(JSON.stringify({ dayStemIndex: 0, hourBranch: 3 })));
+
+  // 4c. West Solar/Lunar Return smoke check via Node WASM
+  const srOut = JSON.parse(engine.computeSolarReturn(JSON.stringify({
+    birth: { utcIso: '1995-08-18T05:30:00Z', latitudeDeg: 21.0285, longitudeDeg: 105.8542 },
+    returnYear: 2026,
+  })));
+  if (srOut.contractVersion !== 'west-v1' || srOut.returnKind !== 'solar_return' || srOut.sha256.length !== 64) {
+    throw new Error(`Unexpected computeSolarReturn output: ${JSON.stringify(srOut)}`);
+  }
+  const lrOut = JSON.parse(engine.computeLunarReturn(JSON.stringify({
+    birth: { utcIso: '1995-08-18T05:30:00Z', latitudeDeg: 21.0285, longitudeDeg: 105.8542 },
+    afterUtcIso: '2026-06-01T00:00:00Z',
+  })));
+  if (lrOut.contractVersion !== 'west-v1' || lrOut.returnKind !== 'lunar_return' || lrOut.sha256.length !== 64) {
+    throw new Error(`Unexpected computeLunarReturn output: ${JSON.stringify(lrOut)}`);
+  }
 
   // 5. Solver extras: Hop Ban (all 3 silos), chart-conditioned session, invariant intersection, fractional age clamp
   const tB = normalizeBirthTemporal({ year: 2006, month: 8, day: 20, hour: 14, minute: 15, location: 'Hà Nội' });

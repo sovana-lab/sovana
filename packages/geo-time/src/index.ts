@@ -1,4 +1,5 @@
 export * from './core.js';
+export { resetNodeSovanaWasmCache } from './wasmRuntime.js';
 export {
   initGeoTimeBrowser,
   loadElectionalAxiom,

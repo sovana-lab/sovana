@@ -428,8 +428,8 @@ pub fn detect_structured_patterns(
                         let s_idx = arr[1].as_u64().unwrap_or(0) as usize;
                         vec![fp(s_idx).expect("palace").palace_name.clone()]
                     } else {
-                        let s0 = arr[0].as_u64().unwrap_or(0) as usize;
-                        let s1 = arr[1].as_u64().unwrap_or(0) as usize;
+                        let s0 = arr[1].as_u64().unwrap_or(0) as usize;
+                        let s1 = arr[2].as_u64().unwrap_or(0) as usize;
                         vec![
                             fp(s0).expect("pal0").palace_name.clone(),
                             fp(s1).expect("pal1").palace_name.clone(),

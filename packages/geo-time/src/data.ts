@@ -2,7 +2,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEphemeris } from './ephemeris.js';
-import { registerGeoTimeLoaders } from './store.js';
+import { registerGeoTimeLoaders, registerSovanaWasmEngineProvider } from './store.js';
+import { getNodeSovanaWasmEngine } from './wasmRuntime.js';
 import type { ElectionalAxiomSpec, EphemerisTable, GeoDataset, TzRegimesSpec } from './types.js';
 
 export interface GeoTimeBrowserInit {
@@ -100,3 +101,4 @@ registerGeoTimeLoaders({
   loadTzRegimes,
   loadElectionalAxiom,
 });
+registerSovanaWasmEngineProvider(getNodeSovanaWasmEngine);

@@ -1006,15 +1006,40 @@ pub fn evaluate_hop_ban(
         .or_else(|| z_b.luu_nien.as_ref().map(|l| l.target_year))
         .unwrap_or(2026);
 
+fn is_js_whitespace(c: char) -> bool {
+    matches!(
+        c,
+        '\u{0009}'
+            | '\u{000A}'
+            | '\u{000B}'
+            | '\u{000C}'
+            | '\u{000D}'
+            | '\u{0020}'
+            | '\u{00A0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200A}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202F}'
+            | '\u{205F}'
+            | '\u{3000}'
+            | '\u{FEFF}'
+    )
+}
+
+fn js_trim(s: &str) -> &str {
+    s.trim_matches(is_js_whitespace)
+}
+
     let label_a = options
         .and_then(|o| o.label_a)
-        .map(str::trim)
+        .map(js_trim)
         .filter(|s| !s.is_empty())
         .map(str::to_string)
         .unwrap_or_else(|| fmt(cat, 0, &[]));
     let label_b = options
         .and_then(|o| o.label_b)
-        .map(str::trim)
+        .map(js_trim)
         .filter(|s| !s.is_empty())
         .map(str::to_string)
         .unwrap_or_else(|| fmt(cat, 1, &[]));

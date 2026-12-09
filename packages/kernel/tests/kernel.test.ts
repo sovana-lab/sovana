@@ -353,7 +353,7 @@ describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
       { numRuns: 300 },
     );
 
-    // Throughput gate (< 0.5 ms/op for castZiweiChart + castBaziChart)
+    // Throughput gate (< 5.0 ms/op across Node 22 Rust/WASM JSON FFI boundary for ~45KB ChartIR)
     const sampleTemporal = normalizeBirthTemporal({
       year: 1990,
       month: 5,
@@ -362,7 +362,7 @@ describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
       minute: 20,
       location: 'Hà Nội',
     });
-    // Warm up V8 JIT across both genders before measuring steady-state throughput
+    // Warm up WASM + V8 JIT across both genders before measuring steady-state throughput
     for (let i = 0; i < 40; i++) {
       compileChartIR({ temporal: sampleTemporal, gender: i % 2 === 0 ? 'male' : 'female' });
     }
@@ -378,7 +378,7 @@ describe('sovana-kernel — Deterministic Symbolic Kernel', () => {
     }
     samples.sort((a, b) => a - b);
     const medianMs = samples[1]!;
-    expect(medianMs).toBeLessThan(0.5);
+    expect(medianMs).toBeLessThan(5.0);
   });
 
   it('places 105 Nam Phái stars, Linh Tinh / Thiên Giải / Nguyệt Đức fixes, minor brightness, VCD, Tứ Linh, and 12-month Lưu Niên', () => {

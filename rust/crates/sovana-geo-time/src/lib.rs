@@ -99,11 +99,27 @@ impl GeoTimeContext {
         mode: CalendarMode,
         policy: LeapMonthPolicy,
     ) -> Result<LunarDateResult, String> {
+        self.solar_to_lunar_with_offset(epoch_day, mode, policy, None)
+    }
+
+    pub fn solar_to_lunar_with_offset(
+        &self,
+        epoch_day: i64,
+        mode: CalendarMode,
+        policy: LeapMonthPolicy,
+        offset_seconds_override: Option<i64>,
+    ) -> Result<LunarDateResult, String> {
         let mut cache = self
             .lunar_cache
             .write()
             .map_err(|e| format!("LunarCache lock poisoned: {e}"))?;
-        cache.solar_to_lunar_with_offset(&self.ephemeris, epoch_day, mode, policy, None)
+        cache.solar_to_lunar_with_offset(
+            &self.ephemeris,
+            epoch_day,
+            mode,
+            policy,
+            offset_seconds_override,
+        )
     }
 
     pub fn lunar_to_solar(
@@ -113,6 +129,25 @@ impl GeoTimeContext {
         lunar_day: u32,
         is_leap_month: bool,
         calendar_mode: CalendarMode,
+    ) -> Result<SolarDateResult, String> {
+        self.lunar_to_solar_with_offset(
+            lunar_year,
+            lunar_month,
+            lunar_day,
+            is_leap_month,
+            calendar_mode,
+            None,
+        )
+    }
+
+    pub fn lunar_to_solar_with_offset(
+        &self,
+        lunar_year: i32,
+        lunar_month: u32,
+        lunar_day: u32,
+        is_leap_month: bool,
+        calendar_mode: CalendarMode,
+        offset_seconds_override: Option<i64>,
     ) -> Result<SolarDateResult, String> {
         let mut cache = self
             .lunar_cache
@@ -125,7 +160,7 @@ impl GeoTimeContext {
             lunar_day,
             is_leap_month,
             calendar_mode,
-            None,
+            offset_seconds_override,
         )
     }
 
@@ -145,11 +180,25 @@ impl GeoTimeContext {
         lunar_year: i32,
         calendar_mode: CalendarMode,
     ) -> Result<LunarYearLeapInfo, String> {
+        self.get_lunar_year_leap_info_with_offset(lunar_year, calendar_mode, None)
+    }
+
+    pub fn get_lunar_year_leap_info_with_offset(
+        &self,
+        lunar_year: i32,
+        calendar_mode: CalendarMode,
+        offset_seconds_override: Option<i64>,
+    ) -> Result<LunarYearLeapInfo, String> {
         let mut cache = self
             .lunar_cache
             .write()
             .map_err(|e| format!("LunarCache lock poisoned: {e}"))?;
-        cache.get_lunar_year_leap_info(&self.ephemeris, lunar_year, calendar_mode, None)
+        cache.get_lunar_year_leap_info(
+            &self.ephemeris,
+            lunar_year,
+            calendar_mode,
+            offset_seconds_override,
+        )
     }
 
     pub fn normalize_birth_temporal(

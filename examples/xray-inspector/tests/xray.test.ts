@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { getSovanaWasmEngine } from 'sovana-geo-time';
 import { renderStratifiedDagSvg } from '../src/dagSvg.js';
 import { SMOKING_GUN_PRESETS, normalizeLocationInput } from '../src/presets.js';
 
@@ -68,6 +69,8 @@ describe('X-Ray Inspector Presets & Stratified SVG DAG Renderer', () => {
     expect(fs.existsSync(bundlePath)).toBe(true);
     expect(fs.existsSync(htmlPath)).toBe(true);
 
+    (globalThis as { __SOVANA_WASM_ENGINE__?: unknown }).__SOVANA_WASM_ENGINE__ =
+      getSovanaWasmEngine();
     const mod = (await import(`file:///${bundlePath.replace(/\\/g, '/')}`)) as {
       mountXrayApp: (root: unknown) => void;
     };

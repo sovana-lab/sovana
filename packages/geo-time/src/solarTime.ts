@@ -1,20 +1,9 @@
-import {
-  BRANCHES_VI,
-  MS_PER_DAY,
-  UNIX_EPOCH_JD,
-  civilFromEpochDay,
-  epochDayFromCivil,
-  floorDivBig,
-  floorModBig,
-} from './ephemeris.js';
+import { MS_PER_DAY, UNIX_EPOCH_JD } from './ephemeris.js';
+import { getSovanaWasmEngine } from './store.js';
 import type { TrueSolarTimeInput, TrueSolarTimeResult } from './types.js';
 
 const DEG2RAD = Math.PI / 180.0;
 const RAD2DEG = 180.0 / Math.PI;
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
 
 export function deltaTSeconds(decimalYear: number): number {
   const y = decimalYear;
@@ -144,65 +133,7 @@ export function branchFromSolarMsOfDay(msOfDay: number): number {
 }
 
 export function computeTrueSolarTime(input: TrueSolarTimeInput): TrueSolarTimeResult {
-  const sec = input.second ?? 0;
-  const localEpochDay = epochDayFromCivil(input.year, input.month, input.day);
-  const localWallMs =
-    BigInt(localEpochDay) * 86_400_000n +
-    BigInt((input.hour * 3600 + input.minute * 60 + sec) * 1000);
-  const instantUnixMs = Number(localWallMs - BigInt(input.utcOffsetSeconds) * 1000n);
-
-  const lonMicroDeg = Math.round(input.lon * 1_000_000);
-  const lonCorrMs = longitudeCorrectionMs(lonMicroDeg, input.utcOffsetSeconds);
-  const eotCentiseconds = equationOfTimeCentiseconds(instantUnixMs);
-  const eotMs = eotCentiseconds * 10;
-  const totalCorrectionMs = lonCorrMs + eotMs;
-
-  const trueSolarWallMs = localWallMs + BigInt(totalCorrectionMs);
-  const trueSolarEpochDay = Number(floorDivBig(trueSolarWallMs, 86_400_000n));
-  const msOfDay = Number(floorModBig(trueSolarWallMs, 86_400_000n));
-  const dayOffset = trueSolarEpochDay - localEpochDay;
-
-  const civil = civilFromEpochDay(trueSolarEpochDay);
-  const totalSecOfDay = Math.floor(msOfDay / 1000);
-  const tsHour = Math.floor(totalSecOfDay / 3600);
-  const tsMinute = Math.floor((totalSecOfDay % 3600) / 60);
-  const tsSecond = totalSecOfDay % 60;
-  const shichenBranch = branchFromSolarMsOfDay(msOfDay);
-  const isLateZi = shichenBranch === 0 && msOfDay >= 82_800_000;
-
-  let minDistMs = 86_400_000;
-  for (let k = 0; k < 12; k++) {
-    const bMs = (2 * k + 1) * 3_600_000;
-    const raw = Math.abs(msOfDay - bMs);
-    const wrapped = Math.min(raw, 86_400_000 - raw);
-    if (wrapped < minDistMs) {
-      minDistMs = wrapped;
-    }
-  }
-  const secondsToShichenBoundary = Math.floor(minDistMs / 1000);
-  const secondsToMidnightBoundary = Math.floor(Math.min(msOfDay, 86_400_000 - msOfDay) / 1000);
-
-  return {
-    instantUnixMs,
-    localEpochDay,
-    trueSolarEpochDay,
-    dayOffset,
-    year: civil.year,
-    month: civil.month,
-    day: civil.day,
-    hour: tsHour,
-    minute: tsMinute,
-    second: tsSecond,
-    formattedTime: `${pad2(tsHour)}:${pad2(tsMinute)}:${pad2(tsSecond)}`,
-    lonMicroDeg,
-    longitudeCorrectionMs: lonCorrMs,
-    eotCentiseconds,
-    eotMs,
-    totalCorrectionMs,
-    shichenBranch,
-    shichenBranchVi: BRANCHES_VI[shichenBranch]!,
-    isLateZi,
-    secondsToShichenBoundary,
-    secondsToMidnightBoundary,
-  };
+  return JSON.parse(
+    getSovanaWasmEngine().computeTrueSolarTime(JSON.stringify(input)),
+  ) as TrueSolarTimeResult;
 }

@@ -20,8 +20,9 @@ pub use normalize::{
 pub use patterns::{detect_dinh_tap_cuc, detect_structured_patterns};
 pub use sihua::{
     analyze_ziwei_multi_layer_sihua, build_palace_canon_map, build_phi_cung_matrix,
-    detect_palace_tu_hoa, find_ziwei_palace, get_palace_group, get_sihua_tuple_by_stem,
-    normalize_palace_key, resolve_dong_han, resolve_lai_nhan_cung, resolve_sihua_placements,
+    detect_palace_tu_hoa, find_ziwei_palace, get_luu_nguyet_stem_index, get_luu_thoi_stem_index,
+    get_palace_group, get_sihua_tuple_by_stem, normalize_palace_key, resolve_dong_han,
+    resolve_lai_nhan_cung, resolve_sihua_placements,
 };
 pub use types::*;
 pub use ziwei::{cast_ziwei_chart, compare_code_point, sexagenary_index};

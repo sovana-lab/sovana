@@ -1375,10 +1375,14 @@ pub struct MultiLayerSihuaOptions {
     pub inquiry_hour_branch: Option<i64>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LuuNguyetOptions {
+    #[serde(default)]
     pub is_leap_month: bool,
+    #[serde(default)]
     pub lunar_day: Option<u32>,
+    #[serde(default)]
     pub next_year_stem_index: Option<i64>,
 }
 

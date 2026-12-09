@@ -6,13 +6,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sovana_east::{
     BaziChartIR, CastDivinationInput, ChartIR, CompileChartInput, EastContext, Gender,
-    GengSihuaVariant, LiuyaoFocusRelative, MultiLayerSihuaOptions, NhamSihuaVariant, ZiweiChartIR,
+    GengSihuaVariant, LiuyaoCastMethod, LiuyaoFocusRelative, LuuNguyetOptions,
+    MultiLayerSihuaOptions, NhamSihuaVariant, ZiweiChartIR, ZiweiSilo, compute_empirical_forks,
+    derive_mai_hoa_lines, get_luu_nguyet_stem_index, get_luu_thoi_stem_index,
 };
 use sovana_ephemeris::EphemerisEngine;
 use sovana_geo_time::{
-    ConvertLunarToSolarInput, EvaluateElectionalDayInput, FindAuspiciousDatesInput,
-    GeoTimeContext, LocationQuery, NormalizeBirthInput, NormalizedBirthTemporal,
-    canonical_json, canonical_json_value, sha256_hex,
+    CalendarMode, ConvertLunarToSolarInput, EvaluateElectionalDayInput, FindAuspiciousDatesInput,
+    GeoTimeContext, LateZiPolicy, LeapMonthPolicy, LocationQuery, NormalizeBirthInput,
+    NormalizedBirthTemporal, TimezoneQuery, TrueSolarTimeInput, canonical_json,
+    canonical_json_value, compute_migration_azimuth, compute_sexagenary_pillars,
+    compute_true_solar_time, sha256_hex,
 };
 use sovana_solver::{
     BirthTimeCertaintyMode, BirthTimeWindow, CreateRectificationSessionOptions, HopBanOptions,
@@ -25,7 +29,9 @@ use sovana_west::{
     BirthMomentInput, JyotishChartRequest, NatalRequest, SynastryRequest, TransitsRequest,
     WestChartOptions, cast_western_natal as west_cast_natal,
     compile_jyotish_chart as west_compile_jyotish_chart,
-    compute_profections as west_compute_profections, compute_synastry as west_compute_synastry,
+    compute_lunar_return as west_compute_lunar_return,
+    compute_profections as west_compute_profections,
+    compute_solar_return as west_compute_solar_return, compute_synastry as west_compute_synastry,
     compute_transits as west_compute_transits,
 };
 
@@ -229,6 +235,164 @@ struct ComputeProfectionsInput {
     options: Option<WestChartOptions>,
 }
 
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum RelocationInput {
+    Pair([f64; 2]),
+    Coords {
+        #[serde(rename = "latitudeDeg", alias = "lat")]
+        latitude_deg: f64,
+        #[serde(rename = "longitudeDeg", alias = "lon")]
+        longitude_deg: f64,
+    },
+}
+
+impl RelocationInput {
+    fn to_tuple(&self) -> (f64, f64) {
+        match *self {
+            RelocationInput::Pair([lat, lon]) => (lat, lon),
+            RelocationInput::Coords {
+                latitude_deg,
+                longitude_deg,
+            } => (latitude_deg, longitude_deg),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ComputeSolarReturnInput {
+    birth: BirthMomentInput,
+    return_year: i32,
+    #[serde(default)]
+    relocation: Option<RelocationInput>,
+    #[serde(default)]
+    options: Option<WestChartOptions>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ComputeLunarReturnInput {
+    birth: BirthMomentInput,
+    after_utc_iso: String,
+    #[serde(default)]
+    relocation: Option<RelocationInput>,
+    #[serde(default)]
+    options: Option<WestChartOptions>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SolarToLunarInput {
+    epoch_day: i64,
+    #[serde(default)]
+    calendar_mode: Option<CalendarMode>,
+    #[serde(default)]
+    leap_month_policy: Option<LeapMonthPolicy>,
+    #[serde(default)]
+    offset_seconds_override: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LunarToSolarInput {
+    lunar_year: i32,
+    lunar_month: u32,
+    lunar_day: u32,
+    #[serde(default)]
+    is_leap_month: bool,
+    #[serde(default)]
+    calendar_mode: Option<CalendarMode>,
+    #[serde(default)]
+    offset_seconds_override: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LunarYearLeapInfoInput {
+    lunar_year: i32,
+    #[serde(default)]
+    calendar_mode: Option<CalendarMode>,
+    #[serde(default)]
+    offset_seconds_override: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ComputeSexagenaryPillarsInput {
+    instant_unix_ms: i64,
+    lunar_year: i32,
+    true_solar_epoch_day: i64,
+    shichen_branch: usize,
+    is_late_zi: bool,
+    #[serde(default)]
+    late_zi_policy: Option<LateZiPolicy>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ComputeMigrationAzimuthInput {
+    origin_lat_deg: f64,
+    origin_lon_deg: f64,
+    dest_lat_deg: f64,
+    dest_lon_deg: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CastZiweiChartInput {
+    temporal: NormalizedBirthTemporal,
+    gender: Gender,
+    #[serde(default)]
+    silo: Option<ZiweiSilo>,
+    #[serde(default)]
+    target_year: Option<i32>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CastBaziChartInput {
+    temporal: NormalizedBirthTemporal,
+    gender: Gender,
+    #[serde(default)]
+    target_year: Option<i32>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CastLiuyaoChartInput {
+    temporal: NormalizedBirthTemporal,
+    line_values: Vec<u8>,
+    #[serde(default)]
+    method: Option<LiuyaoCastMethod>,
+    #[serde(default)]
+    focus_relative: Option<LiuyaoFocusRelative>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ComputeEmpiricalForksInput {
+    temporal: NormalizedBirthTemporal,
+    nam_phai: ZiweiChartIR,
+    toan_thu: ZiweiChartIR,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GetLuuNguyetStemIndexInput {
+    year_stem_index: i64,
+    lunar_month: i64,
+    #[serde(default)]
+    options: Option<LuuNguyetOptions>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GetLuuThoiStemIndexInput {
+    day_stem_index: i64,
+    hour_branch: i64,
+}
+
 /// Pure synchronous in-memory SOVANA East + Solver + Western ephemeris engine.
 pub struct SovanaEngineCore {
     pub geo: GeoTimeContext,
@@ -297,6 +461,92 @@ impl SovanaEngineCore {
 
     pub fn map_34_to_63(&self, id_or_name: &str) -> Result<String, String> {
         let out = self.geo.map_34_to_63(id_or_name)?;
+        canonical_json(&out)
+    }
+
+    pub fn list_provinces_34(&self) -> Result<String, String> {
+        canonical_json(&self.geo.list_provinces_34())
+    }
+
+    pub fn list_provinces_63(&self) -> Result<String, String> {
+        canonical_json(&self.geo.list_provinces_63())
+    }
+
+    pub fn resolve_historical_timezone(&self, query_json: &str) -> Result<String, String> {
+        let query: TimezoneQuery = serde_json::from_str(query_json)
+            .map_err(|e| format!("Invalid resolveHistoricalTimezone JSON: {e}"))?;
+        let out = self.geo.resolve_historical_timezone(&query)?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_true_solar_time(&self, input_json: &str) -> Result<String, String> {
+        let input: TrueSolarTimeInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeTrueSolarTime JSON: {e}"))?;
+        let out = compute_true_solar_time(&input);
+        canonical_json(&out)
+    }
+
+    pub fn solar_to_lunar(&self, input_json: &str) -> Result<String, String> {
+        let input: SolarToLunarInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid solarToLunar JSON: {e}"))?;
+        let out = self.geo.solar_to_lunar_with_offset(
+            input.epoch_day,
+            input.calendar_mode.unwrap_or(CalendarMode::VnUtc7),
+            input.leap_month_policy.unwrap_or(LeapMonthPolicy::Keep),
+            input.offset_seconds_override,
+        )?;
+        canonical_json(&out)
+    }
+
+    pub fn lunar_to_solar(&self, input_json: &str) -> Result<String, String> {
+        let input: LunarToSolarInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid lunarToSolar JSON: {e}"))?;
+        let out = self.geo.lunar_to_solar_with_offset(
+            input.lunar_year,
+            input.lunar_month,
+            input.lunar_day,
+            input.is_leap_month,
+            input.calendar_mode.unwrap_or(CalendarMode::VnUtc7),
+            input.offset_seconds_override,
+        )?;
+        canonical_json(&out)
+    }
+
+    pub fn get_lunar_year_leap_info(&self, input_json: &str) -> Result<String, String> {
+        let input: LunarYearLeapInfoInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid getLunarYearLeapInfo JSON: {e}"))?;
+        let out = self.geo.get_lunar_year_leap_info_with_offset(
+            input.lunar_year,
+            input.calendar_mode.unwrap_or(CalendarMode::VnUtc7),
+            input.offset_seconds_override,
+        )?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_sexagenary_pillars(&self, input_json: &str) -> Result<String, String> {
+        let input: ComputeSexagenaryPillarsInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeSexagenaryPillars JSON: {e}"))?;
+        let out = compute_sexagenary_pillars(
+            &self.geo.ephemeris,
+            input.instant_unix_ms,
+            input.lunar_year,
+            input.true_solar_epoch_day,
+            input.shichen_branch,
+            input.is_late_zi,
+            input.late_zi_policy.unwrap_or(LateZiPolicy::NextDay),
+        );
+        canonical_json(&out)
+    }
+
+    pub fn compute_migration_azimuth(&self, input_json: &str) -> Result<String, String> {
+        let input: ComputeMigrationAzimuthInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeMigrationAzimuth JSON: {e}"))?;
+        let out = compute_migration_azimuth(
+            input.origin_lat_deg,
+            input.origin_lon_deg,
+            input.dest_lat_deg,
+            input.dest_lon_deg,
+        );
         canonical_json(&out)
     }
 
@@ -397,6 +647,71 @@ impl SovanaEngineCore {
         let out =
             self.east
                 .detect_dinh_tap_cuc(&input.chart, input.lunar_birth_year, input.target_year);
+        canonical_json(&out)
+    }
+
+    pub fn cast_ziwei_chart(&self, input_json: &str) -> Result<String, String> {
+        let input: CastZiweiChartInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid castZiweiChart JSON: {e}"))?;
+        let out = self.east.cast_ziwei_chart(
+            &input.temporal,
+            input.gender,
+            input.silo.unwrap_or(ZiweiSilo::NamPhai),
+            input.target_year,
+        )?;
+        canonical_json(&out)
+    }
+
+    pub fn cast_bazi_chart(&self, input_json: &str) -> Result<String, String> {
+        let input: CastBaziChartInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid castBaziChart JSON: {e}"))?;
+        let out =
+            self.east
+                .cast_bazi_chart(&self.geo, &input.temporal, input.gender, input.target_year)?;
+        canonical_json(&out)
+    }
+
+    pub fn cast_liuyao_chart(&self, input_json: &str) -> Result<String, String> {
+        let input: CastLiuyaoChartInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid castLiuyaoChart JSON: {e}"))?;
+        let out = self.east.cast_liuyao_chart(
+            &input.temporal,
+            &input.line_values,
+            input.method.unwrap_or(LiuyaoCastMethod::ManualLines),
+            input.focus_relative,
+        )?;
+        canonical_json(&out)
+    }
+
+    pub fn derive_mai_hoa_lines(&self, temporal_json: &str) -> Result<String, String> {
+        let temporal: NormalizedBirthTemporal = serde_json::from_str(temporal_json)
+            .map_err(|e| format!("Invalid deriveMaiHoaLines JSON: {e}"))?;
+        let out = derive_mai_hoa_lines(&temporal);
+        canonical_json(&out)
+    }
+
+    pub fn compute_empirical_forks(&self, input_json: &str) -> Result<String, String> {
+        let input: ComputeEmpiricalForksInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeEmpiricalForks JSON: {e}"))?;
+        let out = compute_empirical_forks(&input.temporal, &input.nam_phai, &input.toan_thu);
+        canonical_json(&out)
+    }
+
+    pub fn get_luu_nguyet_stem_index(&self, input_json: &str) -> Result<String, String> {
+        let input: GetLuuNguyetStemIndexInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid getLuuNguyetStemIndex JSON: {e}"))?;
+        let out = get_luu_nguyet_stem_index(
+            input.year_stem_index,
+            input.lunar_month,
+            input.options.as_ref(),
+        );
+        canonical_json(&out)
+    }
+
+    pub fn get_luu_thoi_stem_index(&self, input_json: &str) -> Result<String, String> {
+        let input: GetLuuThoiStemIndexInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid getLuuThoiStemIndex JSON: {e}"))?;
+        let out = get_luu_thoi_stem_index(input.day_stem_index, input.hour_branch);
         canonical_json(&out)
     }
 
@@ -557,6 +872,33 @@ impl SovanaEngineCore {
         let out = west_compile_jyotish_chart(&self.ephemeris, &req).map_err(|e| e.to_string())?;
         canonical_json(&out)
     }
+
+    pub fn compute_solar_return(&self, input_json: &str) -> Result<String, String> {
+        let req: ComputeSolarReturnInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeSolarReturn JSON: {e}"))?;
+        let natal_req = NatalRequest {
+            birth: req.birth,
+            options: req.options,
+        };
+        let relocation = req.relocation.as_ref().map(RelocationInput::to_tuple);
+        let out = west_compute_solar_return(&self.ephemeris, &natal_req, req.return_year, relocation)
+            .map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_lunar_return(&self, input_json: &str) -> Result<String, String> {
+        let req: ComputeLunarReturnInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeLunarReturn JSON: {e}"))?;
+        let natal_req = NatalRequest {
+            birth: req.birth,
+            options: req.options,
+        };
+        let relocation = req.relocation.as_ref().map(RelocationInput::to_tuple);
+        let out =
+            west_compute_lunar_return(&self.ephemeris, &natal_req, &req.after_utc_iso, relocation)
+                .map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
 }
 
 /// Lightweight West-only in-memory engine holding only `SVNEPH02` ephemeris for fast serverless cold starts.
@@ -617,6 +959,33 @@ impl SovanaWestEngineCore {
         let req: JyotishChartRequest = serde_json::from_str(input_json)
             .map_err(|e| format!("Invalid compileJyotishChart JSON: {e}"))?;
         let out = west_compile_jyotish_chart(&self.ephemeris, &req).map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_solar_return(&self, input_json: &str) -> Result<String, String> {
+        let req: ComputeSolarReturnInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeSolarReturn JSON: {e}"))?;
+        let natal_req = NatalRequest {
+            birth: req.birth,
+            options: req.options,
+        };
+        let relocation = req.relocation.as_ref().map(RelocationInput::to_tuple);
+        let out = west_compute_solar_return(&self.ephemeris, &natal_req, req.return_year, relocation)
+            .map_err(|e| e.to_string())?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_lunar_return(&self, input_json: &str) -> Result<String, String> {
+        let req: ComputeLunarReturnInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeLunarReturn JSON: {e}"))?;
+        let natal_req = NatalRequest {
+            birth: req.birth,
+            options: req.options,
+        };
+        let relocation = req.relocation.as_ref().map(RelocationInput::to_tuple);
+        let out =
+            west_compute_lunar_return(&self.ephemeris, &natal_req, &req.after_utc_iso, relocation)
+                .map_err(|e| e.to_string())?;
         canonical_json(&out)
     }
 }

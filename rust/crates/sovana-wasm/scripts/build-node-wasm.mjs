@@ -18,9 +18,39 @@ const wasmTargetPath = path.join(
 );
 const distDir = path.join(crateDir, 'dist');
 
+function resolveCargoToolchainArgs() {
+  const explicit = process.env.SOVANA_CARGO_TOOLCHAIN?.trim();
+  if (explicit) {
+    return [explicit.startsWith('+') ? explicit : `+${explicit}`];
+  }
+  if (process.platform === 'win32') {
+    let hasMsvcLink = false;
+    try {
+      execFileSync('where', ['link.exe'], { stdio: 'ignore' });
+      hasMsvcLink = true;
+    } catch {
+      hasMsvcLink = false;
+    }
+    if (!hasMsvcLink) {
+      try {
+        const list = execFileSync('rustup', ['toolchain', 'list'], { encoding: 'utf-8' });
+        if (list.includes('stable-x86_64-pc-windows-gnullvm')) {
+          return ['+stable-x86_64-pc-windows-gnullvm'];
+        }
+      } catch {
+        // Fall back to default cargo if rustup is unavailable
+      }
+    }
+  }
+  return [];
+}
+
+const toolchainArgs = resolveCargoToolchainArgs();
+
 execFileSync(
   'cargo',
   [
+    ...toolchainArgs,
     'build',
     '--manifest-path',
     manifestPath,
