@@ -1,11 +1,13 @@
-"""Multi-Layer Si Hua, Phi Cung 12x12 Matrix, Tự Hóa, and Lai Nhân Cung."""
+"""Thin PyO3 wrapper for multi-layer Zi Wei Sihua & Bắc Phái Phi Tinh."""
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Sequence
-from typing import cast
+from typing import Any, Literal
 
-from sovana.geo_time.ephemeris import BRANCHES_VI, STEMS_VI, floor_mod
+from sovana.geo_time.ephemeris import STEMS_VI, floor_mod
 from sovana.geo_time.geo import strip_accents
 from sovana.geo_time.models import NormalizedBirthTemporal
 from sovana.kernel.data import load_ziwei_axiom
@@ -15,7 +17,6 @@ from sovana.kernel.models import (
     SihuaTransform,
     ZiweiCentripetalTuHoaEntryIR,
     ZiweiChartIR,
-    ZiweiDaiHanSihuaIR,
     ZiweiDongHanEntryIR,
     ZiweiDongHanIR,
     ZiweiFlowRelation,
@@ -23,9 +24,6 @@ from sovana.kernel.models import (
     ZiweiLaiNhanCungIR,
     ZiweiLaiNhanTheDungIR,
     ZiweiLaiNhanTheDungTargetIR,
-    ZiweiLuuNguyetSihuaIR,
-    ZiweiLuuNhatSihuaIR,
-    ZiweiLuuThoiSihuaIR,
     ZiweiMultiLayerSihuaIR,
     ZiweiNhapKhoKind,
     ZiweiPalaceGroup,
@@ -39,92 +37,67 @@ from sovana.kernel.models import (
     ZiweiSongTuHoaKind,
     ZiweiTuHoaDirection,
     ZiweiTuHoaEntryIR,
-    ZiweiTuHoaEntryKind,
 )
+from sovana.rust_bridge import get_rust_engine, to_rust_json
 
-_SIHUA_TRANSFORMS: tuple[SihuaTransform, SihuaTransform, SihuaTransform, SihuaTransform] = (
-    "Hóa Lộc",
-    "Hóa Quyền",
-    "Hóa Khoa",
-    "Hóa Kỵ",
-)
-
-_GENG_VARIANT_TUPLES: dict[str, tuple[str, str, str, str]] = {
-    "duong-vu-am-dong": ("Thái Dương", "Vũ Khúc", "Thái Âm", "Thiên Đồng"),
-    "duong-vu-dong-am": ("Thái Dương", "Vũ Khúc", "Thiên Đồng", "Thái Âm"),
-    "duong-vu-phu-dong": ("Thái Dương", "Vũ Khúc", "Thiên Phủ", "Thiên Đồng"),
-    "duong-vu-phu-tuong": ("Thái Dương", "Vũ Khúc", "Thiên Phủ", "Thiên Tướng"),
-    "duong-vu-dong-tuong": ("Thái Dương", "Vũ Khúc", "Thiên Đồng", "Thiên Tướng"),
-}
-
-_NHAM_VARIANT_TUPLES: dict[str, tuple[str, str, str, str]] = {
-    "luong-tu-ta-vu": ("Thiên Lương", "Tử Vi", "Tả Phụ", "Vũ Khúc"),
-    "luong-tu-phu-vu": ("Thiên Lương", "Tử Vi", "Thiên Phủ", "Vũ Khúc"),
-}
-
-_LUC_NOI_PALACES = frozenset(
-    {"Mệnh", "Tài Bạch", "Tật Ách", "Quan Lộc", "Điền Trạch", "Phúc Đức"}
-)
-
-_THE_ROLE_VI: dict[ZiweiPalaceGroup, str] = {
-    "LUC_NOI_CUNG": "Tự lập nội lực (Lục Nội / Ngã Cung)",
-    "LUC_NGOAI_CUNG": "Nhân duyên ngoại cảnh (Lục Ngoại / Tha Cung)",
-}
-
-_DONG_HAN_MING_OFFSETS: dict[int, int] = {
-    1: 0,
-    2: -4,
-    3: -5,
-    4: -2,
-    5: 2,
-}
-
-
-_PALACE_NAMES: tuple[str, ...] = (
+_SIHUA: tuple[SihuaTransform, ...] = ("Hóa Lộc", "Hóa Quyền", "Hóa Khoa", "Hóa Kỵ")
+_PALACE_NAMES = (
     "Mệnh",
-    "Phụ Mẫu",
-    "Phúc Đức",
-    "Điền Trạch",
-    "Quan Lộc",
-    "Nô Bộc",
-    "Thiên Di",
-    "Tật Ách",
-    "Tài Bạch",
-    "Tử Tức",
-    "Phu Thê",
     "Huynh Đệ",
-    "Thân",
+    "Phu Thê",
+    "Tử Tức",
+    "Tài Bạch",
+    "Tật Ách",
+    "Thiên Di",
+    "Nô Bộc",
+    "Quan Lộc",
+    "Điền Trạch",
+    "Phúc Đức",
+    "Phụ Mẫu",
 )
-_PALACE_CANON: dict[str, str] = {"giao huu": "Nô Bộc"}
+_LUC_NOI = frozenset(("Mệnh", "Tài Bạch", "Tật Ách", "Quan Lộc", "Điền Trạch", "Phúc Đức"))
+_CANON_MAP: dict[str, str] = {"giao huu": "Nô Bộc"}
 for _p in _PALACE_NAMES:
-    _PALACE_CANON[_p] = _p
-    _PALACE_CANON[strip_accents(_p).lower()] = _p
+    _CANON_MAP[_p] = _p
+    _CANON_MAP[strip_accents(_p).lower()] = _p
+
+_GENG_VARIANTS: dict[str, tuple[str, str]] = {
+    "duong-vu-am-dong": ("Thái Âm", "Thiên Đồng"),
+    "duong-vu-dong-am": ("Thiên Đồng", "Thái Âm"),
+    "duong-vu-phu-dong": ("Thiên Phủ", "Thiên Đồng"),
+    "duong-vu-phu-tuong": ("Thiên Phủ", "Thiên Tướng"),
+    "duong-vu-dong-tuong": ("Thiên Đồng", "Thiên Tướng"),
+}
+_NHAM_VARIANTS: dict[str, str] = {
+    "luong-tu-ta-vu": "Tả Phù",
+    "luong-tu-phu-vu": "Thiên Phủ",
+}
+_DONG_HAN_OFFSET = {1: 0, 2: 4, 3: 5, 4: 2, 5: 7}
+_ROLE_VI: dict[ZiweiPalaceGroup, str] = {
+    "LUC_NOI_CUNG": "Tự lực thành bại (Ngã cung chủ động)",
+    "LUC_NGOAI_CUNG": "Nhờ ngoại duyên, quý nhân hoặc hoàn cảnh bên ngoài thúc đẩy",
+}
 
 
 def normalize_palace_key(name: str) -> str:
     t = name.strip()
-    if t in _PALACE_CANON:
-        return _PALACE_CANON[t]
-    k = " ".join(strip_accents(t).lower().split())
-    return _PALACE_CANON.get(k, t)
+    if t in _CANON_MAP:
+        return _CANON_MAP[t]
+    key = re.sub(r"\s+", " ", strip_accents(t).lower())
+    return _CANON_MAP.get(key, t)
 
 
 def find_ziwei_palace(ziwei: ZiweiChartIR, palace_query: str) -> ZiweiPalaceIR | None:
-    target = normalize_palace_key(palace_query)
-    if target == "Thân":
+    t = normalize_palace_key(palace_query)
+    if t == "Thân":
         return next(
-            (p for p in ziwei.palaces if p.is_than or p.branch_index == ziwei.than_branch),
-            None,
+            (p for p in ziwei.palaces if p.is_than or p.branch_index == ziwei.than_branch), None
         )
-    return next(
-        (p for p in ziwei.palaces if normalize_palace_key(p.palace_name) == target),
-        None,
-    )
+    return next((p for p in ziwei.palaces if normalize_palace_key(p.palace_name) == t), None)
 
 
 def get_palace_group(palace_name: str) -> ZiweiPalaceGroup:
-    is_noi = normalize_palace_key(palace_name) in _LUC_NOI_PALACES
-    return "LUC_NOI_CUNG" if is_noi else "LUC_NGOAI_CUNG"
+    return "LUC_NOI_CUNG" if normalize_palace_key(palace_name) in _LUC_NOI else "LUC_NGOAI_CUNG"
 
 
 def get_sihua_tuple_by_stem(
@@ -135,10 +108,16 @@ def get_sihua_tuple_by_stem(
 ) -> tuple[str, str, str, str]:
     s = floor_mod(int(stem_index), 10)
     if s == 6 and geng_variant != "default":
-        return _GENG_VARIANT_TUPLES[geng_variant]
+        if geng_variant not in _GENG_VARIANTS:
+            raise ValueError(f"Unknown Geng Sihua variant: {geng_variant}")
+        k, ky = _GENG_VARIANTS[geng_variant]
+        return ("Thái Dương", "Vũ Khúc", k, ky)
     if s == 8 and nham_variant != "default":
-        return _NHAM_VARIANT_TUPLES[nham_variant]
-    return load_ziwei_axiom(silo).sihua_by_stem[str(s)]
+        if nham_variant not in _NHAM_VARIANTS:
+            raise ValueError(f"Unknown Nham Sihua variant: {nham_variant}")
+        return ("Thiên Lương", "Tử Vi", _NHAM_VARIANTS[nham_variant], "Vũ Khúc")
+    t = load_ziwei_axiom(silo).sihua_by_stem[str(s)]
+    return (t[0], t[1], t[2], t[3])
 
 
 def get_luu_nguyet_stem_index(
@@ -149,26 +128,20 @@ def get_luu_nguyet_stem_index(
     lunar_day: int = 1,
     next_year_stem_index: int | None = None,
 ) -> int:
-    clamped_month = max(1, min(12, int(lunar_month)))
-    effective_month = clamped_month
-    effective_year_stem = floor_mod(int(year_stem_index), 10)
-
-    if is_leap_month and int(lunar_day) > 15:
-        if clamped_month >= 12:
-            effective_month = 1
-            effective_year_stem = (
-                floor_mod(int(next_year_stem_index), 10)
-                if next_year_stem_index is not None
-                else floor_mod(effective_year_stem + 1, 10)
-            )
-        else:
-            effective_month = clamped_month + 1
-
-    return (((effective_year_stem % 5) * 2 + 2) % 10 + (effective_month - 1)) % 10
+    opts: dict[str, Any] = {"isLeapMonth": is_leap_month, "lunarDay": lunar_day}
+    if next_year_stem_index is not None:
+        opts["nextYearStemIndex"] = next_year_stem_index
+    payload = {
+        "yearStemIndex": int(year_stem_index),
+        "lunarMonth": int(lunar_month),
+        "options": opts,
+    }
+    return int(json.loads(get_rust_engine().get_luu_nguyet_stem_index(to_rust_json(payload))))
 
 
 def get_luu_thoi_stem_index(day_stem_index: int, hour_branch: int) -> int:
-    return ((floor_mod(int(day_stem_index), 10) % 5) * 2 + floor_mod(int(hour_branch), 12)) % 10
+    payload = {"dayStemIndex": int(day_stem_index), "hourBranch": int(hour_branch)}
+    return int(json.loads(get_rust_engine().get_luu_thoi_stem_index(to_rust_json(payload))))
 
 
 def _has_star(pal: ZiweiPalaceIR, name: str) -> bool:
@@ -187,12 +160,11 @@ def resolve_sihua_placements(
     out: list[ZiweiSihuaPlacementIR] = []
     for i, star_name in enumerate(tup):
         host = next(
-            (p for p in chart.palaces if _has_star(p, star_name)),
-            chart.palaces[chart.menh_branch],
+            (p for p in chart.palaces if _has_star(p, star_name)), chart.palaces[chart.menh_branch]
         )
         out.append(
             ZiweiSihuaPlacementIR(
-                transform=_SIHUA_TRANSFORMS[i],
+                transform=_SIHUA[i],
                 star_name=star_name,
                 branch_index=host.branch_index,
                 branch_vi=host.branch_vi,
@@ -207,7 +179,7 @@ def resolve_dong_han(
     lunar_birth_year: int,
     target_year: int | None = None,
 ) -> ZiweiDongHanIR:
-    end_age = max(0, int(chart.cuc_number) - 1)
+    end_age = max(0, chart.cuc_number - 1)
     if end_age < 1:
         return ZiweiDongHanIR(
             has_dong_han=False,
@@ -217,58 +189,38 @@ def resolve_dong_han(
             is_target_year_in_dong_han=False,
             active_entry=None,
         )
-
     entries: list[ZiweiDongHanEntryIR] = []
-    for age in range(1, end_age + 1):
-        branch = floor_mod(chart.menh_branch + _DONG_HAN_MING_OFFSETS.get(age, 0), 12)
-        pal = chart.palaces[branch]
+    for idx in range(end_age):
+        age = idx + 1
+        b = floor_mod(chart.menh_branch + _DONG_HAN_OFFSET.get(age, 0), 12)
+        pal = chart.palaces[b]
         entries.append(
             ZiweiDongHanEntryIR(
                 nominal_age=age,
-                year=lunar_birth_year + age - 1,
-                branch_index=branch,
+                year=lunar_birth_year + idx,
+                branch_index=b,
                 branch_vi=pal.branch_vi,
                 palace_name=pal.palace_name,
                 stem_index=pal.stem_index,
                 stem_vi=pal.stem_vi,
             )
         )
-
-    effective_target_year = (
+    ty = (
         target_year
         if target_year is not None
-        else (chart.luu_nien.target_year if chart.luu_nien is not None else None)
+        else (chart.luu_nien.target_year if chart.luu_nien else None)
     )
-    active_entry: ZiweiDongHanEntryIR | None = None
-    if effective_target_year is not None:
-        nominal_age = int(effective_target_year) - lunar_birth_year + 1
-        active_entry = next((e for e in entries if e.nominal_age == nominal_age), None)
-
+    active = next(
+        (e for e in entries if ty is not None and e.nominal_age == int(ty) - lunar_birth_year + 1),
+        None,
+    )
     return ZiweiDongHanIR(
-        has_dong_han=len(entries) > 0,
+        has_dong_han=bool(entries),
         start_age=1,
         end_age=end_age,
         entries=entries,
-        is_target_year_in_dong_han=active_entry is not None,
-        active_entry=active_entry,
-    )
-
-
-def _mk_tu_entry(
-    transform: SihuaTransform,
-    star_name: str,
-    kind: ZiweiTuHoaEntryKind,
-    tu_hoa_direction: ZiweiTuHoaDirection,
-    tgt: ZiweiPalaceIR,
-) -> ZiweiTuHoaEntryIR:
-    return ZiweiTuHoaEntryIR(
-        transform=transform,
-        star_name=star_name,
-        kind=kind,
-        tu_hoa_direction=tu_hoa_direction,
-        target_branch_index=tgt.branch_index,
-        target_branch_vi=tgt.branch_vi,
-        target_palace_name=tgt.palace_name,
+        is_target_year_in_dong_han=active is not None,
+        active_entry=active,
     )
 
 
@@ -279,160 +231,148 @@ def detect_palace_tu_hoa(
     nham_variant: NhamSihuaVariant = "default",
 ) -> ZiweiPalaceTuHoaIR:
     b = floor_mod(int(branch_index), 12)
-    palace = chart.palaces[b]
-    opp_palace = chart.palaces[(b + 6) % 12]
-    tup = get_sihua_tuple_by_stem(palace.stem_index, chart.silo, geng_variant, nham_variant)
-    opp_tup = get_sihua_tuple_by_stem(
-        opp_palace.stem_index, chart.silo, geng_variant, nham_variant
-    )
-
-    self_transforms: list[ZiweiTuHoaEntryIR] = []
-    opposite_outward_transforms: list[ZiweiTuHoaEntryIR] = []
-    centripetal_transforms: list[ZiweiCentripetalTuHoaEntryIR] = []
-
+    pal = chart.palaces[b]
+    opp = chart.palaces[(b + 6) % 12]
+    tup = get_sihua_tuple_by_stem(pal.stem_index, chart.silo, geng_variant, nham_variant)
+    opp_tup = get_sihua_tuple_by_stem(opp.stem_index, chart.silo, geng_variant, nham_variant)
+    self_t: list[ZiweiTuHoaEntryIR] = []
+    opp_out: list[ZiweiTuHoaEntryIR] = []
+    centri: list[ZiweiCentripetalTuHoaEntryIR] = []
     for i in range(4):
-        transform = _SIHUA_TRANSFORMS[i]
-        star_name = tup[i]
-        if _has_star(palace, star_name):
-            self_transforms.append(
-                _mk_tu_entry(transform, star_name, "TU_HOA_BAN_CUNG", "LY_TAM", palace)
-            )
-        elif _has_star(opp_palace, star_name):
-            opposite_outward_transforms.append(
-                _mk_tu_entry(transform, star_name, "HOA_XUAT_DOI_CUNG", "HUONG_TAM", opp_palace)
-            )
-
-        opp_star = opp_tup[i]
-        if _has_star(palace, opp_star):
-            centripetal_transforms.append(
-                ZiweiCentripetalTuHoaEntryIR(
-                    transform=transform,
-                    star_name=opp_star,
-                    kind="TU_HOA_HUONG_TAM",
-                    tu_hoa_direction="HUONG_TAM",
-                    target_branch_index=palace.branch_index,
-                    target_branch_vi=palace.branch_vi,
-                    target_palace_name=palace.palace_name,
-                    source_branch_index=opp_palace.branch_index,
-                    source_branch_vi=opp_palace.branch_vi,
-                    source_palace_name=opp_palace.palace_name,
+        tr, st, os_star = _SIHUA[i], tup[i], opp_tup[i]
+        ly_dir: ZiweiTuHoaDirection = "LY_TAM"
+        ht_dir: ZiweiTuHoaDirection = "HUONG_TAM"
+        if _has_star(pal, st):
+            self_t.append(
+                ZiweiTuHoaEntryIR(
+                    transform=tr,
+                    star_name=st,
+                    kind="TU_HOA_BAN_CUNG",
+                    tu_hoa_direction=ly_dir,
+                    target_branch_index=pal.branch_index,
+                    target_branch_vi=pal.branch_vi,
+                    target_palace_name=pal.palace_name,
                 )
             )
-
-    ly_cnt = len(self_transforms)
-    ht_cnt = len(centripetal_transforms)
-    if ly_cnt >= 1 and ht_cnt >= 1:
-        song_kind: ZiweiSongTuHoaKind = "LY_TAM_VA_HUONG_TAM"
-    elif ly_cnt >= 2:
-        song_kind = "SONG_LY_TAM"
-    elif ht_cnt >= 2:
-        song_kind = "SONG_HUONG_TAM"
-    else:
-        song_kind = "NONE"
-
-    has_song = song_kind != "NONE"
-    if has_song:
-        tu_hoa_class: ZiweiPalaceTuHoaClass = "SONG_TU_HOA"
-    elif ly_cnt == 1:
-        tu_hoa_class = "LY_TAM"
-    elif ht_cnt == 1:
-        tu_hoa_class = "HUONG_TAM"
-    else:
-        tu_hoa_class = "NONE"
-
+        elif _has_star(opp, st):
+            opp_out.append(
+                ZiweiTuHoaEntryIR(
+                    transform=tr,
+                    star_name=st,
+                    kind="HOA_XUAT_DOI_CUNG",
+                    tu_hoa_direction=ht_dir,
+                    target_branch_index=opp.branch_index,
+                    target_branch_vi=opp.branch_vi,
+                    target_palace_name=opp.palace_name,
+                )
+            )
+        if _has_star(pal, os_star):
+            centri.append(
+                ZiweiCentripetalTuHoaEntryIR(
+                    transform=tr,
+                    star_name=os_star,
+                    kind="TU_HOA_HUONG_TAM",
+                    tu_hoa_direction=ht_dir,
+                    target_branch_index=pal.branch_index,
+                    target_branch_vi=pal.branch_vi,
+                    target_palace_name=pal.palace_name,
+                    source_branch_index=opp.branch_index,
+                    source_branch_vi=opp.branch_vi,
+                    source_palace_name=opp.palace_name,
+                )
+            )
+    lc, hc = len(self_t), len(centri)
+    song: ZiweiSongTuHoaKind = (
+        "LY_TAM_VA_HUONG_TAM"
+        if (lc >= 1 and hc >= 1)
+        else "SONG_LY_TAM"
+        if lc >= 2
+        else "SONG_HUONG_TAM"
+        if hc >= 2
+        else "NONE"
+    )
+    has_song = song != "NONE"
+    cls: ZiweiPalaceTuHoaClass = (
+        "SONG_TU_HOA"
+        if has_song
+        else ("LY_TAM" if lc == 1 else ("HUONG_TAM" if hc == 1 else "NONE"))
+    )
     return ZiweiPalaceTuHoaIR(
-        branch_index=palace.branch_index,
-        branch_vi=palace.branch_vi,
-        stem_index=palace.stem_index,
-        stem_vi=palace.stem_vi,
-        palace_name=palace.palace_name,
-        self_transforms=self_transforms,
-        opposite_outward_transforms=opposite_outward_transforms,
-        centripetal_transforms=centripetal_transforms,
-        tu_hoa_class=tu_hoa_class,
+        branch_index=pal.branch_index,
+        branch_vi=pal.branch_vi,
+        stem_index=pal.stem_index,
+        stem_vi=pal.stem_vi,
+        palace_name=pal.palace_name,
+        self_transforms=self_t,
+        opposite_outward_transforms=opp_out,
+        centripetal_transforms=centri,
+        tu_hoa_class=cls,
         has_song_tu_hoa=has_song,
-        song_tu_hoa_kind=song_kind,
+        song_tu_hoa_kind=song,
     )
 
 
-def _build_palace_flights(
+def _build_flights(
     chart: ZiweiChartIR,
-    src_branch: int,
-    geng_variant: GengSihuaVariant,
-    nham_variant: NhamSihuaVariant,
-    tu_hoa_by_branch: Sequence[ZiweiPalaceTuHoaIR] | None = None,
+    src_b: int,
+    gv: GengSihuaVariant,
+    nv: NhamSihuaVariant,
+    by_br: Sequence[ZiweiPalaceTuHoaIR],
 ) -> list[ZiweiPhiTinhFlightIR]:
-    src_palace = chart.palaces[src_branch]
-    placements = resolve_sihua_placements(
-        chart, src_palace.stem_index, geng_variant, nham_variant
-    )
-    out: list[ZiweiPhiTinhFlightIR] = []
-    for pl in placements:
+    src = chart.palaces[src_b]
+    flights: list[ZiweiPhiTinhFlightIR] = []
+    for pl in resolve_sihua_placements(chart, src.stem_index, gv, nv):
         tgt = pl.branch_index
-        tgt_palace = chart.palaces[tgt]
-        opp_branch = (tgt + 6) % 12
-        opp_palace = chart.palaces[opp_branch]
-        delta = floor_mod(tgt - src_branch, 12)
-        if delta == 0:
-            flow_relation: ZiweiFlowRelation = "SELF_PALACE"
-        elif delta == 6:
-            flow_relation = "OPPOSITE_PALACE"
-        elif delta in (4, 8):
-            flow_relation = "TAM_HOP"
-        else:
-            flow_relation = "OTHER"
-
+        t_pal = chart.palaces[tgt]
+        opp_b = (tgt + 6) % 12
+        opp = chart.palaces[opp_b]
+        d = floor_mod(tgt - src_b, 12)
+        flow: ZiweiFlowRelation = (
+            "SELF_PALACE"
+            if d == 0
+            else ("OPPOSITE_PALACE" if d == 6 else ("TAM_HOP" if d in (4, 8) else "OTHER"))
+        )
         is_ky = pl.transform == "Hóa Kỵ"
-        in_tu_mo = tgt % 3 == 1
-        in_dien_trach = tgt_palace.palace_name == "Điền Trạch"
-        is_nhap_kho = in_tu_mo or in_dien_trach
-        if in_tu_mo and in_dien_trach:
-            nhap_kho_kind: ZiweiNhapKhoKind = "BOTH"
-        elif in_tu_mo:
-            nhap_kho_kind = "TU_MO_BRANCH"
-        elif in_dien_trach:
-            nhap_kho_kind = "DIEN_TRACH_KHO"
-        else:
-            nhap_kho_kind = "NONE"
-
-        is_kho_leaking = False
-        if is_nhap_kho:
-            tgt_th = (
-                tu_hoa_by_branch[tgt]
-                if tu_hoa_by_branch is not None
-                else detect_palace_tu_hoa(chart, tgt, geng_variant, nham_variant)
-            )
-            is_kho_leaking = any(
+        in_tm, in_dt = (tgt % 3 == 1), (t_pal.palace_name == "Điền Trạch")
+        is_nk = in_tm or in_dt
+        nk_kind: ZiweiNhapKhoKind = (
+            "BOTH"
+            if (in_tm and in_dt)
+            else ("TU_MO_BRANCH" if in_tm else ("DIEN_TRACH_KHO" if in_dt else "NONE"))
+        )
+        leaking = bool(
+            is_nk
+            and any(
                 t.star_name == pl.star_name or t.transform == pl.transform
-                for t in tgt_th.self_transforms
+                for t in by_br[tgt].self_transforms
             )
-
-        out.append(
+        )
+        flights.append(
             ZiweiPhiTinhFlightIR(
-                from_branch_index=src_branch,
-                from_branch_vi=src_palace.branch_vi,
-                from_stem_index=src_palace.stem_index,
-                from_stem_vi=src_palace.stem_vi,
-                from_palace_name=src_palace.palace_name,
+                from_branch_index=src.branch_index,
+                from_branch_vi=src.branch_vi,
+                from_stem_index=src.stem_index,
+                from_stem_vi=src.stem_vi,
+                from_palace_name=src.palace_name,
                 transform=pl.transform,
                 star_name=pl.star_name,
                 target_branch_index=tgt,
-                target_branch_vi=tgt_palace.branch_vi,
-                target_palace_name=tgt_palace.palace_name,
-                opposite_branch_index=opp_branch,
-                opposite_branch_vi=opp_palace.branch_vi,
-                opposite_palace_name=opp_palace.palace_name,
-                flow_relation=flow_relation,
-                is_self_transform=(tgt == src_branch),
-                is_xung_menh=(is_ky and opp_branch == chart.menh_branch),
-                is_xung_doi_cung=(is_ky and tgt == (src_branch + 6) % 12),
+                target_branch_vi=t_pal.branch_vi,
+                target_palace_name=t_pal.palace_name,
+                opposite_branch_index=opp_b,
+                opposite_branch_vi=opp.branch_vi,
+                opposite_palace_name=opp.palace_name,
+                flow_relation=flow,
+                is_self_transform=(tgt == src_b),
+                is_xung_menh=(is_ky and opp_b == chart.menh_branch),
+                is_xung_doi_cung=(is_ky and tgt == (src_b + 6) % 12),
                 is_nhap_menh=(is_ky and tgt == chart.menh_branch),
-                is_nhap_kho=is_nhap_kho,
-                nhap_kho_kind=nhap_kho_kind,
-                is_kho_leaking=is_kho_leaking,
+                is_nhap_kho=is_nk,
+                nhap_kho_kind=nk_kind,
+                is_kho_leaking=leaking,
             )
         )
-    return out
+    return flights
 
 
 def build_phi_cung_matrix(
@@ -441,80 +381,49 @@ def build_phi_cung_matrix(
     nham_variant: NhamSihuaVariant = "default",
     tu_hoa_by_branch: Sequence[ZiweiPalaceTuHoaIR] | None = None,
 ) -> ZiweiPhiCungMatrixIR:
-    resolved_tu_hoa = (
+    by_br = (
         list(tu_hoa_by_branch)
         if tu_hoa_by_branch is not None
         else [detect_palace_tu_hoa(chart, b, geng_variant, nham_variant) for b in range(12)]
     )
-    outbound_by_branch: list[list[ZiweiPhiTinhFlightIR]] = []
-    inbound_by_branch: list[list[ZiweiIncomingPhiTinhEntryIR]] = [[] for _ in range(12)]
-    matrix_12x12: list[list[list[ZiweiPhiTinhFlightIR]]] = [
-        [[] for _ in range(12)] for _ in range(12)
-    ]
-
-    for src_branch in range(12):
-        flights = _build_palace_flights(
-            chart, src_branch, geng_variant, nham_variant, resolved_tu_hoa
-        )
-        outbound_by_branch.append(flights)
-        for fl in flights:
-            matrix_12x12[src_branch][fl.target_branch_index].append(fl)
-            if fl.target_branch_index != src_branch:
-                inbound_by_branch[fl.target_branch_index].append(
-                    ZiweiIncomingPhiTinhEntryIR(
-                        from_branch_index=fl.from_branch_index,
-                        from_branch_vi=fl.from_branch_vi,
-                        from_stem_index=fl.from_stem_index,
-                        from_stem_vi=fl.from_stem_vi,
-                        from_palace_name=fl.from_palace_name,
-                        transform=fl.transform,
-                        star_name=fl.star_name,
-                        relation="NHAP_CUNG",
-                        landing_branch_index=fl.target_branch_index,
-                        landing_branch_vi=fl.target_branch_vi,
-                        landing_palace_name=fl.target_palace_name,
-                        is_xung_menh=fl.is_xung_menh,
-                        is_xung_doi_cung=fl.is_xung_doi_cung,
-                        is_nhap_kho=fl.is_nhap_kho,
+    outbound: list[list[ZiweiPhiTinhFlightIR]] = []
+    inbound: list[list[ZiweiIncomingPhiTinhEntryIR]] = [[] for _ in range(12)]
+    mat: list[list[list[ZiweiPhiTinhFlightIR]]] = [[[] for _ in range(12)] for _ in range(12)]
+    for sb in range(12):
+        fls = _build_flights(chart, sb, geng_variant, nham_variant, by_br)
+        outbound.append(fls)
+        src = chart.palaces[sb]
+        for fl in fls:
+            mat[sb][fl.target_branch_index].append(fl)
+            for tgt_b, rel in (
+                (fl.target_branch_index, "NHAP_CUNG"),
+                (fl.opposite_branch_index, "XUNG_CHIEU"),
+            ):
+                if tgt_b != sb:
+                    r_lit: Literal["NHAP_CUNG", "XUNG_CHIEU"] = (
+                        "NHAP_CUNG" if rel == "NHAP_CUNG" else "XUNG_CHIEU"
                     )
-                )
-            if fl.opposite_branch_index != src_branch:
-                inbound_by_branch[fl.opposite_branch_index].append(
-                    ZiweiIncomingPhiTinhEntryIR(
-                        from_branch_index=fl.from_branch_index,
-                        from_branch_vi=fl.from_branch_vi,
-                        from_stem_index=fl.from_stem_index,
-                        from_stem_vi=fl.from_stem_vi,
-                        from_palace_name=fl.from_palace_name,
-                        transform=fl.transform,
-                        star_name=fl.star_name,
-                        relation="XUNG_CHIEU",
-                        landing_branch_index=fl.target_branch_index,
-                        landing_branch_vi=fl.target_branch_vi,
-                        landing_palace_name=fl.target_palace_name,
-                        is_xung_menh=fl.is_xung_menh,
-                        is_xung_doi_cung=fl.is_xung_doi_cung,
-                        is_nhap_kho=fl.is_nhap_kho,
+                    inbound[tgt_b].append(
+                        ZiweiIncomingPhiTinhEntryIR(
+                            from_branch_index=src.branch_index,
+                            from_branch_vi=src.branch_vi,
+                            from_stem_index=src.stem_index,
+                            from_stem_vi=src.stem_vi,
+                            from_palace_name=src.palace_name,
+                            transform=fl.transform,
+                            star_name=fl.star_name,
+                            relation=r_lit,
+                            landing_branch_index=fl.target_branch_index,
+                            landing_branch_vi=fl.target_branch_vi,
+                            landing_palace_name=fl.target_palace_name,
+                            is_xung_menh=fl.is_xung_menh,
+                            is_xung_doi_cung=fl.is_xung_doi_cung,
+                            is_nhap_kho=fl.is_nhap_kho,
+                        )
                     )
-                )
-
     return ZiweiPhiCungMatrixIR(
-        outbound_by_branch=outbound_by_branch,
-        inbound_by_branch=inbound_by_branch,
-        matrix12x12=matrix_12x12,
+        outbound_by_branch=outbound, inbound_by_branch=inbound, matrix12x12=mat
     )
-
-
-def _get_lai_nhan_primary_branch(
-    chart: ZiweiChartIR, year_stem_index: int
-) -> tuple[int, list[int], int]:
-    y_stem = floor_mod(int(year_stem_index), 10)
-    matching_branches = [p.branch_index for p in chart.palaces if p.stem_index == y_stem]
-    primary_branch = next(
-        (b for b in matching_branches if b >= 2),
-        matching_branches[0] if matching_branches else chart.menh_branch,
-    )
-    return y_stem, matching_branches, primary_branch
 
 
 def resolve_lai_nhan_cung(
@@ -525,45 +434,40 @@ def resolve_lai_nhan_cung(
     tu_hoa_by_branch: Sequence[ZiweiPalaceTuHoaIR] | None = None,
     outbound_by_branch: Sequence[Sequence[ZiweiPhiTinhFlightIR]] | None = None,
 ) -> ZiweiLaiNhanCungIR:
-    y_stem, matching_branches, primary_branch = _get_lai_nhan_primary_branch(
-        chart, year_stem_index
-    )
-    pal = chart.palaces[primary_branch]
-    palace_group = get_palace_group(pal.palace_name)
-    tu_hoa = (
-        tu_hoa_by_branch[primary_branch]
+    ys = floor_mod(int(year_stem_index), 10)
+    match = [p.branch_index for p in chart.palaces if p.stem_index == ys]
+    pb = next((b for b in match if b >= 2), match[0] if match else chart.menh_branch)
+    pal = chart.palaces[pb]
+    pg = get_palace_group(pal.palace_name)
+    by_br = (
+        list(tu_hoa_by_branch)
         if tu_hoa_by_branch is not None
-        else detect_palace_tu_hoa(chart, primary_branch, geng_variant, nham_variant)
+        else [detect_palace_tu_hoa(chart, b, geng_variant, nham_variant) for b in range(12)]
     )
-    flights = (
-        list(outbound_by_branch[primary_branch])
+    th = by_br[pb]
+    fls = (
+        list(outbound_by_branch[pb])
         if outbound_by_branch is not None
-        else _build_palace_flights(
-            chart, primary_branch, geng_variant, nham_variant, tu_hoa_by_branch
-        )
+        else _build_flights(chart, pb, geng_variant, nham_variant, by_br)
     )
-
-    has_ly_tam = len(tu_hoa.self_transforms) > 0
-    has_huong_tam = len(tu_hoa.centripetal_transforms) > 0
-    is_tu_hoa = has_ly_tam or has_huong_tam
-
-    noi_count = 0
-    ngoai_count = 0
-    dung_targets: list[ZiweiLaiNhanTheDungTargetIR] = []
-    for fl in flights:
-        t_group = get_palace_group(fl.target_palace_name)
-        if t_group == "LUC_NOI_CUNG":
-            noi_count += 1
+    has_ly, has_ht = bool(th.self_transforms), bool(th.centripetal_transforms)
+    is_tu = has_ly or has_ht
+    noi = ngoai = 0
+    targets: list[ZiweiLaiNhanTheDungTargetIR] = []
+    for fl in fls:
+        tpg = get_palace_group(fl.target_palace_name)
+        if tpg == "LUC_NOI_CUNG":
+            noi += 1
         else:
-            ngoai_count += 1
-        dung_targets.append(
+            ngoai += 1
+        targets.append(
             ZiweiLaiNhanTheDungTargetIR(
                 transform=fl.transform,
                 star_name=fl.star_name,
                 target_branch_index=fl.target_branch_index,
                 target_branch_vi=fl.target_branch_vi,
                 target_palace_name=fl.target_palace_name,
-                target_palace_group=t_group,
+                target_palace_group=tpg,
                 opposite_branch_index=fl.opposite_branch_index,
                 opposite_palace_name=fl.opposite_palace_name,
                 is_self_transform=fl.is_self_transform,
@@ -572,43 +476,37 @@ def resolve_lai_nhan_cung(
                 is_nhap_kho=fl.is_nhap_kho,
             )
         )
-
-    the_role_vi = _THE_ROLE_VI[palace_group]
+    the_role = _ROLE_VI[pg]
     if chart.silo == "bac-phai-phi-tinh":
         meta = load_ziwei_axiom("bac-phai-phi-tinh").phi_tinh_meta
-        if meta is not None and palace_group in meta.the_role_vi:
-            the_role_vi = meta.the_role_vi[palace_group]
-
-    group_label = (
-        "Lục Nội / Ngã Cung" if palace_group == "LUC_NOI_CUNG" else "Lục Ngoại / Tha Cung"
-    )
-    tu_hoa_suffix = " (có Tự Hóa trên trục Thể)" if is_tu_hoa else ""
-    summary_vi = (
-        f"Lai Nhân Cung tại {pal.palace_name} ({group_label}): "
-        f"{noi_count} hóa nhập Lục Nội, {ngoai_count} hóa nhập Lục Ngoại{tu_hoa_suffix}."
-    )
-
+        if meta and pg in meta.the_role_vi:
+            the_role = meta.the_role_vi[pg]
+    pg_lbl = "Lục Nội / Ngã Cung" if pg == "LUC_NOI_CUNG" else "Lục Ngoại / Tha Cung"
+    suffix = " (có Tự Hóa trên trục Thể)" if is_tu else ""
     return ZiweiLaiNhanCungIR(
-        stem_index=y_stem,
-        stem_vi=STEMS_VI[y_stem],
-        primary_branch_index=primary_branch,
+        stem_index=ys,
+        stem_vi=STEMS_VI[ys],
+        primary_branch_index=pb,
         primary_branch_vi=pal.branch_vi,
         primary_palace_name=pal.palace_name,
-        all_matching_branches=matching_branches,
-        palace_group=palace_group,
-        flights=flights,
-        has_ly_tam_on_lai_nhan=has_ly_tam,
-        has_huong_tam_on_lai_nhan=has_huong_tam,
-        is_tu_hoa_on_lai_nhan=is_tu_hoa,
-        tu_hoa_class=tu_hoa.tu_hoa_class,
+        all_matching_branches=match,
+        palace_group=pg,
+        flights=fls,
+        has_ly_tam_on_lai_nhan=has_ly,
+        has_huong_tam_on_lai_nhan=has_ht,
+        is_tu_hoa_on_lai_nhan=is_tu,
+        tu_hoa_class=th.tu_hoa_class,
         the_dung=ZiweiLaiNhanTheDungIR(
             the_palace_name=pal.palace_name,
-            the_palace_group=palace_group,
-            the_role_vi=the_role_vi,
-            dung_targets=dung_targets,
-            noi_cung_flight_count=noi_count,
-            ngoai_cung_flight_count=ngoai_count,
-            summary_vi=summary_vi,
+            the_palace_group=pg,
+            the_role_vi=the_role,
+            dung_targets=targets,
+            noi_cung_flight_count=noi,
+            ngoai_cung_flight_count=ngoai,
+            summary_vi=(
+                f"Lai Nhân Cung tại {pal.palace_name} ({pg_lbl}): "
+                f"{noi} hóa nhập Lục Nội, {ngoai} hóa nhập Lục Ngoại{suffix}."
+            ),
         ),
     )
 
@@ -623,143 +521,14 @@ def analyze_ziwei_multi_layer_sihua(
     inquiry_day_stem_index: int | None = None,
     inquiry_hour_branch: int | None = None,
 ) -> ZiweiMultiLayerSihuaIR:
-    y_stem = temporal.pillars.lunar_year_pillar.stem_index
-    lunar_birth_year = temporal.lunar_active.lunar_year
-    effective_target_year = (
-        target_year
-        if target_year is not None
-        else (chart.luu_nien.target_year if chart.luu_nien is not None else None)
-    )
-
-    dong_han = resolve_dong_han(chart, lunar_birth_year, effective_target_year)
-    ban_menh_sihua = resolve_sihua_placements(chart, y_stem, geng_variant, nham_variant)
-
-    dai_han_sihua: ZiweiDaiHanSihuaIR | None = None
-    luu_nien_sihua: list[ZiweiSihuaPlacementIR] = []
-    luu_nguyet_sihua: list[ZiweiLuuNguyetSihuaIR] = []
-
-    if effective_target_year is not None:
-        nominal_age = int(effective_target_year) - lunar_birth_year + 1
-        if dong_han.active_entry is not None:
-            dh = dong_han.active_entry
-            dai_han_sihua = ZiweiDaiHanSihuaIR(
-                source_kind="DONG_HAN",
-                palace_branch_index=dh.branch_index,
-                palace_branch_vi=dh.branch_vi,
-                palace_name=dh.palace_name,
-                stem_index=dh.stem_index,
-                stem_vi=dh.stem_vi,
-                start_age=dh.nominal_age,
-                end_age=dh.nominal_age,
-                transforms=resolve_sihua_placements(
-                    chart, dh.stem_index, geng_variant, nham_variant
-                ),
-            )
-        else:
-            dx_palace = next(
-                (
-                    p
-                    for p in chart.palaces
-                    if p.dai_han_start_age <= nominal_age <= p.dai_han_end_age
-                ),
-                None,
-            )
-            if (
-                dx_palace is None
-                and chart.luu_nien is not None
-                and chart.luu_nien.active_dai_han_palace_branch is not None
-            ):
-                dx_palace = chart.palaces[chart.luu_nien.active_dai_han_palace_branch]
-            if dx_palace is not None:
-                dai_han_sihua = ZiweiDaiHanSihuaIR(
-                    source_kind="DAI_HAN",
-                    palace_branch_index=dx_palace.branch_index,
-                    palace_branch_vi=dx_palace.branch_vi,
-                    palace_name=dx_palace.palace_name,
-                    stem_index=dx_palace.stem_index,
-                    stem_vi=dx_palace.stem_vi,
-                    start_age=dx_palace.dai_han_start_age,
-                    end_age=dx_palace.dai_han_end_age,
-                    transforms=resolve_sihua_placements(
-                        chart, dx_palace.stem_index, geng_variant, nham_variant
-                    ),
-                )
-
-        ty_stem = floor_mod(int(effective_target_year) - 4, 10)
-        luu_nien_sihua = resolve_sihua_placements(chart, ty_stem, geng_variant, nham_variant)
-        nguyet_entries = chart.luu_nien.nguyet_han if chart.luu_nien is not None else []
-        for m in range(1, 13):
-            m_stem = get_luu_nguyet_stem_index(ty_stem, m)
-            nh = next((e for e in nguyet_entries if e.lunar_month == m), None)
-            b_idx = (
-                nh.branch_index
-                if nh is not None
-                else floor_mod(chart.menh_branch + (m - 1), 12)
-            )
-            pal = chart.palaces[b_idx]
-            luu_nguyet_sihua.append(
-                ZiweiLuuNguyetSihuaIR(
-                    lunar_month=m,
-                    stem_index=m_stem,
-                    stem_vi=STEMS_VI[m_stem],
-                    nguyet_han_branch_index=b_idx,
-                    nguyet_han_branch_vi=pal.branch_vi,
-                    nguyet_han_palace_name=pal.palace_name,
-                    transforms=resolve_sihua_placements(
-                        chart, m_stem, geng_variant, nham_variant
-                    ),
-                )
-            )
-
-    luu_nhat_sihua: ZiweiLuuNhatSihuaIR | None = None
-    luu_thoi_sihua: ZiweiLuuThoiSihuaIR | None = None
+    opts: dict[str, Any] = {"gengVariant": geng_variant, "nhamVariant": nham_variant}
+    if target_year is not None:
+        opts["targetYear"] = target_year
     if inquiry_day_stem_index is not None:
-        d_stem = floor_mod(int(inquiry_day_stem_index), 10)
-        luu_nhat_sihua = ZiweiLuuNhatSihuaIR(
-            stem_index=d_stem,
-            stem_vi=STEMS_VI[d_stem],
-            transforms=resolve_sihua_placements(chart, d_stem, geng_variant, nham_variant),
-        )
-        if inquiry_hour_branch is not None:
-            h_branch = floor_mod(int(inquiry_hour_branch), 12)
-            h_stem = get_luu_thoi_stem_index(d_stem, h_branch)
-            luu_thoi_sihua = ZiweiLuuThoiSihuaIR(
-                stem_index=h_stem,
-                stem_vi=STEMS_VI[h_stem],
-                hour_branch=h_branch,
-                hour_branch_vi=BRANCHES_VI[h_branch],
-                transforms=resolve_sihua_placements(chart, h_stem, geng_variant, nham_variant),
-            )
-
-    tu_hoa_by_branch = [
-        detect_palace_tu_hoa(chart, b, geng_variant, nham_variant) for b in range(12)
-    ]
-    phi_matrix = build_phi_cung_matrix(
-        chart, geng_variant, nham_variant, tu_hoa_by_branch
-    )
-    lai_nhan_cung = resolve_lai_nhan_cung(
-        chart,
-        y_stem,
-        geng_variant,
-        nham_variant,
-        tu_hoa_by_branch,
-        phi_matrix.outbound_by_branch,
-    )
-
-    return ZiweiMultiLayerSihuaIR(
-        silo=cast(ZiweiSilo, chart.silo),
-        geng_variant=geng_variant,
-        nham_variant=nham_variant,
-        lai_nhan_cung=lai_nhan_cung,
-        dong_han=dong_han,
-        ban_menh_sihua=ban_menh_sihua,
-        dai_han_sihua=dai_han_sihua,
-        luu_nien_sihua=luu_nien_sihua,
-        luu_nguyet_sihua=luu_nguyet_sihua,
-        luu_nhat_sihua=luu_nhat_sihua,
-        luu_thoi_sihua=luu_thoi_sihua,
-        tu_hoa_by_branch=tu_hoa_by_branch,
-        incoming_phi_tinh_by_branch=phi_matrix.inbound_by_branch,
-        outbound_phi_tinh_by_branch=phi_matrix.outbound_by_branch,
-        phi_cung_matrix=phi_matrix.matrix12x12,
+        opts["inquiryDayStemIndex"] = inquiry_day_stem_index
+    if inquiry_hour_branch is not None:
+        opts["inquiryHourBranch"] = inquiry_hour_branch
+    payload = {"chart": chart, "temporal": temporal, "options": opts}
+    return ZiweiMultiLayerSihuaIR.model_validate_json(
+        get_rust_engine().analyze_ziwei_multi_layer_sihua(to_rust_json(payload))
     )

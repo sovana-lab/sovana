@@ -444,127 +444,13 @@ export function extractChartRectificationFeatures(chart: ChartIR): ChartRectific
   };
 }
 
-function distributeIntTotal(total: number, indices: readonly number[], out: number[]): void {
-  const n = indices.length;
-  if (n === 0) return;
-  const base = Math.floor(total / n);
-  const rem = total % n;
-  for (let i = 0; i < n; i++) {
-    out[indices[i]!] = base + (i < rem ? 1 : 0);
-  }
-}
-
 export function compileChartConditionedBank(
   candidateCharts: readonly ChartIR[],
   bank: readonly RectificationQuestion[] = loadPublicRectificationQuestions(),
 ): RectificationQuestion[] {
-  const chartByBranch = new Map<number, ChartIR>();
-  for (const chart of candidateCharts) {
-    chartByBranch.set(floorMod(chart.temporal.trueSolarTime.shichenBranch, 12), chart);
-  }
-
-  return bank.map((q) => {
-    const preds = q.chartPredicates ?? null;
-    if (!preds) {
-      return {
-        id: q.id,
-        category: q.category,
-        ageCohort: q.ageCohort ?? null,
-        minAge: q.minAge ?? null,
-        maxAge: q.maxAge ?? null,
-        promptVi: q.promptVi,
-        options: q.options.map((o) => ({ id: o.id, labelVi: o.labelVi })),
-        likelihoodMatrixMicro: q.likelihoodMatrixMicro,
-        chartPredicates: null,
-      };
-    }
-
-    const optCount = q.options.length;
-    const cols: number[][] = Array.from({ length: optCount }, () => new Array<number>(12).fill(0));
-    const naIndices: number[] = [];
-    const subIndices: number[] = [];
-    const otherwiseIndices: number[] = [];
-
-    for (let o = 0; o < optCount; o++) {
-      const optId = q.options[o]!.id;
-      const pred = preds[optId];
-      if (!pred && (optId === 'OPT_NA' || optId.endsWith('_NA'))) {
-        naIndices.push(o);
-      } else {
-        subIndices.push(o);
-        if (pred && pred.op === 'otherwise') {
-          otherwiseIndices.push(o);
-        }
-      }
-    }
-
-    for (let b = 0; b < 12; b++) {
-      const chart = chartByBranch.get(b);
-      if (!chart) {
-        const rawCol: number[] = [];
-        for (let o = 0; o < optCount; o++) {
-          rawCol.push(getRawLikelihood(q, o, q.options[o]!.id, b));
-        }
-        const norm = normalizeMicroProbs(rawCol);
-        for (let o = 0; o < optCount; o++) {
-          cols[o]![b] = norm[o]!;
-        }
-        continue;
-      }
-
-      const naProbTotal = naIndices.length > 0 ? 80_000 : 0;
-      const subBudget = MICRO_SCALE - naProbTotal;
-      const col = new Array<number>(optCount).fill(0);
-      distributeIntTotal(naProbTotal, naIndices, col);
-
-      const hitIndices: number[] = [];
-      const missIndices: number[] = [];
-      for (const o of subIndices) {
-        const pred = preds[q.options[o]!.id];
-        if (pred && evalChartPredicate(pred, chart)) {
-          hitIndices.push(o);
-        } else {
-          missIndices.push(o);
-        }
-      }
-
-      if (hitIndices.length > 0 && missIndices.length > 0) {
-        const hitBudget = naIndices.length > 0 ? 760_000 : 820_000;
-        const missBudget = subBudget - hitBudget;
-        distributeIntTotal(hitBudget, hitIndices, col);
-        distributeIntTotal(missBudget, missIndices, col);
-      } else if (hitIndices.length === 0 && otherwiseIndices.length > 0 && otherwiseIndices.length < subIndices.length) {
-        const nonOther = subIndices.filter((o) => !otherwiseIndices.includes(o));
-        const otherBudget = naIndices.length > 0 ? 720_000 : 780_000;
-        const remBudget = subBudget - otherBudget;
-        distributeIntTotal(otherBudget, otherwiseIndices, col);
-        distributeIntTotal(remBudget, nonOther, col);
-      } else {
-        distributeIntTotal(subBudget, subIndices, col);
-      }
-
-      for (let o = 0; o < optCount; o++) {
-        cols[o]![b] = col[o]!;
-      }
-    }
-
-    const matrixRecord: Record<string, number[]> = {};
-    for (let o = 0; o < optCount; o++) {
-      matrixRecord[q.options[o]!.id] = cols[o]!;
-    }
-
-    return {
-      id: q.id,
-      category: q.category,
-      ageCohort: q.ageCohort ?? null,
-      minAge: q.minAge ?? null,
-      maxAge: q.maxAge ?? null,
-      promptVi: q.promptVi,
-      options: q.options.map((o) => ({ id: o.id, labelVi: o.labelVi })),
-      likelihoodMatrixMicro: matrixRecord,
-      chartPredicates: preds,
-    };
-  });
+  return createRectificationSessionFromCharts(candidateCharts, {
+    questionBank: [...bank],
+  }).compiledBank;
 }
 
 export function createRectificationSessionFromCharts(

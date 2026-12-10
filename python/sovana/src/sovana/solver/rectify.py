@@ -1,224 +1,133 @@
-"""Maximum-Information-Gain (Shannon Entropy) Anti-Barnum Bayesian Rectification."""
+"""Thin PyO3 wrapper for Bayesian birth-hour rectification & invariant intersection."""
 
 from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import Any, cast
+from typing import Any, Literal
 
 from sovana.geo_time.ephemeris import BRANCHES_VI, floor_mod, js_round
-from sovana.geo_time.models import PillarPair, SovanaModel
-from sovana.kernel.sihua import normalize_palace_key
+from sovana.geo_time.models import SovanaModel
+from sovana.kernel.models import ZiweiChartIR
+from sovana.kernel.sihua import find_ziwei_palace, normalize_palace_key
+from sovana.rust_bridge import get_rust_engine, to_plain, to_rust_json
 from sovana.solver.data import load_public_rectification_questions_raw
 from sovana.solver.models import (
     BirthTimeCertaintyMode,
     BirthTimeWindow,
     ChartPredicate,
     ChartRectificationFeatures,
-    InvariantBaziPillars,
     InvariantIntersectionReport,
     MenhBranchGroup,
-    ProvenanceNode,
     QuestionSelectionResult,
-    RectificationAnswerRecord,
     RectificationCandidate,
-    RectificationCategory,
-    RectificationOption,
     RectificationQuestion,
     RectificationSession,
     RectificationState,
-    RectificationStatus,
     SolverReportIR,
 )
 
 MICRO_SCALE = 1_000_000
-SURVIVING_THRESHOLD_MICRO = 50_000
-LOCK_PROB_THRESHOLD_MICRO = 800_000
-LOCK_RATIO_MULTIPLIER = 3
-
-ALLOWED_CATEGORIES: frozenset[str] = frozenset(
-    {
-        "RETRODICTIVE_TIMELINE",
-        "SOMATIC_MEDICAL",
-        "KINSHIP_TOPOLOGY",
-    }
-)
+_ALLOWED_CATEGORIES = frozenset(("RETRODICTIVE_TIMELINE", "SOMATIC_MEDICAL", "KINSHIP_TOPOLOGY"))
+_MENH_GROUP_BRANCHES: dict[MenhBranchGroup, tuple[int, ...]] = {
+    "TU_CHINH": (0, 3, 6, 9),
+    "TU_MO": (1, 4, 7, 10),
+    "TU_SINH": (2, 5, 8, 11),
+}
 
 
 def normalize_micro_probs(weights: Sequence[int]) -> list[int]:
-    """Exact zero-float Largest Remainder normalization in arbitrary-precision int."""
     n = len(weights)
     if n == 0:
         raise ValueError("Cannot normalize empty probability weight vector")
-
-    clean_weights = [max(0, int(w)) for w in weights]
-    total = sum(clean_weights)
-    effective_weights = [1] * n if total == 0 else clean_weights
-    effective_sum = n if total == 0 else total
-
-    quotients: list[int] = [0] * n
+    ints = [max(0, int(w)) for w in weights]
+    total = sum(ints)
+    eff = [1] * n if total == 0 else ints
+    eff_sum = n if total == 0 else total
+    quotients: list[int] = []
     remainders: list[tuple[int, int]] = []
-    q_sum = 0
-
-    for i, w in enumerate(effective_weights):
+    for i, w in enumerate(eff):
         scaled = w * MICRO_SCALE
-        q = scaled // effective_sum
-        r = scaled % effective_sum
-        quotients[i] = q
-        q_sum += q
+        q, r = divmod(scaled, eff_sum)
+        quotients.append(q)
         remainders.append((r, i))
-
-    deficit = MICRO_SCALE - q_sum
+    deficit = MICRO_SCALE - sum(quotients)
     remainders.sort(key=lambda item: (-item[0], item[1]))
     for k in range(deficit):
-        idx = remainders[k][1]
-        quotients[idx] += 1
-
+        quotients[remainders[k][1]] += 1
     return quotients
 
 
-def _entropy_bits_float(probs_micro: Sequence[int]) -> float:
+def compute_entropy_millibits(probs_micro: Sequence[int]) -> int:
     h = 0.0
     for p in probs_micro:
         if p > 0:
             ratio = p / MICRO_SCALE
             h -= ratio * math.log2(ratio)
-    return 0.0 if h < 0.0 else h
-
-
-def compute_entropy_millibits(probs_micro: Sequence[int]) -> int:
-    return js_round(_entropy_bits_float(probs_micro) * 1000.0)
-
-
-def _coerce_question(q: RectificationQuestion | Mapping[str, Any]) -> RectificationQuestion:
-    if isinstance(q, RectificationQuestion):
-        return q
-    cat = str(q.get("category", ""))
-    if cat not in ALLOWED_CATEGORIES:
-        raise ValueError(
-            f"Anti-Barnum violation in question {q.get('id')!r}: category {cat!r} is forbidden; "
-            "allowed categories are RETRODICTIVE_TIMELINE, SOMATIC_MEDICAL, KINSHIP_TOPOLOGY"
-        )
-    raw_opts = q.get("options")
-    if not isinstance(raw_opts, Sequence) or isinstance(raw_opts, (str, bytes)):
-        raise ValueError(f"Rectification question {q.get('id')!r} must define options list")
-    opts = [
-        o
-        if isinstance(o, RectificationOption)
-        else RectificationOption(
-            id=str(o["id"]),
-            label_vi=str(o.get("labelVi", o.get("label_vi", ""))),
-        )
-        for o in raw_opts
-    ]
-    age_cohort = q.get("ageCohort", q.get("age_cohort"))
-    min_age = q.get("minAge", q.get("min_age"))
-    max_age = q.get("maxAge", q.get("max_age"))
-    return RectificationQuestion(
-        id=str(q["id"]),
-        category=cast(RectificationCategory, cat),
-        age_cohort=str(age_cohort) if age_cohort is not None else None,
-        min_age=int(min_age) if min_age is not None else None,
-        max_age=int(max_age) if max_age is not None else None,
-        prompt_vi=str(q.get("promptVi", q.get("prompt_vi", ""))),
-        options=opts,
-        likelihood_matrix_micro=q.get("likelihoodMatrixMicro", q.get("likelihood_matrix_micro")),
-        chart_predicates=q.get("chartPredicates", q.get("chart_predicates")),
-    )
-
-
-PUBLIC_RECTIFICATION_QUESTIONS: tuple[RectificationQuestion, ...] = tuple(
-    _coerce_question(q) for q in load_public_rectification_questions_raw()
-)
+    return js_round(max(0.0, h) * 1000.0)
 
 
 def load_public_rectification_questions() -> list[RectificationQuestion]:
-    return list(PUBLIC_RECTIFICATION_QUESTIONS)
+    return [
+        RectificationQuestion.model_validate(q) for q in load_public_rectification_questions_raw()
+    ]
 
 
-def _get_raw_likelihood(
-    question: RectificationQuestion,
-    opt_idx: int,
-    opt_id: str,
-    branch: int,
-) -> int:
+PUBLIC_RECTIFICATION_QUESTIONS: list[RectificationQuestion] = load_public_rectification_questions()
+
+
+def _get_raw_likelihood(q: RectificationQuestion, opt_idx: int, opt_id: str, branch: int) -> float:
     b = floor_mod(branch, 12)
-    mat = question.likelihood_matrix_micro
-    if isinstance(mat, Sequence) and not isinstance(mat, (str, bytes)):
+    mat = q.likelihood_matrix_micro
+    if isinstance(mat, list):
         if opt_idx >= len(mat) or b >= len(mat[opt_idx]):
-            raise ValueError(
-                f"Missing likelihood entry for question {question.id!r}, "
-                f"option {opt_id!r}, branch {b}"
-            )
-        return int(mat[opt_idx][b])
-    if isinstance(mat, Mapping):
-        entry = mat.get(opt_id)
-        if entry is None:
-            raise ValueError(
-                f"Missing likelihood row for question {question.id!r}, option {opt_id!r}"
-            )
-        if isinstance(entry, Sequence) and not isinstance(entry, (str, bytes)):
-            if b >= len(entry):
-                raise ValueError(
-                    f"Likelihood array for {question.id!r} option {opt_id!r} missing branch {b}"
-                )
-            return int(entry[b])
-        if isinstance(entry, Mapping):
-            val = entry.get(str(b), entry.get(b))
-            if val is None:
-                raise ValueError(
-                    f"Likelihood map for {question.id!r} option {opt_id!r} missing branch {b}"
-                )
-            return int(val)
-    raise ValueError(f"Unsupported likelihoodMatrixMicro format in question {question.id!r}")
+            raise ValueError(f"Missing likelihood for '{q.id}' option '{opt_id}' branch {b}")
+        return float(mat[opt_idx][b])
+    entry = mat.get(opt_id)
+    if entry is None:
+        raise ValueError(f"Missing likelihood row for '{q.id}' option '{opt_id}'")
+    if isinstance(entry, list):
+        if b >= len(entry):
+            raise ValueError(f"Likelihood array for '{q.id}' option '{opt_id}' missing branch {b}")
+        return float(entry[b])
+    val = entry.get(str(b))
+    if val is None:
+        raise ValueError(f"Likelihood map for '{q.id}' option '{opt_id}' missing branch '{b}'")
+    return float(val)
 
 
 def validate_question_bank(
     question_bank: Sequence[RectificationQuestion | Mapping[str, Any]],
 ) -> list[RectificationQuestion]:
-    validated: list[RectificationQuestion] = []
-    for raw_q in question_bank:
-        if isinstance(raw_q, RectificationQuestion):
-            cat_str = str(raw_q.category)
-            if cat_str not in ALLOWED_CATEGORIES:
+    out: list[RectificationQuestion] = []
+    for raw in question_bank:
+        if isinstance(raw, Mapping):
+            cat = raw.get("category")
+            if cat not in _ALLOWED_CATEGORIES:
                 raise ValueError(
-                    f"Anti-Barnum violation in question {raw_q.id!r}: "
-                    f"category {cat_str!r} is forbidden"
+                    f"Anti-Barnum violation in question '{raw.get('id')}': category '{cat}'"
                 )
-            q = raw_q
+            q = RectificationQuestion.model_validate(raw)
         else:
-            q = _coerce_question(raw_q)
-
+            q = raw
+            if q.category not in _ALLOWED_CATEGORIES:
+                raise ValueError(
+                    f"Anti-Barnum violation in question '{q.id}': category '{q.category}'"
+                )
         if len(q.options) < 2:
-            raise ValueError(f"Rectification question {q.id!r} must define at least 2 options")
-        for opt_idx, opt in enumerate(q.options):
+            raise ValueError(f"Rectification question '{q.id}' must define at least 2 options")
+        for idx, opt in enumerate(q.options):
             for b in range(12):
-                val = _get_raw_likelihood(q, opt_idx, opt.id, b)
-                if val <= 0:
+                val = _get_raw_likelihood(q, idx, opt.id, b)
+                if not math.isfinite(val) or val <= 0:
                     raise ValueError(
-                        f"Invalid likelihood {val} in question {q.id!r} "
-                        f"option {opt.id!r} branch {b}"
+                        f"Invalid likelihood {val} in '{q.id}' option '{opt.id}' branch {b}"
                     )
-        validated.append(q)
-    return validated
+        out.append(q)
+    return out
 
 
-def _build_normalized_column_matrix(question: RectificationQuestion) -> list[list[int]]:
-    opt_count = len(question.options)
-    table = [[0] * 12 for _ in range(opt_count)]
-    for b in range(12):
-        raw_col = [
-            _get_raw_likelihood(question, o, question.options[o].id, b) for o in range(opt_count)
-        ]
-        norm_col = normalize_micro_probs(raw_col)
-        for o in range(opt_count):
-            table[o][b] = norm_col[o]
-    return table
-
-
-def _is_question_eligible_for_age(
-    q: RectificationQuestion, user_age: int | float | None
-) -> bool:
+def _is_question_eligible_for_age(q: RectificationQuestion, user_age: int | float | None) -> bool:
     if (
         user_age is None
         or isinstance(user_age, bool)
@@ -226,27 +135,24 @@ def _is_question_eligible_for_age(
         or (isinstance(user_age, float) and not math.isfinite(user_age))
     ):
         return True
-    clamped_age = max(0, min(120, math.floor(user_age)))
-    if q.min_age is not None and clamped_age < q.min_age:
+    clamped = max(0, min(120, math.floor(user_age)))
+    if q.min_age is not None and clamped < q.min_age:
         return False
-    if q.max_age is not None and clamped_age > q.max_age:
+    if q.max_age is not None and clamped > q.max_age:
         return False
     return True
 
 
-def _summarize_top_two(candidates: Sequence[RectificationCandidate]) -> tuple[int, int, int]:
-    ordered = sorted(candidates, key=lambda c: (-c.prob_micro, c.shichen_branch))
-    top1 = ordered[0].prob_micro if len(ordered) >= 1 else 0
-    top2 = ordered[1].prob_micro if len(ordered) >= 2 else 0
-    top_branch = ordered[0].shichen_branch if len(ordered) >= 1 else 0
-    return top1, top2, top_branch
-
-
-def _is_bayesian_locked(top1_prob_micro: int, top2_prob_micro: int) -> bool:
-    return (
-        top1_prob_micro >= LOCK_PROB_THRESHOLD_MICRO
-        and top1_prob_micro >= LOCK_RATIO_MULTIPLIER * top2_prob_micro
-    )
+def _rust_safe_age(user_age: Any) -> tuple[int | float | None, bool]:
+    if user_age is None or isinstance(user_age, bool) or not isinstance(user_age, (int, float)):
+        return None, False
+    if isinstance(user_age, float) and not math.isfinite(user_age):
+        return None, True
+    if isinstance(user_age, int) and abs(user_age) > 1_000_000_000:
+        return max(0, min(120, user_age)), True
+    if isinstance(user_age, float) and user_age == 0.0 and math.copysign(1.0, user_age) < 0:
+        return 0, True
+    return user_age, False
 
 
 def create_initial_rectification_state(
@@ -255,144 +161,66 @@ def create_initial_rectification_state(
     max_questions: int = 5,
     user_age: int | float | None = None,
 ) -> RectificationState:
-    raw_branches = candidate_branches if candidate_branches is not None else tuple(range(12))
-    branches = sorted({floor_mod(int(b), 12) for b in raw_branches})
-    if not branches:
-        raise ValueError(
-            "create_initial_rectification_state requires at least 1 candidate Shichen branch"
-        )
-
-    if prior_weights is None:
-        raw_weights = [1] * len(branches)
-    elif isinstance(prior_weights, Mapping):
-        raw_weights = [int(prior_weights.get(b, 1)) for b in branches]
-    else:
-        seq_w = [int(x) for x in prior_weights]
-        if len(seq_w) == len(branches):
-            raw_weights = seq_w
-        elif len(seq_w) == 12:
-            raw_weights = [seq_w[b] for b in branches]
+    opts: dict[str, Any] = {"maxQuestions": max_questions}
+    if candidate_branches is not None:
+        opts["candidateBranches"] = [int(b) for b in candidate_branches]
+    if prior_weights is not None:
+        if isinstance(prior_weights, Mapping):
+            opts["priorWeights"] = {str(k): int(v) for k, v in prior_weights.items()}
         else:
-            raise ValueError("prior_weights length must match candidate_branches length or 12")
-
-    probs_micro = normalize_micro_probs(raw_weights)
-    candidates = [
-        RectificationCandidate(
-            shichen_branch=b,
-            shichen_branch_vi=BRANCHES_VI[b],
-            prob_micro=probs_micro[idx],
+            opts["priorWeights"] = [int(v) for v in prior_weights]
+    if user_age is not None and (
+        isinstance(user_age, bool) or not isinstance(user_age, (int, float))
+    ):
+        RectificationState.model_validate(
+            {
+                "status": "ACTIVE",
+                "lockedShichenBranch": None,
+                "maxQuestions": max_questions,
+                "userAge": user_age,
+                "askedQuestionIds": [],
+                "entropyMillibits": 0,
+                "top1ProbMicro": 0,
+                "top2ProbMicro": 0,
+                "candidates": [],
+                "answers": [],
+            }
         )
-        for idx, b in enumerate(branches)
-    ]
-
-    entropy_millibits = compute_entropy_millibits(probs_micro)
-    top1, top2, top_branch = _summarize_top_two(candidates)
-    locked = _is_bayesian_locked(top1, top2)
-
-    status: RectificationStatus = (
-        "LOCKED" if locked else ("INVARIANT_INTERSECTION" if max_questions <= 0 else "ACTIVE")
+    safe_age, restore_orig = _rust_safe_age(user_age)
+    if safe_age is not None:
+        opts["userAge"] = safe_age
+    st = RectificationState.model_validate_json(
+        get_rust_engine().create_initial_rectification_state(to_rust_json(opts))
     )
-    return RectificationState(
-        schema_version="1.0.0",
-        status=status,
-        candidates=candidates,
-        entropy_millibits=entropy_millibits,
-        asked_question_ids=[],
-        answers=[],
-        max_questions=max_questions,
-        user_age=user_age,
-        locked_shichen_branch=top_branch if locked else None,
-        top1_prob_micro=top1,
-        top2_prob_micro=top2,
-    )
+    if restore_orig:
+        st = st.model_copy(update={"user_age": user_age})
+    return st
 
 
-def _coerce_state(state: RectificationState | Mapping[str, Any]) -> RectificationState:
-    if isinstance(state, RectificationState):
-        return state
-    return RectificationState.model_validate(state)
+def _sanitize_state_for_rust(
+    state: RectificationState | Mapping[str, Any],
+) -> tuple[dict[str, Any], Any, bool]:
+    raw = dict(to_plain(state))
+    orig_age = raw.get("userAge")
+    safe_age, restore_orig = _rust_safe_age(orig_age)
+    if restore_orig:
+        raw["userAge"] = safe_age
+    return raw, orig_age, restore_orig
 
 
 def select_next_question(
     state: RectificationState | Mapping[str, Any],
     question_bank: Sequence[RectificationQuestion | Mapping[str, Any]] | None = None,
 ) -> QuestionSelectionResult | None:
-    st = _coerce_state(state)
-    bank = validate_question_bank(
-        question_bank if question_bank is not None else PUBLIC_RECTIFICATION_QUESTIONS
-    )
-
-    if st.status != "ACTIVE" or len(st.answers) >= st.max_questions:
+    st_dict, _, _ = _sanitize_state_for_rust(state)
+    payload: dict[str, Any] = {"state": st_dict}
+    if question_bank is not None:
+        validate_question_bank(question_bank)
+        payload["questionBank"] = [to_plain(q) for q in question_bank]
+    res_json = get_rust_engine().select_next_question(to_rust_json(payload))
+    if res_json == "null":
         return None
-
-    asked_set = set(st.asked_question_ids)
-    eligible = [
-        q for q in bank if q.id not in asked_set and _is_question_eligible_for_age(q, st.user_age)
-    ]
-    if not eligible:
-        return None
-
-    prior_probs = [c.prob_micro for c in st.candidates]
-    current_h_float = _entropy_bits_float(prior_probs)
-    current_entropy_millibits = js_round(current_h_float * 1000.0)
-
-    best_question: RectificationQuestion | None = None
-    best_expected_post_millibits = current_entropy_millibits
-    best_gain_millibits = -1
-    best_gain_microbits = -1
-
-    for q in eligible:
-        col_matrix = _build_normalized_column_matrix(q)
-        expected_post_h_float = 0.0
-
-        for o in range(len(q.options)):
-            opt_row = col_matrix[o]
-            marginal_pico = 0
-            unnorm_weights: list[int] = []
-
-            for cand in st.candidates:
-                l_micro = opt_row[cand.shichen_branch]
-                w_pico = cand.prob_micro * l_micro
-                unnorm_weights.append(w_pico)
-                marginal_pico += w_pico
-
-            if marginal_pico > 0:
-                post_micro = normalize_micro_probs(unnorm_weights)
-                post_h = _entropy_bits_float(post_micro)
-                p_option = marginal_pico / 1_000_000_000_000.0
-                expected_post_h_float += p_option * post_h
-
-        expected_post_millibits = js_round(expected_post_h_float * 1000.0)
-        gain_millibits = max(0, current_entropy_millibits - expected_post_millibits)
-        gain_microbits = max(0, js_round((current_h_float - expected_post_h_float) * 1_000_000.0))
-
-        is_better = (
-            best_question is None
-            or gain_millibits > best_gain_millibits
-            or (gain_millibits == best_gain_millibits and gain_microbits > best_gain_microbits)
-            or (
-                gain_millibits == best_gain_millibits
-                and gain_microbits == best_gain_microbits
-                and q.id < best_question.id
-            )
-        )
-
-        if is_better:
-            best_question = q
-            best_expected_post_millibits = expected_post_millibits
-            best_gain_millibits = gain_millibits
-            best_gain_microbits = gain_microbits
-
-    if best_question is None:
-        return None
-
-    return QuestionSelectionResult(
-        question=best_question,
-        question_id=best_question.id,
-        current_entropy_millibits=current_entropy_millibits,
-        expected_posterior_entropy_millibits=best_expected_post_millibits,
-        expected_info_gain_millibits=best_gain_millibits,
-    )
+    return QuestionSelectionResult.model_validate_json(res_json)
 
 
 def answer_question(
@@ -401,93 +229,21 @@ def answer_question(
     answer_value: str,
     question_bank: Sequence[RectificationQuestion | Mapping[str, Any]] | None = None,
 ) -> RectificationState:
-    st = _coerce_state(state)
-    bank = validate_question_bank(
-        question_bank if question_bank is not None else PUBLIC_RECTIFICATION_QUESTIONS
+    st_dict, orig_age, restore_orig = _sanitize_state_for_rust(state)
+    payload: dict[str, Any] = {
+        "state": st_dict,
+        "questionId": question_id,
+        "answerValue": answer_value,
+    }
+    if question_bank is not None:
+        validate_question_bank(question_bank)
+        payload["questionBank"] = [to_plain(q) for q in question_bank]
+    nxt = RectificationState.model_validate_json(
+        get_rust_engine().answer_question(to_rust_json(payload))
     )
-
-    question = next((q for q in bank if q.id == question_id), None)
-    if question is None:
-        raise ValueError(f"Rectification question {question_id!r} not found in question bank")
-
-    opt_index = next(
-        (idx for idx, o in enumerate(question.options) if o.id == answer_value),
-        -1,
-    )
-    if opt_index < 0:
-        raise ValueError(
-            f"Invalid option {answer_value!r} for rectification question {question_id!r}"
-        )
-
-    col_matrix = _build_normalized_column_matrix(question)
-    opt_row = col_matrix[opt_index]
-
-    unnorm_weights = [c.prob_micro * opt_row[c.shichen_branch] for c in st.candidates]
-    post_micro = normalize_micro_probs(unnorm_weights)
-
-    new_candidates = [
-        RectificationCandidate(
-            shichen_branch=c.shichen_branch,
-            shichen_branch_vi=c.shichen_branch_vi,
-            prob_micro=post_micro[idx],
-        )
-        for idx, c in enumerate(st.candidates)
-    ]
-
-    entropy_before = st.entropy_millibits
-    entropy_after = compute_entropy_millibits(post_micro)
-
-    asked_ids = (
-        list(st.asked_question_ids)
-        if question_id in st.asked_question_ids
-        else [*st.asked_question_ids, question_id]
-    )
-    answers = [
-        *st.answers,
-        RectificationAnswerRecord(
-            question_id=question_id,
-            option_id=answer_value,
-            entropy_before_millibits=entropy_before,
-            entropy_after_millibits=entropy_after,
-        ),
-    ]
-
-    top1, top2, top_branch = _summarize_top_two(new_candidates)
-    locked = _is_bayesian_locked(top1, top2)
-
-    asked_set = set(asked_ids)
-    remaining_count = sum(
-        1 for q in bank if q.id not in asked_set and _is_question_eligible_for_age(q, st.user_age)
-    )
-
-    locked_branch: int | None = None
-    if locked:
-        status: RectificationStatus = "LOCKED"
-        locked_branch = top_branch
-    elif len(answers) >= st.max_questions or remaining_count == 0:
-        status = "INVARIANT_INTERSECTION"
-    else:
-        status = "ACTIVE"
-
-    return RectificationState(
-        schema_version="1.0.0",
-        status=status,
-        candidates=new_candidates,
-        entropy_millibits=entropy_after,
-        asked_question_ids=asked_ids,
-        answers=answers,
-        max_questions=st.max_questions,
-        user_age=user_age if (user_age := st.user_age) is not None else None,
-        locked_shichen_branch=locked_branch,
-        top1_prob_micro=top1,
-        top2_prob_micro=top2,
-    )
-
-
-def _coerce_report(item: SolverReportIR | Mapping[str, Any]) -> SolverReportIR:
-    if isinstance(item, SolverReportIR):
-        return item
-    return SolverReportIR.model_validate(item)
+    if restore_orig:
+        nxt = nxt.model_copy(update={"user_age": orig_age})
+    return nxt
 
 
 def compute_invariant_intersection(
@@ -495,142 +251,48 @@ def compute_invariant_intersection(
     bazi: SovanaModel | Mapping[str, Any],
     probs_or_state: Sequence[int] | RectificationState | Mapping[str, Any] | None = None,
 ) -> InvariantIntersectionReport:
-    surviving_reports: list[SolverReportIR] = []
-    surviving_branches: list[int] = []
-
+    reports_plain = [to_plain(r) for r in candidate_reports]
     if (
-        len(candidate_reports) > 0
-        and isinstance(candidate_reports[0], Mapping)
-        and "report" in candidate_reports[0]
-        and ("probMicro" in candidate_reports[0] or "prob_micro" in candidate_reports[0])
+        reports_plain
+        and isinstance(reports_plain[0], dict)
+        and "report" in reports_plain[0]
+        and "probMicro" in reports_plain[0]
     ):
-        weighted = [cast(Mapping[str, Any], x) for x in candidate_reports]
-        filtered = [
-            w
-            for w in weighted
-            if int(w.get("probMicro", w.get("prob_micro", 0))) >= SURVIVING_THRESHOLD_MICRO
+        cands = [
+            RectificationCandidate(
+                shichen_branch=floor_mod(int(w.get("shichenBranch", idx)), 12),
+                shichen_branch_vi=BRANCHES_VI[floor_mod(int(w.get("shichenBranch", idx)), 12)],
+                prob_micro=int(w["probMicro"]),
+            )
+            for idx, w in enumerate(reports_plain)
         ]
-        chosen = (
-            filtered
-            if filtered
-            else [max(weighted, key=lambda w: int(w.get("probMicro", w.get("prob_micro", 0))))]
+        synth = RectificationState(
+            status="INVARIANT_INTERSECTION",
+            locked_shichen_branch=None,
+            max_questions=0,
+            user_age=None,
+            asked_question_ids=[],
+            entropy_millibits=0,
+            top1_prob_micro=0,
+            top2_prob_micro=0,
+            candidates=cands,
+            answers=[],
         )
-        surviving_reports = [_coerce_report(w["report"]) for w in chosen]
-        surviving_branches = sorted(
-            int(w.get("shichenBranch", w.get("shichen_branch", idx)))
-            for idx, w in enumerate(chosen)
-        )
+        payload: dict[str, Any] = {
+            "candidateReports": [w["report"] for w in reports_plain],
+            "bazi": bazi,
+            "state": synth,
+        }
     else:
-        plain_reports = [_coerce_report(r) for r in candidate_reports]
-        if probs_or_state is None:
-            surviving_reports = list(plain_reports)
-            surviving_branches = list(range(len(plain_reports)))
-        elif isinstance(probs_or_state, (RectificationState, Mapping)):
-            st = _coerce_state(probs_or_state)
-            indices: list[int] = []
-            branches: list[int] = []
-            limit = min(len(plain_reports), len(st.candidates))
-            for i in range(limit):
-                cand = st.candidates[i]
-                if cand.prob_micro >= SURVIVING_THRESHOLD_MICRO:
-                    indices.append(i)
-                    branches.append(cand.shichen_branch)
-            if not indices and limit > 0:
-                best_idx = max(range(limit), key=lambda k: st.candidates[k].prob_micro)
-                indices.append(best_idx)
-                branches.append(st.candidates[best_idx].shichen_branch)
-            surviving_reports = [plain_reports[i] for i in indices]
-            surviving_branches = sorted(branches)
-        else:
-            probs = [int(p) for p in probs_or_state]
-            indices = [
-                i
-                for i in range(len(plain_reports))
-                if (probs[i] if i < len(probs) else 0) >= SURVIVING_THRESHOLD_MICRO
-            ]
-            if not indices and plain_reports:
-                best_idx = max(
-                    range(len(plain_reports)),
-                    key=lambda k: probs[k] if k < len(probs) else 0,
-                )
-                indices.append(best_idx)
-            surviving_reports = [plain_reports[i] for i in indices]
-            surviving_branches = indices
-
-    invariant_nodes: list[ProvenanceNode] = []
-    invariant_claims_vi: list[str] = []
-
-    if surviving_reports:
-        first_report = surviving_reports[0]
-        common_node_ids = {n.node_id for n in first_report.nodes}
-        for rep in surviving_reports[1:]:
-            common_node_ids &= {n.node_id for n in rep.nodes}
-
-        invariant_nodes = sorted(
-            (n for n in first_report.nodes if n.node_id in common_node_ids),
-            key=lambda n: (n.stratum, n.node_id),
-        )
-
-        common_claims = {n.claim_vi for n in first_report.nodes}
-        for rep in surviving_reports[1:]:
-            common_claims &= {n.claim_vi for n in rep.nodes}
-
-        seen_claims: set[str] = set()
-        for node in first_report.nodes:
-            if node.claim_vi in common_claims and node.claim_vi not in seen_claims:
-                seen_claims.add(node.claim_vi)
-                invariant_claims_vi.append(node.claim_vi)
-
-    bazi_dict = bazi.to_canonical_dict() if isinstance(bazi, SovanaModel) else dict(bazi)
-    year_p = PillarPair.model_validate(bazi_dict["yearPillar"]["pillar"])
-    month_p = PillarPair.model_validate(bazi_dict["monthPillar"]["pillar"])
-    day_p = PillarPair.model_validate(bazi_dict["dayPillar"]["pillar"])
-
-    return InvariantIntersectionReport(
-        schema_version="1.0.0",
-        mode="INVARIANT_INTERSECTION",
-        surviving_candidate_count=len(surviving_reports),
-        surviving_branches=surviving_branches,
-        invariant_nodes=invariant_nodes,
-        invariant_claims_vi=invariant_claims_vi,
-        invariant_bazi_pillars=InvariantBaziPillars(
-            year_pillar=year_p,
-            month_pillar=month_p,
-            day_pillar=day_p,
-        ),
+        payload = {"candidateReports": reports_plain, "bazi": bazi}
+        if isinstance(probs_or_state, (RectificationState, Mapping)):
+            st_dict, _, _ = _sanitize_state_for_rust(probs_or_state)
+            payload["state"] = st_dict
+        elif probs_or_state is not None:
+            payload["probs"] = [int(p) for p in probs_or_state]
+    return InvariantIntersectionReport.model_validate_json(
+        get_rust_engine().compute_invariant_intersection(to_rust_json(payload))
     )
-
-
-_MENH_GROUP_BRANCHES: dict[MenhBranchGroup, tuple[int, ...]] = {
-    "TU_CHINH": (0, 3, 6, 9),
-    "TU_MO": (1, 4, 7, 10),
-    "TU_SINH": (2, 5, 8, 11),
-}
-
-
-def _as_dict(obj: SovanaModel | Mapping[str, Any]) -> dict[str, Any]:
-    if isinstance(obj, SovanaModel):
-        return obj.to_canonical_dict()
-    return dict(obj)
-
-
-def _normalize_palace_key(name: str) -> str:
-    return normalize_palace_key(name)
-
-
-def _find_ziwei_palace(ziwei: Mapping[str, Any], palace_query: str) -> Mapping[str, Any] | None:
-    target = _normalize_palace_key(palace_query)
-    palaces: Sequence[Mapping[str, Any]] = ziwei["palaces"]
-    if target == "Thân":
-        than_branch = int(ziwei["thanBranch"])
-        for p in palaces:
-            if p.get("isThan") or int(p["branchIndex"]) == than_branch:
-                return p
-        return None
-    for p in palaces:
-        if _normalize_palace_key(str(p["palaceName"])) == target:
-            return p
-    return None
 
 
 def compute_certainty_prior_weights(
@@ -678,22 +340,13 @@ def compute_certainty_prior_weights(
                 w[b] = 35
             return w
         return [1] * 12
-
-    unique_ambig: list[int] = []
-    seen_ambig: set[int] = set()
-    for b in ambiguous_branches:
-        bm = floor_mod(int(b), 12)
-        if bm not in seen_ambig:
-            seen_ambig.add(bm)
-            unique_ambig.append(bm)
+    uniq = list(dict.fromkeys(floor_mod(int(b), 12) for b in ambiguous_branches))
     center = (
-        floor_mod(int(center_branch), 12)
-        if center_branch is not None
-        else (unique_ambig[0] if unique_ambig else 0)
+        floor_mod(int(center_branch), 12) if center_branch is not None else (uniq[0] if uniq else 0)
     )
-    if len(unique_ambig) >= 2:
+    if len(uniq) >= 2:
         w = [10] * 12
-        for b in unique_ambig:
+        for b in uniq:
             w[b] = 450
         w[center] = 480
         return w
@@ -704,241 +357,114 @@ def compute_certainty_prior_weights(
     return w
 
 
-def eval_chart_predicate(
-    predicate: ChartPredicate,
-    chart: SovanaModel | Mapping[str, Any],
-) -> bool:
-    chart_d = _as_dict(chart)
-    ziwei = chart_d["ziweiNamPhai"]
-    op = predicate["op"]
+def _as_ziwei(chart: SovanaModel | Mapping[str, Any]) -> tuple[ZiweiChartIR, int, str]:
+    raw = to_plain(chart)
+    ziwei = ZiweiChartIR.model_validate(raw["ziweiNamPhai"])
+    tst = raw["temporal"]["trueSolarTime"]
+    return ziwei, int(tst["shichenBranch"]), str(tst["shichenBranchVi"])
+
+
+def eval_chart_predicate(predicate: ChartPredicate, chart: SovanaModel | Mapping[str, Any]) -> bool:
+    ziwei, shichen_branch, _ = _as_ziwei(chart)
+    op = predicate.get("op")
     if op == "always":
         return True
     if op == "otherwise":
         return False
     if op == "shichen_in":
-        shichen = int(chart_d["temporal"]["trueSolarTime"]["shichenBranch"])
-        return shichen in [int(x) for x in predicate["branches"]]
+        return shichen_branch in predicate.get("branches", [])
     if op == "menh_vo_chinh_dieu":
-        menh_idx = int(ziwei["menhBranch"])
-        palaces = ziwei["palaces"]
-        menh = palaces[menh_idx] if menh_idx < len(palaces) else _find_ziwei_palace(ziwei, "Mệnh")
-        return bool(menh["voChinhDieu"]) is bool(predicate["expected"]) if menh else False
+        menh = ziwei.palaces[ziwei.menh_branch]
+        return bool(menh.vo_chinh_dieu) == bool(predicate.get("expected"))
     if op == "menh_branch_parity":
-        return floor_mod(int(ziwei["menhBranch"]), 2) == int(predicate["parity"])
+        return floor_mod(ziwei.menh_branch, 2) == int(predicate.get("parity", -1))
     if op == "menh_branch_group":
-        group = cast(MenhBranchGroup, predicate["group"])
-        return floor_mod(int(ziwei["menhBranch"]), 12) in _MENH_GROUP_BRANCHES[group]
+        return floor_mod(ziwei.menh_branch, 12) in _MENH_GROUP_BRANCHES[predicate["group"]]
     if op == "cuc_in":
-        return int(ziwei["cucNumber"]) in [int(x) for x in predicate["cucNumbers"]]
+        cucs = predicate.get("cucNumbers") or predicate.get("cuc_numbers") or []
+        return ziwei.cuc_number in cucs
     if op == "than_palace_in":
-        than_branch = int(ziwei["thanBranch"])
-        than_p = next(
-            (
-                p
-                for p in ziwei["palaces"]
-                if p.get("isThan") or int(p["branchIndex"]) == than_branch
-            ),
+        than = next(
+            (p for p in ziwei.palaces if p.is_than or p.branch_index == ziwei.than_branch),
             None,
         )
-        if than_p is None:
+        if than is None:
             return False
-        actual = _normalize_palace_key(str(than_p["palaceName"]))
-        return any(_normalize_palace_key(str(name)) == actual for name in predicate["palaces"])
+        actual = normalize_palace_key(than.palace_name)
+        return any(normalize_palace_key(p) == actual for p in predicate.get("palaces", []))
     if op == "palace_has_any_star":
-        palace = _find_ziwei_palace(ziwei, str(predicate["palace"]))
-        if palace is None:
+        pal = find_ziwei_palace(ziwei, str(predicate.get("palace", "")))
+        if pal is None:
             return False
-        star_set = {str(s) for s in predicate["stars"]}
-        return any(str(s["name"]) in star_set for s in palace["majorStars"]) or any(
-            str(s["name"]) in star_set for s in palace["minorStars"]
+        stars = set(predicate.get("stars", []))
+        return any(s.name in stars for s in pal.major_stars) or any(
+            s.name in stars for s in pal.minor_stars
         )
     if op == "palace_has_sihua":
-        palace = _find_ziwei_palace(ziwei, str(predicate["palace"]))
-        if palace is None:
+        pal = find_ziwei_palace(ziwei, str(predicate.get("palace", "")))
+        if pal is None:
             return False
-        t_set = {str(t) for t in predicate["transforms"]}
-        return any(
-            s.get("sihuaTransform") is not None and str(s["sihuaTransform"]) in t_set
-            for s in palace["majorStars"]
-        ) or any(
-            s.get("sihuaTransform") is not None and str(s["sihuaTransform"]) in t_set
-            for s in palace["minorStars"]
+        ts = set(predicate.get("transforms", []))
+        return any(s.sihua_transform in ts for s in pal.major_stars) or any(
+            s.sihua_transform in ts for s in pal.minor_stars
         )
     if op == "palace_has_tuan_triet":
-        palace = _find_ziwei_palace(ziwei, str(predicate["palace"]))
-        if palace is None:
-            return False
-        return bool(palace.get("tuanTrung") or palace.get("trietLo"))
+        pal = find_ziwei_palace(ziwei, str(predicate.get("palace", "")))
+        return bool(pal and (pal.tuan_trung or pal.triet_lo))
     if op == "and":
-        return all(eval_chart_predicate(arg, chart_d) for arg in predicate["args"])
+        return all(eval_chart_predicate(a, chart) for a in predicate.get("args", []))
     if op == "or":
-        return any(eval_chart_predicate(arg, chart_d) for arg in predicate["args"])
-    raise ValueError(f"Unsupported ChartPredicate op: {op!r}")
+        return any(eval_chart_predicate(a, chart) for a in predicate.get("args", []))
+    return False
 
 
 def extract_chart_rectification_features(
     chart: SovanaModel | Mapping[str, Any],
 ) -> ChartRectificationFeatures:
-    chart_d = _as_dict(chart)
-    tst = chart_d["temporal"]["trueSolarTime"]
-    ziwei = chart_d["ziweiNamPhai"]
-    menh_idx = int(ziwei["menhBranch"])
-    than_idx = int(ziwei["thanBranch"])
-    menh_palace = ziwei["palaces"][menh_idx]
-    than_palace = next(
-        (p for p in ziwei["palaces"] if p.get("isThan") or int(p["branchIndex"]) == than_idx),
-        ziwei["palaces"][than_idx],
+    ziwei, sb, sb_vi = _as_ziwei(chart)
+    menh = ziwei.palaces[ziwei.menh_branch]
+    than = next(
+        (p for p in ziwei.palaces if p.is_than or p.branch_index == ziwei.than_branch),
+        ziwei.palaces[ziwei.than_branch],
     )
-    palace_tags: dict[str, list[str]] = {}
-    for p in ziwei["palaces"]:
-        tags: list[str] = []
-        for s in p["majorStars"]:
-            tags.append(str(s["name"]))
-            if s.get("sihuaTransform") is not None:
-                tags.append(str(s["sihuaTransform"]))
-        for s in p["minorStars"]:
-            if s.get("category") != "ring":
-                tags.append(str(s["name"]))
-            if s.get("sihuaTransform") is not None:
-                tags.append(str(s["sihuaTransform"]))
-        if p.get("tuanTrung"):
-            tags.append("Tuần")
-        if p.get("trietLo"):
-            tags.append("Triệt")
-        palace_tags[str(p["palaceName"])] = tags
-
+    tags: dict[str, list[str]] = {}
+    for p in ziwei.palaces:
+        t: list[str] = []
+        for s in p.major_stars:
+            t.append(s.name)
+            if s.sihua_transform:
+                t.append(s.sihua_transform)
+        for s in p.minor_stars:
+            if s.category != "ring":
+                t.append(s.name)
+            if s.sihua_transform:
+                t.append(s.sihua_transform)
+        if p.tuan_trung:
+            t.append("Tuần")
+        if p.triet_lo:
+            t.append("Triệt")
+        tags[p.palace_name] = t
+    parity: Literal[0, 1] = 0 if floor_mod(ziwei.menh_branch, 2) == 0 else 1
     return ChartRectificationFeatures(
-        shichen_branch=int(tst["shichenBranch"]),
-        shichen_branch_vi=str(tst["shichenBranchVi"]),
-        menh_branch=menh_idx,
-        than_branch=than_idx,
-        than_palace_name=str(than_palace["palaceName"]),
-        cuc_number=int(ziwei["cucNumber"]),
-        menh_vo_chinh_dieu=bool(menh_palace["voChinhDieu"]),
-        menh_parity=floor_mod(menh_idx, 2),
-        menh_major_stars=[str(s["name"]) for s in menh_palace["majorStars"]],
-        palace_signature_tags=palace_tags,
+        shichen_branch=sb,
+        shichen_branch_vi=sb_vi,
+        menh_branch=ziwei.menh_branch,
+        than_branch=ziwei.than_branch,
+        than_palace_name=than.palace_name,
+        cuc_number=ziwei.cuc_number,
+        menh_vo_chinh_dieu=bool(menh.vo_chinh_dieu),
+        menh_parity=parity,
+        menh_major_stars=[s.name for s in menh.major_stars],
+        palace_signature_tags=tags,
     )
-
-
-def _distribute_int_total(total: int, indices: Sequence[int], out: list[int]) -> None:
-    n = len(indices)
-    if n == 0:
-        return
-    base = total // n
-    rem = total % n
-    for i, idx in enumerate(indices):
-        out[idx] = base + (1 if i < rem else 0)
 
 
 def compile_chart_conditioned_bank(
     candidate_charts: Sequence[SovanaModel | Mapping[str, Any]],
     bank: Sequence[RectificationQuestion | Mapping[str, Any]] | None = None,
 ) -> list[RectificationQuestion]:
-    resolved_bank = validate_question_bank(
-        bank if bank is not None else PUBLIC_RECTIFICATION_QUESTIONS
-    )
-    chart_by_branch: dict[int, dict[str, Any]] = {}
-    for raw_c in candidate_charts:
-        cd = _as_dict(raw_c)
-        b = floor_mod(int(cd["temporal"]["trueSolarTime"]["shichenBranch"]), 12)
-        chart_by_branch[b] = cd
-
-    compiled: list[RectificationQuestion] = []
-    for q in resolved_bank:
-        preds = q.chart_predicates
-        if preds is None:
-            compiled.append(
-                RectificationQuestion(
-                    id=q.id,
-                    category=q.category,
-                    age_cohort=q.age_cohort,
-                    min_age=q.min_age,
-                    max_age=q.max_age,
-                    prompt_vi=q.prompt_vi,
-                    options=list(q.options),
-                    likelihood_matrix_micro=q.likelihood_matrix_micro,
-                    chart_predicates=None,
-                )
-            )
-            continue
-
-        opt_count = len(q.options)
-        cols = [[0] * 12 for _ in range(opt_count)]
-        na_indices: list[int] = []
-        sub_indices: list[int] = []
-        otherwise_indices: list[int] = []
-
-        for o, opt in enumerate(q.options):
-            pred = preds.get(opt.id)
-            if pred is None and (opt.id == "OPT_NA" or opt.id.endswith("_NA")):
-                na_indices.append(o)
-            else:
-                sub_indices.append(o)
-                if pred is not None and pred.get("op") == "otherwise":
-                    otherwise_indices.append(o)
-
-        for b in range(12):
-            chart_d = chart_by_branch.get(b)
-            if chart_d is None:
-                raw_col = [
-                    _get_raw_likelihood(q, o, q.options[o].id, b) for o in range(opt_count)
-                ]
-                norm = normalize_micro_probs(raw_col)
-                for o in range(opt_count):
-                    cols[o][b] = norm[o]
-                continue
-
-            na_prob_total = 80_000 if na_indices else 0
-            sub_budget = MICRO_SCALE - na_prob_total
-            col = [0] * opt_count
-            _distribute_int_total(na_prob_total, na_indices, col)
-
-            hit_indices: list[int] = []
-            miss_indices: list[int] = []
-            for o in sub_indices:
-                pred = preds.get(q.options[o].id)
-                if pred is not None and eval_chart_predicate(pred, chart_d):
-                    hit_indices.append(o)
-                else:
-                    miss_indices.append(o)
-
-            if hit_indices and miss_indices:
-                hit_budget = 760_000 if na_indices else 820_000
-                miss_budget = sub_budget - hit_budget
-                _distribute_int_total(hit_budget, hit_indices, col)
-                _distribute_int_total(miss_budget, miss_indices, col)
-            elif (
-                not hit_indices
-                and otherwise_indices
-                and len(otherwise_indices) < len(sub_indices)
-            ):
-                non_other = [o for o in sub_indices if o not in otherwise_indices]
-                other_budget = 720_000 if na_indices else 780_000
-                rem_budget = sub_budget - other_budget
-                _distribute_int_total(other_budget, otherwise_indices, col)
-                _distribute_int_total(rem_budget, non_other, col)
-            else:
-                _distribute_int_total(sub_budget, sub_indices, col)
-
-            for o in range(opt_count):
-                cols[o][b] = col[o]
-
-        matrix_record = {q.options[o].id: cols[o] for o in range(opt_count)}
-        compiled.append(
-            RectificationQuestion(
-                id=q.id,
-                category=q.category,
-                age_cohort=q.age_cohort,
-                min_age=q.min_age,
-                max_age=q.max_age,
-                prompt_vi=q.prompt_vi,
-                options=list(q.options),
-                likelihood_matrix_micro=matrix_record,
-                chart_predicates=preds,
-            )
-        )
-    return compiled
+    sess = create_rectification_session_from_charts(candidate_charts, question_bank=bank)
+    return list(sess.compiled_bank)
 
 
 def create_rectification_session_from_charts(
@@ -951,36 +477,28 @@ def create_rectification_session_from_charts(
     user_age: int | float | None = None,
     question_bank: Sequence[RectificationQuestion | Mapping[str, Any]] | None = None,
 ) -> RectificationSession:
-    if not candidate_charts:
-        raise ValueError(
-            "create_rectification_session_from_charts requires at least 1 candidate ChartIR"
+    opts: dict[str, Any] = {
+        "mode": mode,
+        "ambiguousBranches": [int(b) for b in ambiguous_branches],
+    }
+    if birth_time_window is not None:
+        opts["birthTimeWindow"] = birth_time_window
+    if center_branch is not None:
+        opts["centerBranch"] = int(center_branch)
+    if max_questions is not None:
+        opts["maxQuestions"] = int(max_questions)
+    safe_age, restore_orig = _rust_safe_age(user_age)
+    if safe_age is not None:
+        opts["userAge"] = safe_age
+    if question_bank is not None:
+        validate_question_bank(question_bank)
+        opts["questionBank"] = [to_plain(q) for q in question_bank]
+    payload = {"candidateCharts": [to_plain(c) for c in candidate_charts], "options": opts}
+    sess = RectificationSession.model_validate_json(
+        get_rust_engine().create_rectification_session_from_charts(to_rust_json(payload))
+    )
+    if restore_orig:
+        sess = sess.model_copy(
+            update={"state": sess.state.model_copy(update={"user_age": user_age})}
         )
-    chart_dicts = [_as_dict(c) for c in candidate_charts]
-    sorted_charts = sorted(
-        chart_dicts,
-        key=lambda c: int(c["temporal"]["trueSolarTime"]["shichenBranch"]),
-    )
-    candidate_branches = sorted(
-        {floor_mod(int(c["temporal"]["trueSolarTime"]["shichenBranch"]), 12) for c in sorted_charts}
-    )
-    prior_weights = compute_certainty_prior_weights(
-        mode=mode,
-        ambiguous_branches=ambiguous_branches,
-        center_branch=center_branch,
-        window=birth_time_window,
-    )
-    default_max = 6 if mode == "UNKNOWN" else 5
-    effective_max_q = max_questions if max_questions is not None else default_max
-    state = create_initial_rectification_state(
-        candidate_branches=candidate_branches,
-        prior_weights=prior_weights,
-        max_questions=effective_max_q,
-        user_age=user_age,
-    )
-    compiled_bank = compile_chart_conditioned_bank(sorted_charts, question_bank)
-    chart_features = [extract_chart_rectification_features(c) for c in sorted_charts]
-    return RectificationSession(
-        state=state,
-        compiled_bank=compiled_bank,
-        chart_features=chart_features,
-    )
+    return sess

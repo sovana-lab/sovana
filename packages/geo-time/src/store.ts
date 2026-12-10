@@ -35,6 +35,7 @@ export interface SovanaWasmEngineBindings {
   castZiweiChart(inputJson: string): string;
   castBaziChart(inputJson: string): string;
   castLiuyaoChart(inputJson: string): string;
+  castQimenChart(inputJson: string): string;
   deriveMaiHoaLines(temporalJson: string): string;
   computeEmpiricalForks(inputJson: string): string;
   getLuuNguyetStemIndex(inputJson: string): string;
