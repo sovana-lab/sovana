@@ -1781,7 +1781,13 @@ pub fn apply_server_rectification_answers(
         .iter()
         .map(|q| (q.id.as_str(), q))
         .collect();
-    let mut seen_qids: HashSet<&str> = HashSet::new();
+    let mut seen_qids: HashSet<&str> = session
+        .state
+        .asked_question_ids
+        .iter()
+        .map(String::as_str)
+        .chain(session.state.answers.iter().map(|a| a.question_id.as_str()))
+        .collect();
 
     for ans in answers {
         if !seen_qids.insert(ans.question_id.as_str()) {
@@ -1871,20 +1877,59 @@ pub fn temper_compiled_bank_likelihoods(bank: &mut [RectificationQuestion]) -> R
                 }
             }
             let uniform_sub = sub_sum / (sub_count as i64);
-            let mut weights: Vec<u128> = Vec::with_capacity(opt_count);
-            for o in 0..opt_count {
-                let v = raw_rows[o][b].max(1);
-                if na_flags[o] {
-                    weights.push(v as u128);
-                } else {
-                    let mixed = (v * TEMPER_NUM + uniform_sub * (TEMPER_DEN - TEMPER_NUM)) / TEMPER_DEN;
-                    weights.push(mixed.max(1) as u128);
+            if na_sum > 0 && na_sum + (sub_count as i64) <= 1_000_000 {
+                let sub_budget = (1_000_000 - na_sum) as u128;
+                let sub_raw: Vec<u128> = (0..opt_count)
+                    .filter(|&o| !na_flags[o])
+                    .map(|o| {
+                        let v = raw_rows[o][b].max(1);
+                        let mixed =
+                            (v * TEMPER_NUM + uniform_sub * (TEMPER_DEN - TEMPER_NUM)) / TEMPER_DEN;
+                        mixed.max(1) as u128
+                    })
+                    .collect();
+                let sub_total: u128 = sub_raw.iter().sum();
+                let mut sub_scaled: Vec<i64> = Vec::with_capacity(sub_count);
+                let mut rems: Vec<(usize, u128)> = Vec::with_capacity(sub_count);
+                let mut acc: i64 = 0;
+                for (idx, &w) in sub_raw.iter().enumerate() {
+                    let num = w * sub_budget;
+                    let floor_val = (num / sub_total) as i64;
+                    let rem = num % sub_total;
+                    sub_scaled.push(floor_val);
+                    rems.push((idx, rem));
+                    acc += floor_val;
                 }
-            }
-            let _ = na_sum;
-            let norm = normalize_micro_probs_u128(&weights)?;
-            for o in 0..opt_count {
-                tempered_cols[o][b] = norm[o] as f64;
+                let deficit = (sub_budget as i64) - acc;
+                rems.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                for &(idx, _) in rems.iter().take(deficit.max(0) as usize) {
+                    sub_scaled[idx] += 1;
+                }
+                let mut sub_i = 0usize;
+                for o in 0..opt_count {
+                    if na_flags[o] {
+                        tempered_cols[o][b] = raw_rows[o][b].max(1) as f64;
+                    } else {
+                        tempered_cols[o][b] = sub_scaled[sub_i] as f64;
+                        sub_i += 1;
+                    }
+                }
+            } else {
+                let mut weights: Vec<u128> = Vec::with_capacity(opt_count);
+                for o in 0..opt_count {
+                    let v = raw_rows[o][b].max(1);
+                    if na_flags[o] {
+                        weights.push(v as u128);
+                    } else {
+                        let mixed =
+                            (v * TEMPER_NUM + uniform_sub * (TEMPER_DEN - TEMPER_NUM)) / TEMPER_DEN;
+                        weights.push(mixed.max(1) as u128);
+                    }
+                }
+                let norm = normalize_micro_probs_u128(&weights)?;
+                for o in 0..opt_count {
+                    tempered_cols[o][b] = norm[o] as f64;
+                }
             }
         }
 
@@ -2505,7 +2550,7 @@ mod calibration_tests {
                 candidate_branches: Some((0..12).collect()),
                 prior_weights: Some(sovana_solver::types::PriorWeightsInput::Array(prior)),
                 max_questions: Some(5),
-                user_age: Some(25.0),
+                user_age: Some(20.0),
             },
         ))
         .expect("init state");
@@ -2518,5 +2563,81 @@ mod calibration_tests {
             selected.question_id, "Q_INFO",
             "zero-info question in unasked category must not beat an informative question"
         );
+    }
+
+    #[test]
+    fn repeated_answer_from_prior_session_state_is_rejected() {
+        let bank = vec![
+            make_synthetic_question("Q1", RectificationCategory::KinshipTopology, &[3], &[5]),
+            make_synthetic_question("Q2", RectificationCategory::SomaticMedical, &[3], &[5]),
+        ];
+        let mut prior = vec![1.0; 12];
+        prior[3] = 100.0;
+        prior[5] = 100.0;
+        let init_state = create_initial_rectification_state(Some(
+            &sovana_solver::types::InitRectificationOptions {
+                candidate_branches: Some((0..12).collect()),
+                prior_weights: Some(sovana_solver::types::PriorWeightsInput::Array(prior)),
+                max_questions: Some(5),
+                user_age: Some(20.0),
+            },
+        ))
+        .expect("init state");
+        let session_0 = RectificationSession {
+            state: init_state,
+            compiled_bank: bank.clone(),
+            chart_features: vec![],
+        };
+        let state_1 = apply_server_rectification_answers(
+            &session_0,
+            &[ValidatedRectificationAnswer {
+                question_id: "Q1".to_string(),
+                option_id: "Q1_A".to_string(),
+            }],
+        )
+        .expect("first answer succeeds");
+
+        let session_1 = RectificationSession {
+            state: state_1,
+            compiled_bank: bank,
+            chart_features: vec![],
+        };
+        let err = apply_server_rectification_answers(
+            &session_1,
+            &[ValidatedRectificationAnswer {
+                question_id: "Q1".to_string(),
+                option_id: "Q1_A".to_string(),
+            }],
+        )
+        .expect_err("re-submitting already answered Q1 must be rejected");
+        assert!(err.contains("Q1"), "error should mention Q1, got: {err}");
+    }
+
+    #[test]
+    fn tempering_preserves_na_weights_exactly_and_sums_to_one_million() {
+        let mut q = make_synthetic_question("Q_TEMP", RectificationCategory::KinshipTopology, &[3], &[5]);
+        // Enable chart_predicates so tempering runs on this question
+        q.chart_predicates = Some(BTreeMap::new());
+        let orig_na: Vec<i64> = (0..12)
+            .map(|b| get_option_likelihood_row(&q, "Q_TEMP_NA", 4)[b])
+            .collect();
+        let mut bank = vec![q];
+        temper_compiled_bank_likelihoods(&mut bank).expect("temper");
+        let tempered = &bank[0];
+        let row_na = get_option_likelihood_row(tempered, "Q_TEMP_NA", 4);
+        for b in 0..12 {
+            assert_eq!(row_na[b], orig_na[b], "NA weight at branch {b} must be preserved exactly");
+            let col_sum: i64 = tempered
+                .options
+                .iter()
+                .enumerate()
+                .map(|(idx, opt)| get_option_likelihood_row(tempered, &opt.id, idx)[b])
+                .sum();
+            assert_eq!(
+                col_sum,
+                1_000_000,
+                "column {b} must sum to exact 1_000_000"
+            );
+        }
     }
 }
