@@ -4,6 +4,7 @@
 
 pub mod bazi;
 pub mod core;
+pub mod diagnosis;
 pub mod liuyao;
 pub mod normalize;
 pub mod patterns;
@@ -13,6 +14,11 @@ pub mod ziwei;
 
 pub use bazi::{ELEMENTS_VI, cast_bazi_chart, compute_bazi_trang_sinh, compute_ten_god_index, stem_element_index};
 pub use core::{EastContext, compute_empirical_forks};
+pub use diagnosis::{
+    AxesReport, AxisDiagnosis, AxisStatus, ContradictionFlag, DifferentialDiagnosisReport,
+    detect_contradictions, diagnose_ziwei_chart, evaluate_inner_mind, evaluate_love_axis,
+    evaluate_outer_career,
+};
 pub use liuyao::{analyze_liuyao_focus_target, cast_liuyao_chart, compute_liuyao_relative_vi, derive_mai_hoa_lines};
 pub use normalize::{
     parse_bazi_axiom, parse_liuyao_axiom, parse_ziwei_axiom, parse_ziwei_pattern_catalog,

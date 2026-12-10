@@ -392,7 +392,7 @@ fn suite1_full_stack_1200_solver_and_scoring_lockstep() {
 
     assert_eq!(
         dag_agg.finalize_hex(),
-        "e4eea229784043b1222a34d43f313b789143a890b4c37151cbb85d4949bb9f02"
+        "71fa2dad0366df8dac76320a5280ee502ff923814f208a3eccf60b22a03b0540"
     );
     assert_eq!(
         rect_agg.finalize_hex(),
@@ -400,7 +400,7 @@ fn suite1_full_stack_1200_solver_and_scoring_lockstep() {
     );
     assert_eq!(
         full_agg.finalize_hex(),
-        "267421f5b77561e40b47453db35246e2f47d34b885552086a354b8cc0062f89f"
+        "6bd4b9d10d34e3baf21dcf32655f5963b26815d4e549352f690200da61eace5c"
     );
     assert_eq!(
         ps_agg.finalize_hex(),
@@ -1180,7 +1180,7 @@ fn suite4_hop_ban_36_pairs_3mode_lockstep() {
 
     assert_eq!(
         hb_agg.finalize_hex(),
-        "21fa784ccd31e5f006d4ae751590d8a2319621610a36d1c3feb12db9788b1416"
+        "012fb7898b58a509e965e2f00b91ad6814a58de10780cab6e73f95adcdaba8d3"
     );
 }
 

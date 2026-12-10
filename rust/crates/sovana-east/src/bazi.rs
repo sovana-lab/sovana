@@ -737,6 +737,69 @@ pub fn cast_bazi_chart(
     let hour_pillar = mk_pil(ax, dm_stem, b_els, BaziPillarPosition::Hour, &ps.hour_pillar);
     let fps = [year_pillar, month_pillar, day_pillar, hour_pillar];
 
+    let r_i = (dm_e + 4) % 5;
+    let o_i = (dm_e + 1) % 5;
+    let w_i = (dm_e + 2) % 5;
+    let f_i = (dm_e + 3) % 5;
+
+    let pos_name = |pos: BaziPillarPosition| -> &'static str {
+        match pos {
+            BaziPillarPosition::Year => "year",
+            BaziPillarPosition::Month => "month",
+            BaziPillarPosition::Day => "day",
+            BaziPillarPosition::Hour => "hour",
+        }
+    };
+    let n_slots: Vec<Slot<'_>> = fps
+        .iter()
+        .map(|p| Slot {
+            pos: pos_name(p.position),
+            stem: p.pillar.stem_index,
+            branch: p.pillar.branch_index,
+        })
+        .collect();
+    let interactions = detect_inter(&n_slots, m_br, ax, None);
+
+    // Pre-scan unbroken hostile Tam Hợp / Tam Hội branch absorption (Hợp Cục Hóa Sát/Tài/Thương)
+    let is_sup = |el: Option<&str>| -> bool { el == Some(dm_el_vi) || el == Some(ELEMENTS_VI[r_i]) };
+    let mut all_xung_pos: HashSet<String> = HashSet::new();
+    for bi in &interactions.branch_interactions {
+        if bi.kind == BaziBranchInteractionKind::LucXung {
+            for p in &bi.positions {
+                all_xung_pos.insert(p.clone());
+            }
+        }
+    }
+    let mut unbroken_hostile_branches: HashMap<usize, usize> = HashMap::new();
+    for bi in &interactions.branch_interactions {
+        if matches!(
+            bi.kind,
+            BaziBranchInteractionKind::TamHoi | BaziBranchInteractionKind::TamHop
+        ) && !is_sup(bi.result_element_vi.as_deref())
+            && !bi.positions.iter().any(|p| all_xung_pos.contains(p))
+        {
+            if let Some(res_el) = bi
+                .result_element_vi
+                .as_deref()
+                .and_then(|e| ELEMENTS_VI.iter().position(|&x| x == e))
+            {
+                for b_vi in &bi.branches_vi {
+                    if let Some(b_idx) = BRANCHES_VI.iter().position(|&x| x == b_vi) {
+                        unbroken_hostile_branches.insert(b_idx, res_el);
+                    }
+                }
+            }
+        }
+    }
+    let has_unabsorbed_strong_branch_root = fps.iter().any(|p| {
+        !unbroken_hostile_branches.contains_key(&p.pillar.branch_index)
+            && p.hidden_stems
+                .iter()
+                .any(|h| ((h.stem_index >> 1) == dm_e || (h.stem_index >> 1) == r_i) && h.weight_bps >= 600)
+    });
+    let apply_hostile_frame_transfer =
+        unbroken_hostile_branches.contains_key(&m_br) && !has_unabsorbed_strong_branch_root;
+
     let mut raw_e = [0i64; 5];
     let mut has_el_root = [false; 5];
     let mut has_el_main = [false; 5];
@@ -766,16 +829,26 @@ pub fn cast_bazi_chart(
             }
         };
         raw_e[se] += stem_w;
+        let absorbed_target = if apply_hostile_frame_transfer {
+            unbroken_hostile_branches.get(&p.pillar.branch_index).copied()
+        } else {
+            None
+        };
         for h in &p.hidden_stems {
             let he = h.stem_index >> 1;
-            raw_e[he] += h.weight_bps * ax.seasonal_multiplier_bps[ELEMENTS_VI[he]][m_br];
+            let w = h.weight_bps * ax.seasonal_multiplier_bps[ELEMENTS_VI[he]][m_br];
+            if let Some(target_e) = absorbed_target {
+                if he == dm_e || he == r_i {
+                    let transferred = (w * 3) / 4;
+                    raw_e[he] += w - transferred;
+                    raw_e[target_e] += transferred;
+                    continue;
+                }
+            }
+            raw_e[he] += w;
         }
     }
     let tot: i64 = raw_e.iter().sum();
-    let r_i = (dm_e + 4) % 5;
-    let o_i = (dm_e + 1) % 5;
-    let w_i = (dm_e + 2) % 5;
-    let f_i = (dm_e + 3) % 5;
 
     let day_master_score_bps = js_round(((raw_e[dm_e] + raw_e[r_i]) * 10_000) as f64 / tot as f64);
     let mut s_arr = [0i64; 5];
@@ -849,24 +922,6 @@ pub fn cast_bazi_chart(
         ps.day_pillar.branch_index,
         ax,
     );
-
-    let pos_name = |pos: BaziPillarPosition| -> &'static str {
-        match pos {
-            BaziPillarPosition::Year => "year",
-            BaziPillarPosition::Month => "month",
-            BaziPillarPosition::Day => "day",
-            BaziPillarPosition::Hour => "hour",
-        }
-    };
-    let n_slots: Vec<Slot<'_>> = fps
-        .iter()
-        .map(|p| Slot {
-            pos: pos_name(p.position),
-            stem: p.pillar.stem_index,
-            branch: p.pillar.branch_index,
-        })
-        .collect();
-    let interactions = detect_inter(&n_slots, m_br, ax, None);
 
     // 1. Đắc Lệnh: seasonal main element + Tứ Mộ (Sửu/Thìn/Mùi/Tuất) dư khí / tiến khí
     let m_ei = ELEMENTS_VI
@@ -964,15 +1019,18 @@ pub fn cast_bazi_chart(
     let mut has_dm_tam_hop_or_hoi = false;
     let mut hostile_absorbed_pos: HashSet<String> = HashSet::new();
     let mut clashed_pos: HashSet<String> = HashSet::new();
-    let mut all_xung_pos: HashSet<String> = HashSet::new();
+    let mut day_bound_by_month_luc_hop = false;
     for bi in &interactions.branch_interactions {
-        if bi.kind == BaziBranchInteractionKind::LucXung {
-            for p in &bi.positions {
-                all_xung_pos.insert(p.clone());
-            }
+        if bi.kind == BaziBranchInteractionKind::LucHop
+            && bi.hoa_status == Some(BaziHoaStatus::HopBan)
+            && bi.positions.iter().any(|p| p == "month")
+            && bi.positions.iter().any(|p| p == "day")
+            && !is_sup(bi.result_element_vi.as_deref())
+            && !is_sup(bi.alt_element_vi.as_deref())
+        {
+            day_bound_by_month_luc_hop = true;
         }
     }
-    let is_sup = |el: Option<&str>| -> bool { el == Some(dm_el_vi) || el == Some(ELEMENTS_VI[r_i]) };
     for si in &interactions.stem_interactions {
         if si.hoa_status == Some(BaziHoaStatus::HopHoa) {
             adj += if is_sup(si.result_element_vi.as_deref()) {
@@ -1102,25 +1160,72 @@ pub fn cast_bazi_chart(
             _ => {}
         }
     }
+    if apply_hostile_frame_transfer {
+        // Month branch and all strong roots are captured by unbroken hostile Tam Hợp / Tam Hội
+        adj -= 650;
+    }
     if tu_mo_dm_du_khi && phase_idx > 1 {
         adj += 300;
     }
+    let all_dm_stems = fps.iter().all(|p| (p.pillar.stem_index >> 1) == dm_e);
+    let hour_is_quy_loc = fps[3].trang_sinh_vi == stg_lq || fps[3].trang_sinh_vi == stg_dv;
     if !dac_lenh {
         if day_seat_strong {
-            adj += 350;
+            if day_bound_by_month_luc_hop {
+                // Hostile Lục Hợp (Hợp Phược) with Month binds the Day seat root
+                adj -= 250;
+            } else {
+                adj += 350;
+            }
         }
         if day_master_score_bps < 5000 {
-            if strong_root_count >= 2 && (exp_sup >= 1 || rooted_positions.len() >= 3) {
+            if strong_root_count >= 2 && rooted_positions.len() >= 3 && sc_off <= 500 && hour_is_quy_loc {
+                // Thời Quy Lộc + 3 rooted branches + zero/minimal Officer-Killings attacking the root
+                adj += 1350;
+            } else if strong_root_count >= 2 && (exp_sup >= 1 || rooted_positions.len() >= 3) {
                 adj += 500;
             } else if rooted_positions.len() >= 2 && exp_sup >= 2 {
                 adj += 400;
             }
         }
         // Tỷ Kiên Lâm Lập (all 4 stems same element as DM, e.g. 4x Nhâm Dần) when Month is Thực Thương
-        let all_dm_stems = fps.iter().all(|p| (p.pillar.stem_index >> 1) == dm_e);
         if all_dm_stems && m_ei == o_i {
             adj += 1100;
         }
+    }
+    // Classical equilibrium calibration:
+    // (a) Thân–Địch Lưỡng Đình: moderately strong DM (5300..=6550) facing a single strong opposing pillar
+    //     (>= 3000 bps, or strong Officer/Killings >= 2500 with total opposing >= 4000)
+    // (b) Đắc Lệnh Hữu Căn Kháng Tiết: in-command DM with >= 2 roots resists falling into pure Thân Nhược
+    let pre_eq_eff = (day_master_score_bps + adj.clamp(-2500, 2500)).clamp(0, 10_000);
+    let max_opp = sc_out.max(sc_wlt).max(sc_off);
+    let luong_dinh_opp =
+        max_opp >= 3000 || (dac_lenh && sc_off >= 2500 && tiet_hao_khac_score_bps >= 4000);
+    if !all_dm_stems
+        && !(has_dm_tam_hop_or_hoi && !dac_lenh)
+        && rooted_positions.len() < 4
+        && (5300..=6550).contains(&pre_eq_eff)
+        && luong_dinh_opp
+    {
+        adj -= if pre_eq_eff >= 6000 { 1000 } else { 700 };
+    } else if dac_lenh
+        && rooted_positions.len() >= 2
+        && (3700..=4400).contains(&pre_eq_eff)
+        && sc_out < 5500
+    {
+        adj += 550;
+    } else if dac_lenh
+        && day_master_score_bps >= 4500
+        && (3900..=4400).contains(&pre_eq_eff)
+    {
+        adj += 400;
+    } else if !dac_lenh
+        && day_seat_strong
+        && strong_root_count >= 2
+        && s_arr[dm_e] >= 3500
+        && (4000..=4400).contains(&pre_eq_eff)
+    {
+        adj += 300;
     }
     adj = adj.clamp(-2500, 2500);
     let eff_bps = (day_master_score_bps + adj).clamp(0, 10_000);

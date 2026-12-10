@@ -581,6 +581,48 @@ def cast_bazi_chart(
     hour_pillar = build_pillar("hour", temporal.pillars.hour_pillar)
     four_pillars = (year_pillar, month_pillar, day_pillar, hour_pillar)
 
+    res_idx = floor_mod(dm_elem_idx - 1, 5)
+    out_idx = floor_mod(dm_elem_idx + 1, 5)
+    wealth_idx = floor_mod(dm_elem_idx + 2, 5)
+    off_idx = floor_mod(dm_elem_idx + 3, 5)
+
+    natal_slots: list[tuple[str, int, int]] = [
+        (str(p.position), p.pillar.stem_index, p.pillar.branch_index) for p in four_pillars
+    ]
+    interactions = _detect_bazi_interactions(natal_slots, month_branch, ax)
+
+    sup_els = {dm_elem_vi, ELEMENTS_VI[res_idx]}
+    all_xung_pos: set[str] = set()
+    for bi in interactions.branch_interactions:
+        if bi.kind == "LUC_XUNG":
+            for pos in bi.positions:
+                all_xung_pos.add(pos)
+
+    unbroken_hostile_branches: dict[int, int] = {}
+    for bi in interactions.branch_interactions:
+        if (
+            bi.kind in ("TAM_HOI", "TAM_HOP")
+            and bi.result_element_vi not in sup_els
+            and not any(pos in all_xung_pos for pos in bi.positions)
+        ):
+            res_el = _ELEM_IDX.get(bi.result_element_vi or "")
+            if res_el is not None:
+                for b_vi in bi.branches_vi:
+                    if b_vi in BRANCHES_VI:
+                        unbroken_hostile_branches[BRANCHES_VI.index(b_vi)] = res_el
+
+    has_unabsorbed_strong_branch_root = any(
+        p.pillar.branch_index not in unbroken_hostile_branches
+        and any(
+            stem_element_index(hs.stem_index) in (dm_elem_idx, res_idx) and hs.weight_bps >= 600
+            for hs in p.hidden_stems
+        )
+        for p in four_pillars
+    )
+    apply_hostile_frame_transfer = (
+        month_branch in unbroken_hostile_branches and not has_unabsorbed_strong_branch_root
+    )
+
     elem_raw = [0, 0, 0, 0, 0]
     has_el_root = [False, False, False, False, False]
     has_el_main = [False, False, False, False, False]
@@ -605,17 +647,22 @@ def cast_bazi_chart(
             else:
                 stem_w = 1_000_000
         elem_raw[se] += stem_w
+        absorbed_target = (
+            unbroken_hostile_branches.get(p.pillar.branch_index)
+            if apply_hostile_frame_transfer
+            else None
+        )
         for hs in p.hidden_stems:
             he = stem_element_index(hs.stem_index)
-            elem_raw[he] += (
-                hs.weight_bps * ax.seasonal_multiplier_bps[ELEMENTS_VI[he]][month_branch]
-            )
+            w = hs.weight_bps * ax.seasonal_multiplier_bps[ELEMENTS_VI[he]][month_branch]
+            if absorbed_target is not None and he in (dm_elem_idx, res_idx):
+                transferred = (w * 3) // 4
+                elem_raw[he] += w - transferred
+                elem_raw[absorbed_target] += transferred
+                continue
+            elem_raw[he] += w
 
     total_raw = sum(elem_raw)
-    res_idx = floor_mod(dm_elem_idx - 1, 5)
-    out_idx = floor_mod(dm_elem_idx + 1, 5)
-    wealth_idx = floor_mod(dm_elem_idx + 2, 5)
-    off_idx = floor_mod(dm_elem_idx + 3, 5)
     day_master_score_bps = js_round(
         ((elem_raw[dm_elem_idx] + elem_raw[res_idx]) * 10_000) / total_raw
     )
@@ -682,11 +729,6 @@ def cast_bazi_chart(
         temporal.pillars.day_pillar.branch_index,
         ax,
     )
-
-    natal_slots: list[tuple[str, int, int]] = [
-        (str(p.position), p.pillar.stem_index, p.pillar.branch_index) for p in four_pillars
-    ]
-    interactions = _detect_bazi_interactions(natal_slots, month_branch, ax)
 
     month_elem_idx = _ELEM_IDX[b_els[month_branch]]
     phase_idx = _PHASE_BY_DIFF[floor_mod(month_elem_idx - dm_elem_idx, 5)]
@@ -769,12 +811,17 @@ def cast_bazi_chart(
     has_dm_tam_hop_or_hoi = False
     hostile_absorbed_pos: set[str] = set()
     clashed_pos: set[str] = set()
-    all_xung_pos: set[str] = set()
+    day_bound_by_month_luc_hop = False
     for bi in interactions.branch_interactions:
-        if bi.kind == "LUC_XUNG":
-            for pos in bi.positions:
-                all_xung_pos.add(pos)
-    sup_els = {dm_elem_vi, ELEMENTS_VI[res_idx]}
+        if (
+            bi.kind == "LUC_HOP"
+            and bi.hoa_status == "HOP_BAN"
+            and "month" in bi.positions
+            and "day" in bi.positions
+            and bi.result_element_vi not in sup_els
+            and bi.alt_element_vi not in sup_els
+        ):
+            day_bound_by_month_luc_hop = True
     for si in interactions.stem_interactions:
         if si.hoa_status == "HOP_HOA":
             adj += 450 if si.result_element_vi in sup_els else -350
@@ -844,31 +891,73 @@ def cast_bazi_chart(
                 for pos in bi.positions:
                     clashed_pos.add(pos)
                 adj -= 100 if (strong_root_count >= 2 and len(rooted_positions) >= 2) else 200
-    if tu_mo_dm_du_khi and phase_idx > 1:
-        adj += 300
-    if not dac_lenh:
-        if day_seat_strong:
-            adj += 350
-        if day_master_score_bps < 5000:
-            if strong_root_count >= 2 and (exposed_sup >= 1 or len(rooted_positions) >= 3):
-                adj += 500
-            elif len(rooted_positions) >= 2 and exposed_sup >= 2:
-                adj += 400
-        all_dm_stems = all(
-            stem_element_index(p.pillar.stem_index) == dm_elem_idx for p in four_pillars
-        )
-        if all_dm_stems and month_elem_idx == out_idx:
-            adj += 1100
-    adj = max(-2500, min(2500, adj))
-    eff_bps = max(0, min(10_000, day_master_score_bps + adj))
-    eff_class = strength_of(eff_bps)
-
     sc_res = element_scores_bps[ELEMENTS_VI[res_idx]]
     sc_out, sc_wlt, sc_off = (
         element_scores_bps[ELEMENTS_VI[out_idx]],
         element_scores_bps[ELEMENTS_VI[wealth_idx]],
         element_scores_bps[ELEMENTS_VI[off_idx]],
     )
+    if apply_hostile_frame_transfer:
+        adj -= 650
+    if tu_mo_dm_du_khi and phase_idx > 1:
+        adj += 300
+    all_dm_stems = all(
+        stem_element_index(p.pillar.stem_index) == dm_elem_idx for p in four_pillars
+    )
+    hour_is_quy_loc = four_pillars[3].trang_sinh_vi in (stg_lq, stg_dv)
+    if not dac_lenh:
+        if day_seat_strong:
+            if day_bound_by_month_luc_hop:
+                adj -= 250
+            else:
+                adj += 350
+        if day_master_score_bps < 5000:
+            if (
+                strong_root_count >= 2
+                and len(rooted_positions) >= 3
+                and sc_off <= 500
+                and hour_is_quy_loc
+            ):
+                adj += 1350
+            elif strong_root_count >= 2 and (exposed_sup >= 1 or len(rooted_positions) >= 3):
+                adj += 500
+            elif len(rooted_positions) >= 2 and exposed_sup >= 2:
+                adj += 400
+        if all_dm_stems and month_elem_idx == out_idx:
+            adj += 1100
+    pre_eq_eff = max(0, min(10_000, day_master_score_bps + max(-2500, min(2500, adj))))
+    max_opp = max(sc_out, sc_wlt, sc_off)
+    luong_dinh_opp = max_opp >= 3000 or (
+        dac_lenh and sc_off >= 2500 and tiet_hao_khac_score_bps >= 4000
+    )
+    if (
+        not all_dm_stems
+        and not (has_dm_tam_hop_or_hoi and not dac_lenh)
+        and len(rooted_positions) < 4
+        and 5300 <= pre_eq_eff <= 6550
+        and luong_dinh_opp
+    ):
+        adj -= 1000 if pre_eq_eff >= 6000 else 700
+    elif (
+        dac_lenh
+        and len(rooted_positions) >= 2
+        and 3700 <= pre_eq_eff <= 4400
+        and sc_out < 5500
+    ):
+        adj += 550
+    elif dac_lenh and day_master_score_bps >= 4500 and 3900 <= pre_eq_eff <= 4400:
+        adj += 400
+    elif (
+        not dac_lenh
+        and day_seat_strong
+        and strong_root_count >= 2
+        and element_scores_bps[dm_elem_vi] >= 3500
+        and 4000 <= pre_eq_eff <= 4400
+    ):
+        adj += 300
+    adj = max(-2500, min(2500, adj))
+    eff_bps = max(0, min(10_000, day_master_score_bps + adj))
+    eff_class = strength_of(eff_bps)
     strong_unabsorbed_roots = sum(
         1
         for pos in strong_root_positions

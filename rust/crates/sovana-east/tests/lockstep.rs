@@ -244,10 +244,10 @@ fn full_1200_compile_chart_ir_lockstep_sha256() {
     assert_eq!(vecs.len(), 1200);
 
     let expected_samples: [(usize, &str); 10] = [
-        (0, "813b4e2c63e52fb333f135e72c728380fa165d9adc8f5b4ee871c62272a1fc05"),
-        (1, "c35659fcf5a0e56f23cd55ccc409b38c4699ffef7163991adcb385fbbcc606b6"),
+        (0, "7d1e1b43120690e2e7d08a8200e3942a6808f536fcc384256efeaed5dbdded36"),
+        (1, "ebf18d90a7ea114f7d84b87627fcf9682124bd7710103842052c19a02405ad22"),
         (2, "4a77aef441f7ecc0ca344d0a4028dd718869b1e858f6b87b54898f3de55d7867"),
-        (3, "64f4918f649503e03fa46ae003951fa6b10695a70e4804ce7f442c3cfd559fc4"),
+        (3, "1da4434b6b8686c4134060a78ce22424dfb781ba46711d26ea615c954824c785"),
         (5, "cedd59371409a30af373a0b60ceaf2f6b451d3ccf4a989b57e1e60ed20194fdf"),
         (8, "9f21eecafccd19aa43a378b4aceb97511b1d008b5357e037204ef05560218460"),
         (12, "21a495840608e14319aa9e2a7e8181cc11f5ef06851145010027f0c7a1cfab6a"),
@@ -287,7 +287,7 @@ fn full_1200_compile_chart_ir_lockstep_sha256() {
     println!("Rust 1,200 full-stack ChartIR sweep elapsed: {elapsed_ms:.2} ms | SHA-256: {root}");
     assert_eq!(
         root,
-        "b62eac8bba3bef64c6033f84e6ff95820e3b81359580e65c18a9075cc882dbdb"
+        "2187dbf48881209782f64134da6b9ebcc24fe9de51814f693a317939983a78c1"
     );
 }
 
