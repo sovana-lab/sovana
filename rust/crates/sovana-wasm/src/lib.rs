@@ -454,6 +454,13 @@ impl SovanaWasmEngine {
             .call_mcp_tool(tool_name, args_json)
             .map_err(to_js_err)
     }
+
+    #[wasm_bindgen(js_name = "vanmenhDispatch")]
+    pub fn vanmenh_dispatch(&self, op: &str, payload_json: &str) -> Result<String, JsError> {
+        self.inner
+            .vanmenh_dispatch(op, payload_json)
+            .map_err(to_js_err)
+    }
 }
 
 /// Lightweight West-only WASM engine requiring only `svneph02_1900_2100.bin` (~40ms cold-start).

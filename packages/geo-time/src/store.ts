@@ -68,6 +68,7 @@ export interface SovanaWasmEngineBindings {
   validateQuestionBank(bankJson: string): string;
   mcpToolDefinitionsJson(): string;
   callMcpTool(toolName: string, argsJson: string): string;
+  vanmenhDispatch(op: string, payloadJson: string): string;
 }
 
 let activeLoaders: GeoTimeDataLoaders | null = null;

@@ -1121,6 +1121,10 @@ impl SovanaEngineCore {
         validate_question_bank(&bank)?;
         Ok("true".to_string())
     }
+
+    pub fn vanmenh_dispatch(&self, op: &str, payload_json: &str) -> Result<String, String> {
+        sovana_vanmenh::dispatch(&self.geo, &self.east, op, payload_json)
+    }
 }
 
 pub fn delta_t_seconds_val(decimal_year: f64) -> f64 {

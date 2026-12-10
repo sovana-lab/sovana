@@ -6,6 +6,7 @@ members = [
     "crates/sovana-east",
     "crates/sovana-solver",
     "crates/sovana-west",
+    "crates/sovana-vanmenh",
     "crates/sovana-wasm",
     "crates/sovana-py",
     "crates/sovana-mcp",
