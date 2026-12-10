@@ -649,6 +649,11 @@ pub fn select_next_question_with_disambiguation(
     }
 
     let asked_set: HashSet<&str> = state.asked_question_ids.iter().map(String::as_str).collect();
+    let asked_categories: Vec<RectificationCategory> = compiled_bank
+        .iter()
+        .filter(|q| asked_set.contains(q.id.as_str()))
+        .map(|q| q.category)
+        .collect();
     let eligible: Vec<&RectificationQuestion> = compiled_bank
         .iter()
         .filter(|q| !asked_set.contains(q.id.as_str()) && is_question_eligible_for_age_clamped(q, state.user_age))
@@ -706,7 +711,15 @@ pub fn select_next_question_with_disambiguation(
 
         let info_gain_bits = (current_h - expected_post_h).max(0.0);
         let top2_split_score = (0.5 * tv_distance).min(1.0);
+        // Mild cross-domain diversity bonus so multi-turn rectification probes
+        // orthogonal axes (timeline, kinship, somatic) instead of repeating one domain.
+        let category_diversity_bonus = if !asked_categories.contains(&q.category) {
+            0.10
+        } else {
+            0.0
+        };
         let score = info_gain_bits
+            + category_diversity_bonus
             + if top2_split_score >= 0.3 {
                 0.9 * top2_split_score
             } else {
@@ -1563,9 +1576,15 @@ pub fn build_server_rectification_payload(
     let has_answer_contradiction = substantive_traces.len() >= 2
         && (top1_misses >= 2 || (top1_hits as f64 / substantive_traces.len() as f64) < 0.65);
 
+    // Calibration guard (issues #28-#31): require at least 2 independent substantive
+    // evidence traces (e.g. >=2 non-NA answers, or >=1 life event + >=1 non-NA answer)
+    // before declaring a statistical LOCKED verdict so a single noisy self-report
+    // answer cannot prematurely lock onto the wrong shichen branch.
+    let has_sufficient_evidence = substantive_traces.len() >= 2;
     let has_strong_statistical_lock = state.status == RectificationStatus::Locked
         && raw_top_probability_pct >= 70.0
         && raw_top1_to_top2_ratio >= 1.5
+        && has_sufficient_evidence
         && !has_answer_contradiction;
 
     let status = if manual_locked_branch.is_some() {
@@ -1576,6 +1595,7 @@ pub fn build_server_rectification_payload(
         "LOCKED"
     } else if state.status == RectificationStatus::InvariantIntersection
         || (has_answer_contradiction && state.answers.len() >= state.max_questions)
+        || state.answers.len() >= state.max_questions
     {
         "INVARIANT_INTERSECTION"
     } else {
@@ -1596,7 +1616,16 @@ pub fn build_server_rectification_payload(
     };
 
     let selection = if status == "IN_PROGRESS" {
-        select_next_question_with_disambiguation(state, compiled_bank)?
+        if state.status == RectificationStatus::Active {
+            select_next_question_with_disambiguation(state, compiled_bank)?
+        } else {
+            // Raw solver state may have reached `Locked` on 1 answer or despite contradiction;
+            // keep selecting a corroborating question until `has_strong_statistical_lock`
+            // or `max_questions` is satisfied.
+            let mut active_view = state.clone();
+            active_view.status = RectificationStatus::Active;
+            select_next_question_with_disambiguation(&active_view, compiled_bank)?
+        }
     } else {
         None
     };
@@ -1772,12 +1801,94 @@ pub fn apply_server_rectification_answers(
 
     let mut state = session.state.clone();
     for ans in answers {
-        if state.status != RectificationStatus::Active {
+        if state.answers.len() >= state.max_questions {
+            break;
+        }
+        // Keep applying user-supplied answers even if the raw solver crossed the
+        // 80% threshold on answer #1, because `build_server_rectification_payload`
+        // requires >=2 substantive evidence traces before locking.
+        if state.status != RectificationStatus::Active && state.answers.len() >= 2 {
             break;
         }
         state = answer_question(&state, &ans.question_id, &ans.option_id, &session.compiled_bank)?;
     }
     Ok(state)
+}
+
+/// Applies mild Dirichlet/uniform tempering (`alpha = 0.25`) to chart-conditioned
+/// substantive likelihoods while preserving `_NA` weights and exact `1_000_000`
+/// column sums. Reduces single-question Bayes factor from ~14.25x to ~6.44x so a
+/// single noisy self-report answer cannot annihilate the true shichen branch
+/// (calibrated against sovana-lab/sovana issues #28–#31).
+pub fn temper_compiled_bank_likelihoods(bank: &mut [RectificationQuestion]) -> Result<(), String> {
+    const TEMPER_NUM: i64 = 3; // 75% original
+    const TEMPER_DEN: i64 = 4; // 25% uniform substantive floor
+
+    for q in bank.iter_mut() {
+        if q.chart_predicates.is_none() || q.options.len() < 2 {
+            continue;
+        }
+        let opt_count = q.options.len();
+        let mut na_flags = vec![false; opt_count];
+        let mut sub_count = 0usize;
+        for (i, opt) in q.options.iter().enumerate() {
+            let is_na = opt.id == "OPT_NA" || opt.id.ends_with("_NA");
+            na_flags[i] = is_na;
+            if !is_na {
+                sub_count += 1;
+            }
+        }
+        if sub_count < 2 {
+            continue;
+        }
+
+        let raw_rows: Vec<[i64; 12]> = q
+            .options
+            .iter()
+            .enumerate()
+            .map(|(idx, o)| get_option_likelihood_row(q, &o.id, idx))
+            .collect();
+
+        let mut tempered_cols = vec![vec![0.0f64; 12]; opt_count];
+        for b in 0..12 {
+            let mut na_sum: i64 = 0;
+            let mut sub_sum: i64 = 0;
+            for o in 0..opt_count {
+                let v = raw_rows[o][b].max(1);
+                if na_flags[o] {
+                    na_sum += v;
+                } else {
+                    sub_sum += v;
+                }
+            }
+            let uniform_sub = sub_sum / (sub_count as i64);
+            let mut weights: Vec<u128> = Vec::with_capacity(opt_count);
+            for o in 0..opt_count {
+                let v = raw_rows[o][b].max(1);
+                if na_flags[o] {
+                    weights.push(v as u128);
+                } else {
+                    let mixed = (v * TEMPER_NUM + uniform_sub * (TEMPER_DEN - TEMPER_NUM)) / TEMPER_DEN;
+                    weights.push(mixed.max(1) as u128);
+                }
+            }
+            let _ = na_sum;
+            let norm = normalize_micro_probs_u128(&weights)?;
+            for o in 0..opt_count {
+                tempered_cols[o][b] = norm[o] as f64;
+            }
+        }
+
+        let mut matrix_record = std::collections::BTreeMap::new();
+        for (o, opt) in q.options.iter().enumerate() {
+            matrix_record.insert(
+                opt.id.clone(),
+                sovana_solver::types::LikelihoodRow::Array(tempered_cols[o].clone()),
+            );
+        }
+        q.likelihood_matrix_micro = LikelihoodMatrixInput::ByOption(matrix_record);
+    }
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1843,6 +1954,7 @@ pub fn init_server_rectification_session(
             question_bank: Some(question_bank),
         }),
     )?;
+    temper_compiled_bank_likelihoods(&mut session.compiled_bank)?;
 
     if let Some(raw_win) = candidate_window_branches {
         if !raw_win.is_empty() {
@@ -1895,4 +2007,259 @@ pub fn init_server_rectification_session(
         "charts": charts,
         "lifeEventTraces": life_event_traces,
     }))
+}
+
+#[cfg(test)]
+mod calibration_tests {
+    use super::*;
+    use sovana_solver::types::{ChartPredicate, LikelihoodRow, RectificationOption};
+    use std::collections::BTreeMap;
+
+    fn make_synthetic_question(
+        id: &str,
+        category: RectificationCategory,
+        hit_branches_a: &[usize],
+        hit_branches_b: &[usize],
+    ) -> RectificationQuestion {
+        let mut mat = BTreeMap::new();
+        let mut row_a = vec![53_333.0; 12];
+        let mut row_b = vec![53_333.0; 12];
+        let mut row_c = vec![53_334.0; 12];
+        let mut row_d = vec![53_333.0; 12];
+        let row_na = vec![80_000.0; 12];
+        for b in 0..12 {
+            if hit_branches_a.contains(&b) {
+                row_a[b] = 760_000.0;
+                row_b[b] = 53_333.0;
+                row_c[b] = 53_334.0;
+                row_d[b] = 53_333.0;
+            } else if hit_branches_b.contains(&b) {
+                row_a[b] = 53_333.0;
+                row_b[b] = 760_000.0;
+                row_c[b] = 53_334.0;
+                row_d[b] = 53_333.0;
+            } else {
+                row_a[b] = 53_333.0;
+                row_b[b] = 53_333.0;
+                row_c[b] = 760_000.0;
+                row_d[b] = 53_334.0;
+            }
+        }
+        mat.insert(format!("{id}_A"), LikelihoodRow::Array(row_a));
+        mat.insert(format!("{id}_B"), LikelihoodRow::Array(row_b));
+        mat.insert(format!("{id}_C"), LikelihoodRow::Array(row_c));
+        mat.insert(format!("{id}_D"), LikelihoodRow::Array(row_d));
+        mat.insert(format!("{id}_NA"), LikelihoodRow::Array(row_na));
+
+        let mut preds = BTreeMap::new();
+        preds.insert(format!("{id}_A"), ChartPredicate::Otherwise);
+
+        RectificationQuestion {
+            id: id.to_string(),
+            category,
+            age_cohort: Some("18_24".to_string()),
+            min_age: Some(18.0),
+            max_age: Some(24.0),
+            prompt_vi: format!("Câu hỏi kiểm định {id}"),
+            options: vec![
+                RectificationOption { id: format!("{id}_A"), label_vi: "Phương án A".to_string() },
+                RectificationOption { id: format!("{id}_B"), label_vi: "Phương án B".to_string() },
+                RectificationOption { id: format!("{id}_C"), label_vi: "Phương án C".to_string() },
+                RectificationOption { id: format!("{id}_D"), label_vi: "Phương án D".to_string() },
+                RectificationOption { id: format!("{id}_NA"), label_vi: "Không rõ".to_string() },
+            ],
+            likelihood_matrix_micro: LikelihoodMatrixInput::ByOption(mat),
+            chart_predicates: Some(preds),
+        }
+    }
+
+    #[test]
+    fn temper_compiled_bank_preserves_sums_and_bounds_bayes_factor() {
+        let mut bank = vec![make_synthetic_question(
+            "Q1",
+            RectificationCategory::KinshipTopology,
+            &[3],
+            &[5],
+        )];
+        temper_compiled_bank_likelihoods(&mut bank).expect("tempering succeeds");
+
+        let q = &bank[0];
+        let rows: Vec<[i64; 12]> = q
+            .options
+            .iter()
+            .enumerate()
+            .map(|(idx, o)| get_option_likelihood_row(q, &o.id, idx))
+            .collect();
+
+        for b in 0..12 {
+            let col_sum: i64 = rows.iter().map(|r| r[b]).sum();
+            assert_eq!(col_sum, 1_000_000, "column {b} must sum to 1_000_000");
+            assert_eq!(rows[4][b], 80_000, "NA option weight must stay 80_000");
+        }
+        // Peak hit vs miss Bayes factor reduced from 14.25x to ~6.44x (strictly <= 7.0x)
+        let bf = rows[0][3] as f64 / rows[0][5] as f64;
+        assert!(bf > 5.0 && bf <= 7.0, "expected tempered Bayes factor in (5, 7], got {bf:.2}");
+    }
+
+    #[test]
+    fn issue_31_single_answer_without_life_events_cannot_prematurely_lock() {
+        let bank = vec![
+            make_synthetic_question("Q1", RectificationCategory::KinshipTopology, &[3], &[5]),
+            make_synthetic_question("Q2", RectificationCategory::RetrodictiveTimeline, &[3], &[5]),
+            make_synthetic_question("Q3", RectificationCategory::SomaticMedical, &[3], &[5]),
+        ];
+        // Narrow 3-branch prior (branches 3, 4, 5) where 1 untempered answer pushes branch 3 >= 80%
+        let mut prior = vec![1.0; 12];
+        prior[3] = 100.0;
+        prior[4] = 100.0;
+        prior[5] = 100.0;
+        let init_state = create_initial_rectification_state(Some(
+            &sovana_solver::types::InitRectificationOptions {
+                candidate_branches: Some((0..12).collect()),
+                prior_weights: Some(sovana_solver::types::PriorWeightsInput::Array(prior)),
+                max_questions: Some(5),
+                user_age: Some(20.0),
+            },
+        ))
+        .expect("init state");
+
+        let session = RectificationSession {
+            state: init_state,
+            compiled_bank: bank.clone(),
+            chart_features: vec![],
+        };
+
+        // 1 answer pushes raw solver state to Locked (~85%+), but server guard MUST hold IN_PROGRESS
+        let state_1 = apply_server_rectification_answers(
+            &session,
+            &[ValidatedRectificationAnswer {
+                question_id: "Q1".to_string(),
+                option_id: "Q1_A".to_string(),
+            }],
+        )
+        .expect("apply 1 answer");
+        assert_eq!(state_1.status, RectificationStatus::Locked);
+
+        let axis_map = HashMap::new();
+        let init_h = session.state.entropy_millibits;
+        let payload_1 = build_server_rectification_payload(
+            &state_1,
+            init_h,
+            false,
+            None,
+            0,
+            &bank,
+            &axis_map,
+            BirthTimeCertaintyMode::TimeWindow,
+            false,
+            None,
+            None,
+            None,
+            false,
+        )
+        .expect("payload 1");
+        assert_eq!(payload_1.status, "IN_PROGRESS", "1 answer with 0 life events must not lock");
+        assert!(
+            payload_1.next_question.is_some(),
+            "held-back session must still offer a corroborating next question"
+        );
+
+        // Supplying a 2nd corroborating answer MUST be applied (not silently skipped) and now LOCK
+        let state_2 = apply_server_rectification_answers(
+            &session,
+            &[
+                ValidatedRectificationAnswer {
+                    question_id: "Q1".to_string(),
+                    option_id: "Q1_A".to_string(),
+                },
+                ValidatedRectificationAnswer {
+                    question_id: "Q2".to_string(),
+                    option_id: "Q2_A".to_string(),
+                },
+            ],
+        )
+        .expect("apply 2 answers");
+        assert_eq!(state_2.answers.len(), 2, "2nd answer must be applied");
+
+        let payload_2 = build_server_rectification_payload(
+            &state_2,
+            init_h,
+            false,
+            None,
+            0,
+            &bank,
+            &axis_map,
+            BirthTimeCertaintyMode::TimeWindow,
+            false,
+            None,
+            None,
+            None,
+            false,
+        )
+        .expect("payload 2");
+        assert_eq!(payload_2.status, "LOCKED", "2 corroborating answers should lock");
+        assert_eq!(payload_2.top_branch_index, 3);
+    }
+
+    #[test]
+    fn issue_25_single_answer_plus_life_event_anchor_can_still_lock() {
+        let bank = vec![
+            make_synthetic_question("Q1", RectificationCategory::RetrodictiveTimeline, &[4], &[5]),
+            make_synthetic_question("Q2", RectificationCategory::KinshipTopology, &[4], &[5]),
+        ];
+        let mut prior = vec![1.0; 12];
+        prior[4] = 100.0;
+        prior[5] = 100.0;
+        let init_state = create_initial_rectification_state(Some(
+            &sovana_solver::types::InitRectificationOptions {
+                candidate_branches: Some((0..12).collect()),
+                prior_weights: Some(sovana_solver::types::PriorWeightsInput::Array(prior)),
+                max_questions: Some(5),
+                user_age: Some(22.0),
+            },
+        ))
+        .expect("init state");
+        let init_h = init_state.entropy_millibits;
+        let session = RectificationSession {
+            state: init_state,
+            compiled_bank: bank.clone(),
+            chart_features: vec![],
+        };
+        let state_1 = apply_server_rectification_answers(
+            &session,
+            &[ValidatedRectificationAnswer {
+                question_id: "Q1".to_string(),
+                option_id: "Q1_A".to_string(),
+            }],
+        )
+        .expect("apply 1 answer");
+
+        let life_trace = vec![ServerRectificationEvidenceTrace {
+            question_id: "LIFE_EVENT_2022_CAREER_EXAM".to_string(),
+            answer_label_vi: "Biến động sự nghiệp / Thi cử".to_string(),
+            favored_branches: vec!["Giờ Thìn".to_string()],
+            disfavored_branches: vec!["Giờ Tỵ".to_string()],
+            reason_vi: "Trùng khớp cung Quan Lộc".to_string(),
+        }];
+
+        let axis_map = HashMap::new();
+        let payload = build_server_rectification_payload(
+            &state_1,
+            init_h,
+            false,
+            None,
+            0,
+            &bank,
+            &axis_map,
+            BirthTimeCertaintyMode::TimeWindow,
+            false,
+            None,
+            None,
+            Some(&life_trace),
+            false,
+        )
+        .expect("payload with life event");
+        assert_eq!(payload.status, "LOCKED", "life event + 1 confirming answer = 2 traces -> locks");
+        assert_eq!(payload.top_branch_index, 4);
+    }
 }
