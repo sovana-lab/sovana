@@ -217,7 +217,7 @@ if (process.argv.includes("--write-report")) {
       effectiveScoreBps: m.effectiveScoreBps,
       classicalSource: m.classicalSource,
     })),
-    engineVersion: pkg.version || "0.6.0",
+    engineVersion: pkg.version || "0.7.0",
     runDateUtc: new Date().toISOString(),
   };
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });

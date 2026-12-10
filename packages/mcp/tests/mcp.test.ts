@@ -46,7 +46,7 @@ describe('sovana-mcp — Zero-Dependency Deterministic MCP Server', () => {
     };
     expect(initRes.serverInfo.name).toBe(MCP_SERVER_NAME);
     expect(initRes.serverInfo.version).toBe(MCP_SERVER_VERSION);
-    expect(initRes.serverInfo.version).toBe('0.6.0');
+    expect(initRes.serverInfo.version).toBe('0.7.0');
     expect(initRes.protocolVersion).toBe('2025-03-26');
 
     // Notifications return null (no response emitted)

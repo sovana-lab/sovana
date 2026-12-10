@@ -289,8 +289,8 @@ try {
   if (replies[0].result.serverInfo.version !== version) {
     throw new Error(`Packed MCP server version mismatch: ${replies[0].result.serverInfo.version}`);
   }
-  if (replies[1].result.tools.length !== 15) {
-    throw new Error(`Expected 15 MCP tools, got ${replies[1].result.tools.length}`);
+  if (replies[1].result.tools.length !== 16) {
+    throw new Error(`Expected 16 MCP tools, got ${replies[1].result.tools.length}`);
   }
   for (let i = 2; i < replies.length; i++) {
     if (replies[i].result.isError) {
@@ -398,7 +398,7 @@ try {
   }
 
   console.log(
-    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 15 tools + standalone Rust/WASM SVNEPH02 JPL DE440s + Jyotish D1/D9/D10/Vimshottari + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + sweep_past_years + rectify_birth_hour + manage_dossier opt-in guard + --sync-context verified outside monorepo)`,
+    `Standalone packed tarball & offline npx smoke test PASSED — sovana-mcp@${version} (all 16 tools + standalone Rust/WASM SVNEPH02 JPL DE440s + QiMen + Jyotish D1/D9/D10/Vimshottari + 3 Ziwei silos + 3-mode Hợp Bàn + Trạch Nhật + sweep_past_years + rectify_birth_hour + manage_dossier opt-in guard + --sync-context verified outside monorepo)`,
   );
 } finally {
   rmSync(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

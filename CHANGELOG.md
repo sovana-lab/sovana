@@ -4,6 +4,12 @@ All notable changes to **SOVANA** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-10
+
+### Features
+- **QiMen Dun Jia (`cast_qimen_chart`)**: Added Chai Bu QiMen Dun Jia engine across Rust, WASM, TypeScript, and MCP (now **16** local MCP tools and **12** remote Zero-PII MCP tools).
+- **Full-Rust Zi Wei Diagnosis & Calibrated BaZi 116**: Ported Zi Wei diagnosis and calibrated BaZi strength/Yong Shen scoring (116-case benchmark) into the unified Rust/WASM core.
+
 ## [0.6.0] - 2026-12-09
 
 ### Architecture & Rust Single-Source-of-Truth

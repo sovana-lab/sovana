@@ -1,6 +1,6 @@
 {
   "name": "sovana-solver",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Zero-dependency Stratified Forward-Chaining DAG Solver with Paraconsistent Conflict Tracking and Shannon-Entropy Anti-Barnum Bayesian Rectification.",
   "license": "AGPL-3.0-only",
   "author": "nguyenthanhthe",

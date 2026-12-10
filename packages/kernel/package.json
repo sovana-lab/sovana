@@ -1,6 +1,6 @@
 {
   "name": "sovana-kernel",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Deterministic Finite-Ring (Z10 x Z12) multi-dialect symbolic kernel for Ziwei (Nam Phai, Toan Thu, & Bac Phai Phi Tinh), Bazi, and Liuyao ChartIR.",
   "license": "AGPL-3.0-only",
   "author": "nguyenthanhthe",
