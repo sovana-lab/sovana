@@ -2558,7 +2558,7 @@ mod calibration_tests {
         let mut prior = vec![1.0; 12];
         prior[3] = 100.0;
         prior[5] = 100.0;
-        let mut state = create_initial_rectification_state(Some(
+        let state = create_initial_rectification_state(Some(
             &sovana_solver::types::InitRectificationOptions {
                 candidate_branches: Some((0..12).collect()),
                 prior_weights: Some(sovana_solver::types::PriorWeightsInput::Array(prior)),
@@ -2567,7 +2567,7 @@ mod calibration_tests {
             },
         ))
         .expect("init state");
-        state.asked_question_ids.push("Q_ASKED".to_string());
+        let state = answer_question(&state, "Q_ASKED", "Q_ASKED_NA", &bank).expect("apply neutral answer");
 
         let selected = select_next_question_with_disambiguation(&state, &bank)
             .expect("select next")
