@@ -50,6 +50,32 @@ fn resolve_intl_offset_seconds(
     let tz = Tz::from_str(iana_time_zone)
         .map_err(|_| format!("Unknown IANA timezone: {iana_time_zone}"))?;
 
+    if let Some(naive) = chrono::NaiveDate::from_ymd_opt(year, month, day)
+        .and_then(|d| d.and_hms_opt(hour, minute, second))
+    {
+        use chrono::{LocalResult, Offset, TimeZone};
+        match tz.from_local_datetime(&naive) {
+            LocalResult::Single(dt) => {
+                let off = dt.offset().fix().local_minus_utc() as i64;
+                let ts_ms = dt.timestamp_millis();
+                let off_minus = chrono::DateTime::from_timestamp_millis(ts_ms - 3_600_000)
+                    .map(|t| t.with_timezone(&tz).offset().fix().local_minus_utc() as i64)
+                    .unwrap_or(off);
+                let off_plus = chrono::DateTime::from_timestamp_millis(ts_ms + 3_600_000)
+                    .map(|t| t.with_timezone(&tz).offset().fix().local_minus_utc() as i64)
+                    .unwrap_or(off);
+                return Ok((off, off_minus != off || off_plus != off));
+            }
+            LocalResult::Ambiguous(earliest, _latest) => {
+                let off = earliest.offset().fix().local_minus_utc() as i64;
+                return Ok((off, true));
+            }
+            LocalResult::None => {
+                // Spring-forward gap: fall through to iterative offset resolution with ambiguous=true.
+            }
+        }
+    }
+
     let wall_utc_ms = epoch_day_from_civil(year, month, day) * 86_400_000
         + ((hour as i64) * 3600 + (minute as i64) * 60 + second as i64) * 1000;
 

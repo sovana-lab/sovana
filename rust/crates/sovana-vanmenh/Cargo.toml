@@ -1,0 +1,17 @@
+[package]
+name = "sovana-vanmenh"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure-Rust backend compute engines for Vận Mệnh (numerology, 3-tradition convergence, invariant 3-pillar sanitizer, expert scoring & synthesis) compiled into the single sovana-wasm binary"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sovana-east = { path = "../sovana-east" }
+sovana-geo-time = { path = "../sovana-geo-time" }
+sovana-solver = { path = "../sovana-solver" }
+unicode-normalization = "0.1"

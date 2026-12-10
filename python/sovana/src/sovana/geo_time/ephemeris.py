@@ -15,20 +15,58 @@ HEADER_STRUCT = struct.Struct("<8sHHhhIIBB6x")
 INT64_STRUCT = struct.Struct("<q")
 
 STEMS_VI = (
-    "Giáp", "Ất", "Bính", "Đinh", "Mậu",
-    "Kỷ", "Canh", "Tân", "Nhâm", "Quý",
+    "Giáp",
+    "Ất",
+    "Bính",
+    "Đinh",
+    "Mậu",
+    "Kỷ",
+    "Canh",
+    "Tân",
+    "Nhâm",
+    "Quý",
 )
 
 BRANCHES_VI = (
-    "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ",
-    "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi",
+    "Tý",
+    "Sửu",
+    "Dần",
+    "Mão",
+    "Thìn",
+    "Tỵ",
+    "Ngọ",
+    "Mùi",
+    "Thân",
+    "Dậu",
+    "Tuất",
+    "Hợi",
 )
 
 SOLAR_TERMS_VI = (
-    "Xuân Phân", "Thanh Minh", "Cốc Vũ", "Lập Hạ", "Tiểu Mãn", "Mang Chủng",
-    "Hạ Chí", "Tiểu Thử", "Đại Thử", "Lập Thu", "Xử Thử", "Bạch Lộ",
-    "Thu Phân", "Hàn Lộ", "Sương Giáng", "Lập Đông", "Tiểu Tuyết", "Đại Tuyết",
-    "Đông Chí", "Tiểu Hàn", "Đại Hàn", "Lập Xuân", "Vũ Thủy", "Kinh Trập",
+    "Xuân Phân",
+    "Thanh Minh",
+    "Cốc Vũ",
+    "Lập Hạ",
+    "Tiểu Mãn",
+    "Mang Chủng",
+    "Hạ Chí",
+    "Tiểu Thử",
+    "Đại Thử",
+    "Lập Thu",
+    "Xử Thử",
+    "Bạch Lộ",
+    "Thu Phân",
+    "Hàn Lộ",
+    "Sương Giáng",
+    "Lập Đông",
+    "Tiểu Tuyết",
+    "Đại Tuyết",
+    "Đông Chí",
+    "Tiểu Hàn",
+    "Đại Hàn",
+    "Lập Xuân",
+    "Vũ Thủy",
+    "Kinh Trập",
 )
 
 

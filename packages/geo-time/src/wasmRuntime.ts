@@ -107,8 +107,14 @@ export function getNodeSovanaWasmEngine(): SovanaWasmEngineBindings {
     (rel) => new Uint8Array(fs.readFileSync(path.join(specDir, rel))),
   );
   const engine = new mod.SovanaWasmEngine(...buffers);
-  const svneph02Path = path.join(specDir, 'ephemeris/svneph02_1900_2100.bin');
-  if (fs.existsSync(svneph02Path)) {
+  const svnephCandidates = [
+    ...(process.env.SOVANA_SVNEPH02_PATH ? [process.env.SOVANA_SVNEPH02_PATH] : []),
+    path.join(specDir, 'ephemeris/svneph02_1900_2100.bin'),
+    path.resolve(pkgRoot, '../sovana-mcp/dist/runtime/specs/ephemeris/svneph02_1900_2100.bin'),
+    path.resolve(pkgRoot, '../mcp/dist/runtime/specs/ephemeris/svneph02_1900_2100.bin'),
+  ];
+  const svneph02Path = svnephCandidates.find((p) => fs.existsSync(p));
+  if (svneph02Path) {
     engine.loadWesternEphemeris(new Uint8Array(fs.readFileSync(svneph02Path)));
   }
 

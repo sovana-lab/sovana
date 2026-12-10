@@ -18,5 +18,6 @@ sovana-east = { path = "../sovana-east" }
 sovana-ephemeris = { path = "../sovana-ephemeris" }
 sovana-geo-time = { path = "../sovana-geo-time" }
 sovana-solver = { path = "../sovana-solver" }
+sovana-vanmenh = { path = "../sovana-vanmenh" }
 sovana-west = { path = "../sovana-west" }
 wasm-bindgen = "0.2"

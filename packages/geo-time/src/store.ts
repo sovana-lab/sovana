@@ -35,6 +35,7 @@ export interface SovanaWasmEngineBindings {
   castZiweiChart(inputJson: string): string;
   castBaziChart(inputJson: string): string;
   castLiuyaoChart(inputJson: string): string;
+  castQimenChart(inputJson: string): string;
   deriveMaiHoaLines(temporalJson: string): string;
   computeEmpiricalForks(inputJson: string): string;
   getLuuNguyetStemIndex(inputJson: string): string;
@@ -55,6 +56,19 @@ export interface SovanaWasmEngineBindings {
   compileJyotishChart(inputJson: string): string;
   computeSolarReturn(inputJson: string): string;
   computeLunarReturn(inputJson: string): string;
+  deltaTSeconds(decimalYear: number): number;
+  meeusEquationOfTimeSeconds(unixMs: number): number;
+  detectPalaceTuHoa(inputJson: string): string;
+  buildPhiCungMatrix(inputJson: string): string;
+  resolveLaiNhanCung(inputJson: string): string;
+  analyzeLiuyaoFocusTarget(inputJson: string): string;
+  computeCertaintyPriorWeights(inputJson: string): string;
+  evalChartPredicate(inputJson: string): string;
+  extractChartRectificationFeatures(chartJson: string): string;
+  validateQuestionBank(bankJson: string): string;
+  mcpToolDefinitionsJson(): string;
+  callMcpTool(toolName: string, argsJson: string): string;
+  vanmenhDispatch(op: string, payloadJson: string): string;
 }
 
 let activeLoaders: GeoTimeDataLoaders | null = null;

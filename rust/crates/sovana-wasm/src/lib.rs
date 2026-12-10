@@ -3,11 +3,14 @@
 //! never shipped to client browsers.
 
 pub mod core;
+pub mod mcp_dispatch;
 
 pub use core::{
     EastSpecBuffers, SovanaEngineCore, SovanaWestEngineCore, canonical_json_str,
-    cast_qimen_chart_from_temporal_str, sha256_canonical_str,
+    cast_qimen_chart_from_temporal_str, delta_t_seconds_val, meeus_eot_seconds_val,
+    sha256_canonical_str,
 };
+pub use mcp_dispatch::MCP_TOOL_DEFINITIONS_JSON;
 
 use wasm_bindgen::prelude::*;
 
@@ -28,6 +31,21 @@ pub fn sha256_canonical_wasm(input_json: &str) -> Result<String, JsError> {
 #[wasm_bindgen(js_name = "castQimenChartFromTemporal")]
 pub fn cast_qimen_chart_from_temporal_wasm(temporal_json: &str) -> Result<String, JsError> {
     cast_qimen_chart_from_temporal_str(temporal_json).map_err(to_js_err)
+}
+
+#[wasm_bindgen(js_name = "mcpToolDefinitionsJson")]
+pub fn mcp_tool_definitions_json_wasm() -> String {
+    MCP_TOOL_DEFINITIONS_JSON.to_string()
+}
+
+#[wasm_bindgen(js_name = "deltaTSeconds")]
+pub fn delta_t_seconds_wasm(decimal_year: f64) -> f64 {
+    delta_t_seconds_val(decimal_year)
+}
+
+#[wasm_bindgen(js_name = "meeusEquationOfTimeSeconds")]
+pub fn meeus_equation_of_time_seconds_wasm(unix_ms: f64) -> f64 {
+    meeus_eot_seconds_val(unix_ms as i64)
 }
 
 #[wasm_bindgen]
@@ -366,6 +384,81 @@ impl SovanaWasmEngine {
     pub fn compute_lunar_return(&self, input_json: &str) -> Result<String, JsError> {
         self.inner
             .compute_lunar_return(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "deltaTSeconds")]
+    pub fn delta_t_seconds(&self, decimal_year: f64) -> f64 {
+        delta_t_seconds_val(decimal_year)
+    }
+
+    #[wasm_bindgen(js_name = "meeusEquationOfTimeSeconds")]
+    pub fn meeus_equation_of_time_seconds(&self, unix_ms: f64) -> f64 {
+        meeus_eot_seconds_val(unix_ms as i64)
+    }
+
+    #[wasm_bindgen(js_name = "detectPalaceTuHoa")]
+    pub fn detect_palace_tu_hoa(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.detect_palace_tu_hoa(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "buildPhiCungMatrix")]
+    pub fn build_phi_cung_matrix(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.build_phi_cung_matrix(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "resolveLaiNhanCung")]
+    pub fn resolve_lai_nhan_cung(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.resolve_lai_nhan_cung(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "analyzeLiuyaoFocusTarget")]
+    pub fn analyze_liuyao_focus_target(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .analyze_liuyao_focus_target(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "computeCertaintyPriorWeights")]
+    pub fn compute_certainty_prior_weights(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner
+            .compute_certainty_prior_weights(input_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "evalChartPredicate")]
+    pub fn eval_chart_predicate(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.eval_chart_predicate(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "extractChartRectificationFeatures")]
+    pub fn extract_chart_rectification_features(&self, chart_json: &str) -> Result<String, JsError> {
+        self.inner
+            .extract_chart_rectification_features(chart_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "validateQuestionBank")]
+    pub fn validate_question_bank(&self, bank_json: &str) -> Result<String, JsError> {
+        self.inner.validate_question_bank(bank_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "mcpToolDefinitionsJson")]
+    pub fn mcp_tool_definitions_json(&self) -> String {
+        MCP_TOOL_DEFINITIONS_JSON.to_string()
+    }
+
+    #[wasm_bindgen(js_name = "callMcpTool")]
+    pub fn call_mcp_tool(&self, tool_name: &str, args_json: &str) -> Result<String, JsError> {
+        self.inner
+            .call_mcp_tool(tool_name, args_json)
+            .map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "vanmenhDispatch")]
+    pub fn vanmenh_dispatch(&self, op: &str, payload_json: &str) -> Result<String, JsError> {
+        self.inner
+            .vanmenh_dispatch(op, payload_json)
             .map_err(to_js_err)
     }
 }

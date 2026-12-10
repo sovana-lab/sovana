@@ -78,10 +78,7 @@ def _normalize_ziwei_axiom(raw: dict[str, Any], expected_silo: ZiweiSilo) -> Ziw
                 trang_sinh_start_by_cuc[str(k)] = int(v)
     elif isinstance(raw_ts, dict):
         stages_candidate = (
-            raw_ts.get("stages")
-            or raw_ts.get("names")
-            or raw_ts.get("ring")
-            or raw_ts.get("stars")
+            raw_ts.get("stages") or raw_ts.get("names") or raw_ts.get("ring") or raw_ts.get("stars")
         )
         if isinstance(stages_candidate, list):
             trang_sinh_stages = [str(x) for x in stages_candidate]
@@ -141,9 +138,7 @@ def _normalize_ziwei_axiom(raw: dict[str, Any], expected_silo: ZiweiSilo) -> Ziw
         phi_tinh_meta = ZiweiPhiTinhMetaSpec(
             luc_noi_cung=tuple(str(x) for x in raw_meta.get("lucNoiCung", ())),
             luc_ngoai_cung=tuple(str(x) for x in raw_meta.get("lucNgoaiCung", ())),
-            the_role_vi={
-                str(k): str(v) for k, v in (raw_meta.get("theRoleVi") or {}).items()
-            },
+            the_role_vi={str(k): str(v) for k, v in (raw_meta.get("theRoleVi") or {}).items()},
             palace_display_aliases=aliases,
             tu_mo_branches=tuple(int(x) for x in raw_meta.get("tuMoBranches", ())),
             kho_palace_names=tuple(str(x) for x in raw_meta.get("khoPalaceNames", ())),
@@ -272,13 +267,9 @@ def _normalize_bazi_axiom(raw: dict[str, Any]) -> BaziAxiomSpec:
                 (int(x[0]), int(x[1]), str(x[2]), str(x[3]) if x[3] is not None else None)
                 for x in raw_ic["lucHop"]
             ),
-            tam_hop=tuple(
-                (int(x[0]), int(x[1]), int(x[2]), str(x[3]))
-                for x in raw_ic["tamHop"]
-            ),
+            tam_hop=tuple((int(x[0]), int(x[1]), int(x[2]), str(x[3])) for x in raw_ic["tamHop"]),
             tam_hoi=tuple(
-                (int(x[0]), int(x[1]), int(x[2]), str(x[3]), str(x[4]))
-                for x in raw_ic["tamHoi"]
+                (int(x[0]), int(x[1]), int(x[2]), str(x[3]), str(x[4])) for x in raw_ic["tamHoi"]
             ),
             luc_hai=tuple((int(x[0]), int(x[1])) for x in raw_ic["lucHai"]),
             tuong_pha=tuple((int(x[0]), int(x[1]), bool(x[2])) for x in raw_ic["tuongPha"]),
@@ -292,17 +283,13 @@ def _normalize_bazi_axiom(raw: dict[str, Any]) -> BaziAxiomSpec:
         seasonal_multiplier_bps=seasonal_multiplier_bps,
         cung_thong_bao_giam_dieu_hau=cung_thong,
         branch_elements_vi=tuple(str(x) for x in raw.get("branchElementsVi", ())),
-        climate_audit_notes={
-            str(k): str(v) for k, v in raw.get("climateAuditNotes", {}).items()
-        },
+        climate_audit_notes={str(k): str(v) for k, v in raw.get("climateAuditNotes", {}).items()},
         default_climate_audit_note=str(raw.get("defaultClimateAuditNote", "")),
         trang_sinh_start_by_stem=tuple(int(x) for x in raw.get("trangSinhStartByStem", ())),
         trang_sinh_stages_vi=tuple(str(x) for x in raw.get("trangSinhStagesVi", ())),
         month_phase_by_diff=tuple(str(x) for x in raw.get("monthPhaseByDiff", ())),
         than_sat_catalog=than_sat_cat,
-        phu_uc_templates_vi={
-            str(k): str(v) for k, v in raw.get("phuUcTemplatesVi", {}).items()
-        },
+        phu_uc_templates_vi={str(k): str(v) for k, v in raw.get("phuUcTemplatesVi", {}).items()},
         interactions_catalog=inter_cat,
         special_pattern_labels_vi={
             str(k): str(v) for k, v in raw.get("specialPatternLabelsVi", {}).items()
@@ -418,9 +405,7 @@ def _normalize_liuyao_axiom(raw: dict[str, Any]) -> LiuyaoAxiomSpec:
         tien_than_pairs=tuple(str(x) for x in raw.get("tienThanPairs", ())),
         thoai_than_pairs=tuple(str(x) for x in raw.get("thoaiThanPairs", ())),
         transformation_labels=tuple(str(x) for x in raw.get("transformationLabels", ())),
-        phuc_than_reasons_vi={
-            str(k): str(v) for k, v in raw.get("phucThanReasonsVi", {}).items()
-        },
+        phuc_than_reasons_vi={str(k): str(v) for k, v in raw.get("phucThanReasonsVi", {}).items()},
     )
 
 

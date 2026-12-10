@@ -272,5 +272,3 @@ class HopBanReportIR(SovanaModel):
     hon_nhan: HopBanModeEvaluationIR
     hop_tac: HopBanModeEvaluationIR
     cha_me_con_cai: HopBanModeEvaluationIR
-
-

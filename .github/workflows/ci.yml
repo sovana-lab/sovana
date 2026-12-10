@@ -58,6 +58,9 @@ jobs:
       - name: Build Rust/WASM Node bindings
         run: node rust/crates/sovana-wasm/scripts/build-node-wasm.mjs
 
+      - name: Build Rust/PyO3 native Python extension
+        run: cargo build --manifest-path rust/Cargo.toml --release -p sovana-py --features extension-module
+
       - name: Build TypeScript packages
         run: pnpm build
 
