@@ -713,7 +713,10 @@ pub fn select_next_question_with_disambiguation(
         let top2_split_score = (0.5 * tv_distance).min(1.0);
         // Mild cross-domain diversity bonus so multi-turn rectification probes
         // orthogonal axes (timeline, kinship, somatic) instead of repeating one domain.
-        let category_diversity_bonus = if !asked_categories.contains(&q.category) {
+        // Only apply when the question carries real discriminative signal so a
+        // zero-information question can never outrank an informative one.
+        let has_signal = info_gain_bits > 0.02 || top2_split_score >= 0.15;
+        let category_diversity_bonus = if has_signal && !asked_categories.contains(&q.category) {
             0.10
         } else {
             0.0
@@ -1587,19 +1590,42 @@ pub fn build_server_rectification_payload(
         && has_sufficient_evidence
         && !has_answer_contradiction;
 
-    let status = if manual_locked_branch.is_some() {
+    let provisional_status = if manual_locked_branch.is_some() {
         "LOCKED"
     } else if effective_hospital_verified {
         "HOSPITAL_VERIFIED"
     } else if has_strong_statistical_lock {
         "LOCKED"
     } else if state.status == RectificationStatus::InvariantIntersection
-        || (has_answer_contradiction && state.answers.len() >= state.max_questions)
         || state.answers.len() >= state.max_questions
     {
         "INVARIANT_INTERSECTION"
     } else {
         "IN_PROGRESS"
+    };
+
+    let selection = if provisional_status == "IN_PROGRESS" {
+        if state.status == RectificationStatus::Active {
+            select_next_question_with_disambiguation(state, compiled_bank)?
+        } else {
+            // Raw solver state may have reached `Locked` on 1 answer or despite contradiction;
+            // keep selecting a corroborating question until `has_strong_statistical_lock`
+            // or `max_questions` is satisfied.
+            let mut active_view = state.clone();
+            active_view.status = RectificationStatus::Active;
+            select_next_question_with_disambiguation(&active_view, compiled_bank)?
+        }
+    } else {
+        None
+    };
+
+    // If the session was held in IN_PROGRESS (e.g. insufficient evidence or contradiction)
+    // but no eligible questions remain in the bank, transition cleanly to INVARIANT_INTERSECTION
+    // rather than stalling with status=IN_PROGRESS and nextQuestion=None.
+    let status = if provisional_status == "IN_PROGRESS" && selection.is_none() {
+        "INVARIANT_INTERSECTION"
+    } else {
+        provisional_status
     };
 
     let is_inconclusive = if manual_locked_branch.is_some()
@@ -1613,21 +1639,6 @@ pub fn build_server_rectification_payload(
             || raw_top1_to_top2_ratio < 1.5
             || entropy_bits > 1.5
             || raw_top_probability_pct < 60.0
-    };
-
-    let selection = if status == "IN_PROGRESS" {
-        if state.status == RectificationStatus::Active {
-            select_next_question_with_disambiguation(state, compiled_bank)?
-        } else {
-            // Raw solver state may have reached `Locked` on 1 answer or despite contradiction;
-            // keep selecting a corroborating question until `has_strong_statistical_lock`
-            // or `max_questions` is satisfied.
-            let mut active_view = state.clone();
-            active_view.status = RectificationStatus::Active;
-            select_next_question_with_disambiguation(&active_view, compiled_bank)?
-        }
-    } else {
-        None
     };
 
     let posteriors: Vec<ServerCandidatePosterior> = state
@@ -1804,12 +1815,10 @@ pub fn apply_server_rectification_answers(
         if state.answers.len() >= state.max_questions {
             break;
         }
-        // Keep applying user-supplied answers even if the raw solver crossed the
-        // 80% threshold on answer #1, because `build_server_rectification_payload`
-        // requires >=2 substantive evidence traces before locking.
-        if state.status != RectificationStatus::Active && state.answers.len() >= 2 {
-            break;
-        }
+        // Apply all user-submitted answers up to `max_questions` even if the raw
+        // solver crossed the 80% threshold earlier, because the server payload
+        // guard may hold the session IN_PROGRESS (e.g. NA answers leaving <2
+        // substantive traces, or answer contradiction requiring corroboration).
         state = answer_question(&state, &ans.question_id, &ans.option_id, &session.compiled_bank)?;
     }
     Ok(state)
@@ -2261,5 +2270,253 @@ mod calibration_tests {
         .expect("payload with life event");
         assert_eq!(payload.status, "LOCKED", "life event + 1 confirming answer = 2 traces -> locks");
         assert_eq!(payload.top_branch_index, 4);
+    }
+
+    #[test]
+    fn na_plus_substantive_answer_applies_third_answer_without_looping() {
+        let bank = vec![
+            make_synthetic_question("Q1", RectificationCategory::KinshipTopology, &[3], &[5]),
+            make_synthetic_question("Q2", RectificationCategory::RetrodictiveTimeline, &[3], &[5]),
+            make_synthetic_question("Q3", RectificationCategory::SomaticMedical, &[3], &[5]),
+        ];
+        let mut prior = vec![1.0; 12];
+        prior[3] = 100.0;
+        prior[4] = 100.0;
+        prior[5] = 100.0;
+        let init_state = create_initial_rectification_state(Some(
+            &sovana_solver::types::InitRectificationOptions {
+                candidate_branches: Some((0..12).collect()),
+                prior_weights: Some(sovana_solver::types::PriorWeightsInput::Array(prior)),
+                max_questions: Some(5),
+                user_age: Some(20.0),
+            },
+        ))
+        .expect("init state");
+        let init_h = init_state.entropy_millibits;
+        let session = RectificationSession {
+            state: init_state,
+            compiled_bank: bank.clone(),
+            chart_features: vec![],
+        };
+
+        // Q1 = NA, Q2 = A -> raw solver Locked, but only 1 substantive trace -> must stay IN_PROGRESS
+        let state_2 = apply_server_rectification_answers(
+            &session,
+            &[
+                ValidatedRectificationAnswer {
+                    question_id: "Q1".to_string(),
+                    option_id: "Q1_NA".to_string(),
+                },
+                ValidatedRectificationAnswer {
+                    question_id: "Q2".to_string(),
+                    option_id: "Q2_A".to_string(),
+                },
+            ],
+        )
+        .expect("apply 2 answers");
+        assert_eq!(state_2.status, RectificationStatus::Locked);
+
+        let axis_map = HashMap::new();
+        let payload_2 = build_server_rectification_payload(
+            &state_2,
+            init_h,
+            false,
+            None,
+            0,
+            &bank,
+            &axis_map,
+            BirthTimeCertaintyMode::TimeWindow,
+            false,
+            None,
+            None,
+            None,
+            false,
+        )
+        .expect("payload 2");
+        assert_eq!(payload_2.status, "IN_PROGRESS", "1 NA + 1 substantive = 1 trace -> must not lock");
+        assert_eq!(
+            payload_2.next_question.as_ref().map(|q| q.id.as_str()),
+            Some("Q3"),
+            "must offer Q3 for corroboration"
+        );
+
+        // User answers Q3 -> MUST be applied (previously dropped by answers.len() >= 2 break!)
+        let state_3 = apply_server_rectification_answers(
+            &session,
+            &[
+                ValidatedRectificationAnswer {
+                    question_id: "Q1".to_string(),
+                    option_id: "Q1_NA".to_string(),
+                },
+                ValidatedRectificationAnswer {
+                    question_id: "Q2".to_string(),
+                    option_id: "Q2_A".to_string(),
+                },
+                ValidatedRectificationAnswer {
+                    question_id: "Q3".to_string(),
+                    option_id: "Q3_A".to_string(),
+                },
+            ],
+        )
+        .expect("apply 3 answers");
+        assert_eq!(state_3.answers.len(), 3, "3rd answer must not be dropped");
+
+        let payload_3 = build_server_rectification_payload(
+            &state_3,
+            init_h,
+            false,
+            None,
+            0,
+            &bank,
+            &axis_map,
+            BirthTimeCertaintyMode::TimeWindow,
+            false,
+            None,
+            None,
+            None,
+            false,
+        )
+        .expect("payload 3");
+        assert_eq!(payload_3.status, "LOCKED", "2 substantive answers after NA should lock");
+        assert_eq!(payload_3.top_branch_index, 3);
+    }
+
+    #[test]
+    fn exhausted_bank_while_held_in_progress_transitions_to_invariant_intersection() {
+        // Bank has only 1 question, max_questions = 5, 1 answer reaches raw Locked
+        // with only 1 substantive trace -> no more eligible questions -> INVARIANT_INTERSECTION
+        let bank = vec![make_synthetic_question(
+            "Q1",
+            RectificationCategory::KinshipTopology,
+            &[3],
+            &[5],
+        )];
+        let mut prior = vec![1.0; 12];
+        prior[3] = 100.0;
+        prior[4] = 100.0;
+        prior[5] = 100.0;
+        let init_state = create_initial_rectification_state(Some(
+            &sovana_solver::types::InitRectificationOptions {
+                candidate_branches: Some((0..12).collect()),
+                prior_weights: Some(sovana_solver::types::PriorWeightsInput::Array(prior)),
+                max_questions: Some(5),
+                user_age: Some(20.0),
+            },
+        ))
+        .expect("init state");
+        let init_h = init_state.entropy_millibits;
+        let session = RectificationSession {
+            state: init_state,
+            compiled_bank: bank.clone(),
+            chart_features: vec![],
+        };
+        let state_1 = apply_server_rectification_answers(
+            &session,
+            &[ValidatedRectificationAnswer {
+                question_id: "Q1".to_string(),
+                option_id: "Q1_A".to_string(),
+            }],
+        )
+        .expect("apply 1 answer");
+
+        let axis_map = HashMap::new();
+        let payload = build_server_rectification_payload(
+            &state_1,
+            init_h,
+            false,
+            None,
+            0,
+            &bank,
+            &axis_map,
+            BirthTimeCertaintyMode::TimeWindow,
+            false,
+            None,
+            None,
+            None,
+            false,
+        )
+        .expect("payload");
+        assert_eq!(
+            payload.status, "INVARIANT_INTERSECTION",
+            "must not stall in IN_PROGRESS when no eligible questions remain"
+        );
+        assert!(payload.next_question.is_none());
+        assert!(payload.is_inconclusive);
+    }
+
+    #[test]
+    fn diversity_bonus_never_elevates_zero_information_question_over_informative_one() {
+        // Flat zero-info question in unasked category
+        let mut flat_mat = BTreeMap::new();
+        flat_mat.insert("Q_FLAT_A".to_string(), LikelihoodRow::Array(vec![460_000.0; 12]));
+        flat_mat.insert("Q_FLAT_B".to_string(), LikelihoodRow::Array(vec![460_000.0; 12]));
+        flat_mat.insert("Q_FLAT_NA".to_string(), LikelihoodRow::Array(vec![80_000.0; 12]));
+        let q_flat = RectificationQuestion {
+            id: "Q_FLAT".to_string(),
+            category: RectificationCategory::SomaticMedical,
+            age_cohort: None,
+            min_age: Some(18.0),
+            max_age: None,
+            prompt_vi: "Flat question".to_string(),
+            options: vec![
+                RectificationOption { id: "Q_FLAT_A".to_string(), label_vi: "A".to_string() },
+                RectificationOption { id: "Q_FLAT_B".to_string(), label_vi: "B".to_string() },
+                RectificationOption { id: "Q_FLAT_NA".to_string(), label_vi: "NA".to_string() },
+            ],
+            likelihood_matrix_micro: LikelihoodMatrixInput::ByOption(flat_mat),
+            chart_predicates: None,
+        };
+
+        // Mildly informative question in already-asked category (KinshipTopology)
+        let mut info_mat = BTreeMap::new();
+        let mut row_a = vec![460_000.0; 12];
+        let mut row_b = vec![460_000.0; 12];
+        row_a[3] = 560_000.0;
+        row_b[3] = 360_000.0;
+        row_a[5] = 360_000.0;
+        row_b[5] = 560_000.0;
+        info_mat.insert("Q_INFO_A".to_string(), LikelihoodRow::Array(row_a));
+        info_mat.insert("Q_INFO_B".to_string(), LikelihoodRow::Array(row_b));
+        info_mat.insert("Q_INFO_NA".to_string(), LikelihoodRow::Array(vec![80_000.0; 12]));
+        let q_info = RectificationQuestion {
+            id: "Q_INFO".to_string(),
+            category: RectificationCategory::KinshipTopology,
+            age_cohort: None,
+            min_age: Some(18.0),
+            max_age: None,
+            prompt_vi: "Informative question".to_string(),
+            options: vec![
+                RectificationOption { id: "Q_INFO_A".to_string(), label_vi: "A".to_string() },
+                RectificationOption { id: "Q_INFO_B".to_string(), label_vi: "B".to_string() },
+                RectificationOption { id: "Q_INFO_NA".to_string(), label_vi: "NA".to_string() },
+            ],
+            likelihood_matrix_micro: LikelihoodMatrixInput::ByOption(info_mat),
+            chart_predicates: None,
+        };
+
+        let q_asked = make_synthetic_question("Q_ASKED", RectificationCategory::KinshipTopology, &[3], &[5]);
+        let bank = vec![q_asked, q_flat, q_info];
+
+        let mut prior = vec![1.0; 12];
+        prior[3] = 100.0;
+        prior[5] = 100.0;
+        let mut state = create_initial_rectification_state(Some(
+            &sovana_solver::types::InitRectificationOptions {
+                candidate_branches: Some((0..12).collect()),
+                prior_weights: Some(sovana_solver::types::PriorWeightsInput::Array(prior)),
+                max_questions: Some(5),
+                user_age: Some(25.0),
+            },
+        ))
+        .expect("init state");
+        state.asked_question_ids.push("Q_ASKED".to_string());
+
+        let selected = select_next_question_with_disambiguation(&state, &bank)
+            .expect("select next")
+            .expect("some question");
+        assert_eq!(
+            selected.question_id, "Q_INFO",
+            "zero-info question in unasked category must not beat an informative question"
+        );
     }
 }
