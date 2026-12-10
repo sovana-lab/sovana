@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal
+from typing import Any
 
 from sovana.geo_time.ephemeris import BRANCHES_VI, floor_mod, js_round
 from sovana.geo_time.models import SovanaModel
-from sovana.kernel.models import ZiweiChartIR
-from sovana.kernel.sihua import find_ziwei_palace, normalize_palace_key
 from sovana.rust_bridge import get_rust_engine, to_plain, to_rust_json
 from sovana.solver.data import load_public_rectification_questions_raw
 from sovana.solver.models import (
@@ -18,7 +17,6 @@ from sovana.solver.models import (
     ChartPredicate,
     ChartRectificationFeatures,
     InvariantIntersectionReport,
-    MenhBranchGroup,
     QuestionSelectionResult,
     RectificationCandidate,
     RectificationQuestion,
@@ -29,11 +27,6 @@ from sovana.solver.models import (
 
 MICRO_SCALE = 1_000_000
 _ALLOWED_CATEGORIES = frozenset(("RETRODICTIVE_TIMELINE", "SOMATIC_MEDICAL", "KINSHIP_TOPOLOGY"))
-_MENH_GROUP_BRANCHES: dict[MenhBranchGroup, tuple[int, ...]] = {
-    "TU_CHINH": (0, 3, 6, 9),
-    "TU_MO": (1, 4, 7, 10),
-    "TU_SINH": (2, 5, 8, 11),
-}
 
 
 def normalize_micro_probs(weights: Sequence[int]) -> list[int]:
@@ -47,13 +40,11 @@ def normalize_micro_probs(weights: Sequence[int]) -> list[int]:
     quotients: list[int] = []
     remainders: list[tuple[int, int]] = []
     for i, w in enumerate(eff):
-        scaled = w * MICRO_SCALE
-        q, r = divmod(scaled, eff_sum)
+        q, r = divmod(w * MICRO_SCALE, eff_sum)
         quotients.append(q)
         remainders.append((r, i))
-    deficit = MICRO_SCALE - sum(quotients)
     remainders.sort(key=lambda item: (-item[0], item[1]))
-    for k in range(deficit):
+    for k in range(MICRO_SCALE - sum(quotients)):
         quotients[remainders[k][1]] += 1
     return quotients
 
@@ -62,8 +53,8 @@ def compute_entropy_millibits(probs_micro: Sequence[int]) -> int:
     h = 0.0
     for p in probs_micro:
         if p > 0:
-            ratio = p / MICRO_SCALE
-            h -= ratio * math.log2(ratio)
+            r = p / MICRO_SCALE
+            h -= r * math.log2(r)
     return js_round(max(0.0, h) * 1000.0)
 
 
@@ -74,26 +65,6 @@ def load_public_rectification_questions() -> list[RectificationQuestion]:
 
 
 PUBLIC_RECTIFICATION_QUESTIONS: list[RectificationQuestion] = load_public_rectification_questions()
-
-
-def _get_raw_likelihood(q: RectificationQuestion, opt_idx: int, opt_id: str, branch: int) -> float:
-    b = floor_mod(branch, 12)
-    mat = q.likelihood_matrix_micro
-    if isinstance(mat, list):
-        if opt_idx >= len(mat) or b >= len(mat[opt_idx]):
-            raise ValueError(f"Missing likelihood for '{q.id}' option '{opt_id}' branch {b}")
-        return float(mat[opt_idx][b])
-    entry = mat.get(opt_id)
-    if entry is None:
-        raise ValueError(f"Missing likelihood row for '{q.id}' option '{opt_id}'")
-    if isinstance(entry, list):
-        if b >= len(entry):
-            raise ValueError(f"Likelihood array for '{q.id}' option '{opt_id}' missing branch {b}")
-        return float(entry[b])
-    val = entry.get(str(b))
-    if val is None:
-        raise ValueError(f"Likelihood map for '{q.id}' option '{opt_id}' missing branch '{b}'")
-    return float(val)
 
 
 def validate_question_bank(
@@ -114,16 +85,8 @@ def validate_question_bank(
                 raise ValueError(
                     f"Anti-Barnum violation in question '{q.id}': category '{q.category}'"
                 )
-        if len(q.options) < 2:
-            raise ValueError(f"Rectification question '{q.id}' must define at least 2 options")
-        for idx, opt in enumerate(q.options):
-            for b in range(12):
-                val = _get_raw_likelihood(q, idx, opt.id, b)
-                if not math.isfinite(val) or val <= 0:
-                    raise ValueError(
-                        f"Invalid likelihood {val} in '{q.id}' option '{opt.id}' branch {b}"
-                    )
         out.append(q)
+    get_rust_engine().validate_question_bank(to_rust_json(out))
     return out
 
 
@@ -155,6 +118,17 @@ def _rust_safe_age(user_age: Any) -> tuple[int | float | None, bool]:
     return user_age, False
 
 
+def _sanitize_state_for_rust(
+    state: RectificationState | Mapping[str, Any],
+) -> tuple[dict[str, Any], Any, bool]:
+    raw = dict(to_plain(state))
+    orig_age = raw.get("userAge")
+    safe_age, restore_orig = _rust_safe_age(orig_age)
+    if restore_orig:
+        raw["userAge"] = safe_age
+    return raw, orig_age, restore_orig
+
+
 def create_initial_rectification_state(
     candidate_branches: Sequence[int] | None = None,
     prior_weights: Sequence[int] | Mapping[int, int] | None = None,
@@ -165,10 +139,11 @@ def create_initial_rectification_state(
     if candidate_branches is not None:
         opts["candidateBranches"] = [int(b) for b in candidate_branches]
     if prior_weights is not None:
-        if isinstance(prior_weights, Mapping):
-            opts["priorWeights"] = {str(k): int(v) for k, v in prior_weights.items()}
-        else:
-            opts["priorWeights"] = [int(v) for v in prior_weights]
+        opts["priorWeights"] = (
+            {str(k): int(v) for k, v in prior_weights.items()}
+            if isinstance(prior_weights, Mapping)
+            else [int(v) for v in prior_weights]
+        )
     if user_age is not None and (
         isinstance(user_age, bool) or not isinstance(user_age, (int, float))
     ):
@@ -192,20 +167,7 @@ def create_initial_rectification_state(
     st = RectificationState.model_validate_json(
         get_rust_engine().create_initial_rectification_state(to_rust_json(opts))
     )
-    if restore_orig:
-        st = st.model_copy(update={"user_age": user_age})
-    return st
-
-
-def _sanitize_state_for_rust(
-    state: RectificationState | Mapping[str, Any],
-) -> tuple[dict[str, Any], Any, bool]:
-    raw = dict(to_plain(state))
-    orig_age = raw.get("userAge")
-    safe_age, restore_orig = _rust_safe_age(orig_age)
-    if restore_orig:
-        raw["userAge"] = safe_age
-    return raw, orig_age, restore_orig
+    return st.model_copy(update={"user_age": user_age}) if restore_orig else st
 
 
 def select_next_question(
@@ -218,9 +180,7 @@ def select_next_question(
         validate_question_bank(question_bank)
         payload["questionBank"] = [to_plain(q) for q in question_bank]
     res_json = get_rust_engine().select_next_question(to_rust_json(payload))
-    if res_json == "null":
-        return None
-    return QuestionSelectionResult.model_validate_json(res_json)
+    return None if res_json == "null" else QuestionSelectionResult.model_validate_json(res_json)
 
 
 def answer_question(
@@ -241,9 +201,7 @@ def answer_question(
     nxt = RectificationState.model_validate_json(
         get_rust_engine().answer_question(to_rust_json(payload))
     )
-    if restore_orig:
-        nxt = nxt.model_copy(update={"user_age": orig_age})
-    return nxt
+    return nxt.model_copy(update={"user_age": orig_age}) if restore_orig else nxt
 
 
 def compute_invariant_intersection(
@@ -301,161 +259,32 @@ def compute_certainty_prior_weights(
     center_branch: int | None = None,
     window: BirthTimeWindow | None = None,
 ) -> list[int]:
-    if mode == "UNKNOWN":
-        return [1] * 12
-    if mode == "TIME_WINDOW":
-        w = [5] * 12
-        if window == "SANG":
-            for b in (3, 4, 5):
-                w[b] = 280
-            for b in (2, 6):
-                w[b] = 65
-            return w
-        if window == "TRUA":
-            w = [8] * 12
-            w[6] = 500
-            for b in (5, 7):
-                w[b] = 190
-            for b in (4, 8):
-                w[b] = 30
-            return w
-        if window == "CHIEU":
-            for b in (7, 8, 9):
-                w[b] = 280
-            for b in (6, 10):
-                w[b] = 65
-            return w
-        if window == "TOI":
-            w = [7] * 12
-            for b in (9, 10):
-                w[b] = 320
-            w[11] = 220
-            for b in (8, 0):
-                w[b] = 45
-            return w
-        if window == "DEM":
-            for b in (11, 0, 1, 2):
-                w[b] = 225
-            for b in (10, 3):
-                w[b] = 35
-            return w
-        return [1] * 12
-    uniq = list(dict.fromkeys(floor_mod(int(b), 12) for b in ambiguous_branches))
-    center = (
-        floor_mod(int(center_branch), 12) if center_branch is not None else (uniq[0] if uniq else 0)
-    )
-    if len(uniq) >= 2:
-        w = [10] * 12
-        for b in uniq:
-            w[b] = 450
-        w[center] = 480
-        return w
-    w = [20] * 12
-    w[floor_mod(center - 1, 12)] = 120
-    w[floor_mod(center + 1, 12)] = 120
-    w[center] = 700
-    return w
-
-
-def _as_ziwei(chart: SovanaModel | Mapping[str, Any]) -> tuple[ZiweiChartIR, int, str]:
-    raw = to_plain(chart)
-    ziwei = ZiweiChartIR.model_validate(raw["ziweiNamPhai"])
-    tst = raw["temporal"]["trueSolarTime"]
-    return ziwei, int(tst["shichenBranch"]), str(tst["shichenBranchVi"])
+    payload: dict[str, Any] = {
+        "mode": mode,
+        "ambiguousBranches": [int(b) for b in ambiguous_branches],
+    }
+    if center_branch is not None:
+        payload["centerBranch"] = int(center_branch)
+    if window is not None:
+        payload["window"] = window
+    return [
+        int(x)
+        for x in json.loads(
+            get_rust_engine().compute_certainty_prior_weights(to_rust_json(payload))
+        )
+    ]
 
 
 def eval_chart_predicate(predicate: ChartPredicate, chart: SovanaModel | Mapping[str, Any]) -> bool:
-    ziwei, shichen_branch, _ = _as_ziwei(chart)
-    op = predicate.get("op")
-    if op == "always":
-        return True
-    if op == "otherwise":
-        return False
-    if op == "shichen_in":
-        return shichen_branch in predicate.get("branches", [])
-    if op == "menh_vo_chinh_dieu":
-        menh = ziwei.palaces[ziwei.menh_branch]
-        return bool(menh.vo_chinh_dieu) == bool(predicate.get("expected"))
-    if op == "menh_branch_parity":
-        return floor_mod(ziwei.menh_branch, 2) == int(predicate.get("parity", -1))
-    if op == "menh_branch_group":
-        return floor_mod(ziwei.menh_branch, 12) in _MENH_GROUP_BRANCHES[predicate["group"]]
-    if op == "cuc_in":
-        cucs = predicate.get("cucNumbers") or predicate.get("cuc_numbers") or []
-        return ziwei.cuc_number in cucs
-    if op == "than_palace_in":
-        than = next(
-            (p for p in ziwei.palaces if p.is_than or p.branch_index == ziwei.than_branch),
-            None,
-        )
-        if than is None:
-            return False
-        actual = normalize_palace_key(than.palace_name)
-        return any(normalize_palace_key(p) == actual for p in predicate.get("palaces", []))
-    if op == "palace_has_any_star":
-        pal = find_ziwei_palace(ziwei, str(predicate.get("palace", "")))
-        if pal is None:
-            return False
-        stars = set(predicate.get("stars", []))
-        return any(s.name in stars for s in pal.major_stars) or any(
-            s.name in stars for s in pal.minor_stars
-        )
-    if op == "palace_has_sihua":
-        pal = find_ziwei_palace(ziwei, str(predicate.get("palace", "")))
-        if pal is None:
-            return False
-        ts = set(predicate.get("transforms", []))
-        return any(s.sihua_transform in ts for s in pal.major_stars) or any(
-            s.sihua_transform in ts for s in pal.minor_stars
-        )
-    if op == "palace_has_tuan_triet":
-        pal = find_ziwei_palace(ziwei, str(predicate.get("palace", "")))
-        return bool(pal and (pal.tuan_trung or pal.triet_lo))
-    if op == "and":
-        return all(eval_chart_predicate(a, chart) for a in predicate.get("args", []))
-    if op == "or":
-        return any(eval_chart_predicate(a, chart) for a in predicate.get("args", []))
-    return False
+    payload = {"predicate": predicate, "chart": to_plain(chart)}
+    return bool(json.loads(get_rust_engine().eval_chart_predicate(to_rust_json(payload))))
 
 
 def extract_chart_rectification_features(
     chart: SovanaModel | Mapping[str, Any],
 ) -> ChartRectificationFeatures:
-    ziwei, sb, sb_vi = _as_ziwei(chart)
-    menh = ziwei.palaces[ziwei.menh_branch]
-    than = next(
-        (p for p in ziwei.palaces if p.is_than or p.branch_index == ziwei.than_branch),
-        ziwei.palaces[ziwei.than_branch],
-    )
-    tags: dict[str, list[str]] = {}
-    for p in ziwei.palaces:
-        t: list[str] = []
-        for s in p.major_stars:
-            t.append(s.name)
-            if s.sihua_transform:
-                t.append(s.sihua_transform)
-        for s in p.minor_stars:
-            if s.category != "ring":
-                t.append(s.name)
-            if s.sihua_transform:
-                t.append(s.sihua_transform)
-        if p.tuan_trung:
-            t.append("Tuần")
-        if p.triet_lo:
-            t.append("Triệt")
-        tags[p.palace_name] = t
-    parity: Literal[0, 1] = 0 if floor_mod(ziwei.menh_branch, 2) == 0 else 1
-    return ChartRectificationFeatures(
-        shichen_branch=sb,
-        shichen_branch_vi=sb_vi,
-        menh_branch=ziwei.menh_branch,
-        than_branch=ziwei.than_branch,
-        than_palace_name=than.palace_name,
-        cuc_number=ziwei.cuc_number,
-        menh_vo_chinh_dieu=bool(menh.vo_chinh_dieu),
-        menh_parity=parity,
-        menh_major_stars=[s.name for s in menh.major_stars],
-        palace_signature_tags=tags,
+    return ChartRectificationFeatures.model_validate_json(
+        get_rust_engine().extract_chart_rectification_features(to_rust_json(chart))
     )
 
 

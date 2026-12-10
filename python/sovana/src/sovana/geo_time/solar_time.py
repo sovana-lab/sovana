@@ -1,105 +1,18 @@
-"""Thin PyO3 wrapper for True Solar Time + Meeus Equation of Time helpers."""
+"""Thin PyO3 wrapper for True Solar Time & Meeus Equation of Time."""
 
 from __future__ import annotations
 
-import math
-
-from sovana.geo_time.ephemeris import MS_PER_DAY, UNIX_EPOCH_JD, js_round
+from sovana.geo_time.ephemeris import js_round
 from sovana.geo_time.models import TrueSolarTimeResult
-from sovana.rust_bridge import get_rust_engine, to_rust_json
-
-_DEG2RAD = math.pi / 180.0
-_RAD2DEG = 180.0 / math.pi
+from sovana.rust_bridge import get_rust_engine, require_rust_backend, to_rust_json
 
 
 def delta_t_seconds(decimal_year: float) -> float:
-    y = decimal_year
-    if y < 1900.0:
-        t = (y - 1860.0) / 100.0
-        return 7.62 + 57.37 * t - 251.75 * t * t + 168.068 * t**3
-    if y < 1920.0:
-        t = y - 1900.0
-        return -2.79 + 1.494119 * t - 0.0598939 * t**2 + 0.0061966 * t**3 - 0.000197 * t**4
-    if y < 1941.0:
-        t = y - 1920.0
-        return 21.2 + 0.84493 * t - 0.0761 * t**2 + 0.0020936 * t**3
-    if y < 1961.0:
-        t = y - 1950.0
-        return 29.07 + 0.407 * t - (t**2) / 233.0 + (t**3) / 2547.0
-    if y < 1986.0:
-        t = y - 1975.0
-        return 45.45 + 1.067 * t - (t**2) / 260.0 - (t**3) / 718.0
-    if y < 2005.0:
-        t = y - 2000.0
-        return (
-            63.86
-            + 0.3345 * t
-            - 0.060374 * t**2
-            + 0.0017275 * t**3
-            + 0.000651814 * t**4
-            + 0.00002373599 * t**5
-        )
-    if y < 2050.0:
-        t = y - 2000.0
-        return 62.92 + 0.32217 * t + 0.005589 * t**2
-    t = (y - 1820.0) / 100.0
-    return -20.0 + 32.0 * t**2 - 0.5628 * (2150.0 - y)
+    return float(require_rust_backend().delta_t_seconds(float(decimal_year)))
 
 
 def meeus_equation_of_time_seconds(unix_ms: int) -> float:
-    jd_ut1 = UNIX_EPOCH_JD + unix_ms / MS_PER_DAY
-    approx_year = 2000.0 + (jd_ut1 - 2451545.0) / 365.2425
-    jd_tt = jd_ut1 + delta_t_seconds(approx_year) / 86400.0
-    t = (jd_tt - 2451545.0) / 36525.0
-    tau = t / 10.0
-    l0 = (
-        280.4664567
-        + 360007.6982779 * tau
-        + 0.03032028 * tau**2
-        + (tau**3) / 49931.0
-        - (tau**4) / 15300.0
-        - (tau**5) / 2000000.0
-    ) % 360.0
-    m_rad = (357.5291092 + 35999.0502909 * t - 0.0001536 * t**2 + (t**3) / 24490000.0) * _DEG2RAD
-    c = (
-        (1.914602 - 0.004817 * t - 0.000014 * t**2) * math.sin(m_rad)
-        + (0.019993 - 0.000101 * t) * math.sin(2.0 * m_rad)
-        + 0.000289 * math.sin(3.0 * m_rad)
-    )
-    omega = (125.04452 - 1934.136261 * t) * _DEG2RAD
-    l_sun = l0 * _DEG2RAD
-    l_moon = (218.3165 + 481267.8813 * t) * _DEG2RAD
-    dpsi = (
-        -17.2 * math.sin(omega)
-        - 1.32 * math.sin(2.0 * l_sun)
-        - 0.23 * math.sin(2.0 * l_moon)
-        + 0.21 * math.sin(2.0 * omega)
-    )
-    deps = (
-        9.2 * math.cos(omega)
-        + 0.57 * math.cos(2.0 * l_sun)
-        + 0.1 * math.cos(2.0 * l_moon)
-        - 0.09 * math.cos(2.0 * omega)
-    )
-    app_lon = (l0 + c - 0.00569 - 0.00478 * math.sin(omega)) * _DEG2RAD
-    u = tau / 10.0
-    eps0 = (
-        84381.448
-        - 4680.93 * u
-        - 1.55 * u**2
-        + 1999.25 * u**3
-        - 51.38 * u**4
-        - 249.67 * u**5
-        - 39.05 * u**6
-        + 7.12 * u**7
-        + 27.87 * u**8
-        + 5.79 * u**9
-        + 2.45 * u**10
-    )
-    eps = ((eps0 + deps) / 3600.0) * _DEG2RAD
-    ra_deg = (math.atan2(math.cos(eps) * math.sin(app_lon), math.cos(app_lon)) * _RAD2DEG) % 360.0
-    eot_deg = ((l0 - 0.0057183 - ra_deg + (dpsi / 3600.0) * math.cos(eps) + 180.0) % 360.0) - 180.0
-    return eot_deg * 240.0
+    return float(require_rust_backend().meeus_equation_of_time_seconds(int(unix_ms)))
 
 
 def equation_of_time_centiseconds(unix_ms: int) -> int:

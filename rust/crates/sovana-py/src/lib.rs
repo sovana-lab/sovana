@@ -7,7 +7,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use sovana_wasm::{
     EastSpecBuffers, SovanaEngineCore, SovanaWestEngineCore, canonical_json_str,
-    sha256_canonical_str,
+    delta_t_seconds_val, meeus_eot_seconds_val, sha256_canonical_str,
 };
 
 fn to_py_err(err: String) -> PyErr {
@@ -22,6 +22,16 @@ pub fn canonical_json(input_json: &str) -> PyResult<String> {
 #[pyfunction]
 pub fn sha256_canonical(input_json: &str) -> PyResult<String> {
     sha256_canonical_str(input_json).map_err(to_py_err)
+}
+
+#[pyfunction]
+pub fn delta_t_seconds(decimal_year: f64) -> f64 {
+    delta_t_seconds_val(decimal_year)
+}
+
+#[pyfunction]
+pub fn meeus_equation_of_time_seconds(unix_ms: i64) -> f64 {
+    meeus_eot_seconds_val(unix_ms)
 }
 
 #[pyclass]
@@ -310,6 +320,44 @@ impl SovanaPyEngine {
             .compute_lunar_return(input_json)
             .map_err(to_py_err)
     }
+
+    pub fn detect_palace_tu_hoa(&self, input_json: &str) -> PyResult<String> {
+        self.inner.detect_palace_tu_hoa(input_json).map_err(to_py_err)
+    }
+
+    pub fn build_phi_cung_matrix(&self, input_json: &str) -> PyResult<String> {
+        self.inner.build_phi_cung_matrix(input_json).map_err(to_py_err)
+    }
+
+    pub fn resolve_lai_nhan_cung(&self, input_json: &str) -> PyResult<String> {
+        self.inner.resolve_lai_nhan_cung(input_json).map_err(to_py_err)
+    }
+
+    pub fn analyze_liuyao_focus_target(&self, input_json: &str) -> PyResult<String> {
+        self.inner
+            .analyze_liuyao_focus_target(input_json)
+            .map_err(to_py_err)
+    }
+
+    pub fn compute_certainty_prior_weights(&self, input_json: &str) -> PyResult<String> {
+        self.inner
+            .compute_certainty_prior_weights(input_json)
+            .map_err(to_py_err)
+    }
+
+    pub fn eval_chart_predicate(&self, input_json: &str) -> PyResult<String> {
+        self.inner.eval_chart_predicate(input_json).map_err(to_py_err)
+    }
+
+    pub fn extract_chart_rectification_features(&self, chart_json: &str) -> PyResult<String> {
+        self.inner
+            .extract_chart_rectification_features(chart_json)
+            .map_err(to_py_err)
+    }
+
+    pub fn validate_question_bank(&self, bank_json: &str) -> PyResult<String> {
+        self.inner.validate_question_bank(bank_json).map_err(to_py_err)
+    }
 }
 
 /// Lightweight West-only PyO3 engine requiring only `svneph02_1900_2100.bin`.
@@ -372,6 +420,8 @@ fn _sovana_py(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_function(wrap_pyfunction!(canonical_json, m)?)?;
     m.add_function(wrap_pyfunction!(sha256_canonical, m)?)?;
+    m.add_function(wrap_pyfunction!(delta_t_seconds, m)?)?;
+    m.add_function(wrap_pyfunction!(meeus_equation_of_time_seconds, m)?)?;
     m.add_class::<SovanaPyEngine>()?;
     m.add_class::<SovanaWestPyEngine>()?;
     Ok(())

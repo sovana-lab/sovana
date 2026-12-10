@@ -1,22 +1,18 @@
-import { STEMS_VI, floorMod, getSovanaWasmEngine, stripAccents, type NormalizedBirthTemporal } from 'sovana-geo-time';
+import { floorMod, getSovanaWasmEngine, stripAccents, type NormalizedBirthTemporal } from 'sovana-geo-time';
 import { loadBaziAxiom, loadZiweiAxiom } from './store.js';
 import type {
-  GengSihuaVariant, NhamSihuaVariant, SihuaTransform, ZiweiCentripetalTuHoaEntryIR,
-  ZiweiChartIR, ZiweiDongHanIR, ZiweiFlowRelation, ZiweiIncomingPhiTinhEntryIR,
-  ZiweiLaiNhanCungIR, ZiweiLuuNguyetSihuaIR, ZiweiMultiLayerSihuaIR, ZiweiNhapKhoKind,
-  ZiweiPalaceGroup, ZiweiPalaceIR, ZiweiPalaceTuHoaClass, ZiweiPalaceTuHoaIR,
+  GengSihuaVariant, NhamSihuaVariant, ZiweiChartIR, ZiweiDongHanIR, ZiweiLaiNhanCungIR,
+  ZiweiMultiLayerSihuaIR, ZiweiPalaceGroup, ZiweiPalaceIR, ZiweiPalaceTuHoaIR,
   ZiweiPhiCungMatrixIR, ZiweiPhiTinhFlightIR, ZiweiSihuaPlacementIR, ZiweiSilo,
-  ZiweiSongTuHoaKind, ZiweiTuHoaDirection, ZiweiTuHoaEntryIR,
 } from './types.js';
 
-const LY: ZiweiTuHoaDirection = 'LY_TAM', HT: ZiweiTuHoaDirection = 'HUONG_TAM', LN: ZiweiPalaceGroup = 'LUC_NOI_CUNG', LG: ZiweiPalaceGroup = 'LUC_NGOAI_CUNG';
 const LUC_NOI = new Set(['Mệnh', 'Tài Bạch', 'Tật Ách', 'Quan Lộc', 'Điền Trạch', 'Phúc Đức']);
 const sm = () => loadBaziAxiom().ziweiMeta!.sihuaMeta!;
 const sh = () => loadBaziAxiom().ziweiMeta!.sihua;
 let canonMap: Map<string, string> | null = null;
 const getCanon = () => {
   if (canonMap) return canonMap;
-  canonMap = new Map<string, string>([['giao huu', 'Nô Bộc']]);
+  canonMap = new Map<string, string>([['giao huu', 'Nô Bộc'], ['Thân', 'Thân'], ['than', 'Thân']]);
   for (const p of sm().palNames) { canonMap.set(p, p); canonMap.set(stripAccents(p).toLowerCase(), p); }
   return canonMap;
 };
@@ -31,12 +27,13 @@ export const normalizePalaceKey = (name: string): string => {
 
 export const findZiweiPalace = (ziwei: ZiweiChartIR, q: string): ZiweiPalaceIR | undefined => {
   const t = normalizePalaceKey(q);
-  return t === 'Thân' ? ziwei.palaces.find((p) => p.isThan || p.branchIndex === ziwei.thanBranch)
+  return t === 'Thân'
+    ? ziwei.palaces.find((p) => p.isThan || p.branchIndex === ziwei.thanBranch)
     : ziwei.palaces.find((p) => normalizePalaceKey(p.palaceName) === t);
 };
 
 export const getPalaceGroup = (palaceName: string): ZiweiPalaceGroup =>
-  LUC_NOI.has(normalizePalaceKey(palaceName)) ? LN : LG;
+  LUC_NOI.has(normalizePalaceKey(palaceName)) ? 'LUC_NOI_CUNG' : 'LUC_NGOAI_CUNG';
 
 export function getSihuaTupleByStem(stem: number, silo: ZiweiSilo, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default'): readonly [string, string, string, string] {
   const s = floorMod(Math.trunc(stem), 10);
@@ -45,31 +42,15 @@ export function getSihuaTupleByStem(stem: number, silo: ZiweiSilo, gv: GengSihua
   return loadZiweiAxiom(silo).sihuaByStem[String(s)]!;
 }
 
-export function getLuuNguyetStemIndex(yStem: number, lMonth: number, o?: LuuNguyetOptions): number {
-  return JSON.parse(
-    getSovanaWasmEngine().getLuuNguyetStemIndex(
-      JSON.stringify({
-        yearStemIndex: Math.trunc(yStem),
-        lunarMonth: Math.trunc(lMonth),
-        ...(o ? { options: o } : {}),
-      }),
-    ),
-  ) as number;
-}
+export const getLuuNguyetStemIndex = (yStem: number, lMonth: number, o?: LuuNguyetOptions): number =>
+  JSON.parse(getSovanaWasmEngine().getLuuNguyetStemIndex(JSON.stringify({ yearStemIndex: Math.trunc(yStem), lunarMonth: Math.trunc(lMonth), ...(o ? { options: o } : {}) }))) as number;
 
 export const getLuuThoiStemIndex = (dayStem: number, hBr: number): number =>
-  JSON.parse(
-    getSovanaWasmEngine().getLuuThoiStemIndex(
-      JSON.stringify({
-        dayStemIndex: Math.trunc(dayStem),
-        hourBranch: Math.trunc(hBr),
-      }),
-    ),
-  ) as number;
-const hasStar = (pal: ZiweiPalaceIR, name: string) => pal.majorStars.some((s) => s.name === name) || pal.minorStars.some((s) => s.name === name);
+  JSON.parse(getSovanaWasmEngine().getLuuThoiStemIndex(JSON.stringify({ dayStemIndex: Math.trunc(dayStem), hourBranch: Math.trunc(hBr) }))) as number;
 
 export function resolveSihuaPlacements(chart: ZiweiChartIR, stem: number, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default'): ZiweiSihuaPlacementIR[] {
   const S = sh();
+  const hasStar = (pal: ZiweiPalaceIR, name: string) => pal.majorStars.some((s) => s.name === name) || pal.minorStars.some((s) => s.name === name);
   return getSihuaTupleByStem(stem, chart.silo, gv, nv).map((starName, i) => {
     const h = chart.palaces.find((p) => hasStar(p, starName)) ?? chart.palaces[chart.menhBranch]!;
     return { transform: S[i]!, starName, branchIndex: h.branchIndex, branchVi: h.branchVi, palaceName: h.palaceName };
@@ -89,98 +70,14 @@ export function resolveDongHan(chart: ZiweiChartIR, lunarBirthYear: number, targ
   return { hasDongHan: entries.length > 0, startAge: 1, endAge, entries, isTargetYearInDongHan: activeEntry !== null, activeEntry };
 }
 
-const mkTu = (transform: SihuaTransform, starName: string, kind: ZiweiTuHoaEntryIR['kind'], tuHoaDirection: ZiweiTuHoaDirection, tgt: ZiweiPalaceIR): ZiweiTuHoaEntryIR =>
-  ({ transform, starName, kind, tuHoaDirection, targetBranchIndex: tgt.branchIndex, targetBranchVi: tgt.branchVi, targetPalaceName: tgt.palaceName });
+export const detectPalaceTuHoa = (chart: ZiweiChartIR, branch: number, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default'): ZiweiPalaceTuHoaIR =>
+  JSON.parse(getSovanaWasmEngine().detectPalaceTuHoa(JSON.stringify({ chart, branchIndex: Math.trunc(branch), gengVariant: gv, nhamVariant: nv }))) as ZiweiPalaceTuHoaIR;
 
-export function detectPalaceTuHoa(chart: ZiweiChartIR, branch: number, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default'): ZiweiPalaceTuHoaIR {
-  const b = floorMod(Math.trunc(branch), 12), pal = chart.palaces[b]!, opp = chart.palaces[(b + 6) % 12]!, S = sh();
-  const tup = getSihuaTupleByStem(pal.stemIndex, chart.silo, gv, nv), oppTup = getSihuaTupleByStem(opp.stemIndex, chart.silo, gv, nv);
-  const selfTransforms: ZiweiTuHoaEntryIR[] = [], oppositeOutwardTransforms: ZiweiTuHoaEntryIR[] = [], centripetalTransforms: ZiweiCentripetalTuHoaEntryIR[] = [];
-  for (let i = 0; i < 4; i++) {
-    const tr = S[i]!, st = tup[i]!, os = oppTup[i]!;
-    if (hasStar(pal, st)) selfTransforms.push(mkTu(tr, st, 'TU_HOA_BAN_CUNG', LY, pal));
-    else if (hasStar(opp, st)) oppositeOutwardTransforms.push(mkTu(tr, st, 'HOA_XUAT_DOI_CUNG', HT, opp));
-    if (hasStar(pal, os)) centripetalTransforms.push({ ...(mkTu(tr, os, 'TU_HOA_HUONG_TAM', HT, pal) as ZiweiCentripetalTuHoaEntryIR), sourceBranchIndex: opp.branchIndex, sourceBranchVi: opp.branchVi, sourcePalaceName: opp.palaceName });
-  }
-  const lc = selfTransforms.length, hc = centripetalTransforms.length;
-  const songTuHoaKind: ZiweiSongTuHoaKind = lc >= 1 && hc >= 1 ? 'LY_TAM_VA_HUONG_TAM' : lc >= 2 ? 'SONG_LY_TAM' : hc >= 2 ? 'SONG_HUONG_TAM' : 'NONE';
-  const hasSongTuHoa = songTuHoaKind !== 'NONE';
-  const tuHoaClass: ZiweiPalaceTuHoaClass = hasSongTuHoa ? 'SONG_TU_HOA' : lc === 1 ? LY : hc === 1 ? HT : 'NONE';
-  return { branchIndex: pal.branchIndex, branchVi: pal.branchVi, stemIndex: pal.stemIndex, stemVi: pal.stemVi, palaceName: pal.palaceName, selfTransforms, oppositeOutwardTransforms, centripetalTransforms, tuHoaClass, hasSongTuHoa, songTuHoaKind };
-}
+export const buildPhiCungMatrix = (chart: ZiweiChartIR, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default', _byBr?: readonly ZiweiPalaceTuHoaIR[]): ZiweiPhiCungMatrixIR =>
+  JSON.parse(getSovanaWasmEngine().buildPhiCungMatrix(JSON.stringify({ chart, gengVariant: gv, nhamVariant: nv }))) as ZiweiPhiCungMatrixIR;
 
-const fromF = (p: ZiweiPalaceIR) => ({ fromBranchIndex: p.branchIndex, fromBranchVi: p.branchVi, fromStemIndex: p.stemIndex, fromStemVi: p.stemVi, fromPalaceName: p.palaceName });
+export const resolveLaiNhanCung = (chart: ZiweiChartIR, yStem: number, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default', _byBr?: readonly ZiweiPalaceTuHoaIR[], _outByBr?: readonly ZiweiPhiTinhFlightIR[][]): ZiweiLaiNhanCungIR =>
+  JSON.parse(getSovanaWasmEngine().resolveLaiNhanCung(JSON.stringify({ chart, yearStemIndex: Math.trunc(yStem), gengVariant: gv, nhamVariant: nv }))) as ZiweiLaiNhanCungIR;
 
-function buildFlights(chart: ZiweiChartIR, srcB: number, gv: GengSihuaVariant, nv: NhamSihuaVariant, byBr: readonly ZiweiPalaceTuHoaIR[]): ZiweiPhiTinhFlightIR[] {
-  const src = chart.palaces[srcB]!, ff = fromF(src), kyLbl = sh()[3]!;
-  return resolveSihuaPlacements(chart, src.stemIndex, gv, nv).map((pl) => {
-    const tgt = pl.branchIndex, tPal = chart.palaces[tgt]!, oppB = (tgt + 6) % 12, opp = chart.palaces[oppB]!, d = floorMod(tgt - srcB, 12);
-    const flowRelation: ZiweiFlowRelation = d === 0 ? 'SELF_PALACE' : d === 6 ? 'OPPOSITE_PALACE' : d === 4 || d === 8 ? 'TAM_HOP' : 'OTHER';
-    const isKy = pl.transform === kyLbl, inTM = tgt % 3 === 1, inDT = tPal.palaceName === 'Điền Trạch', isNhapKho = inTM || inDT;
-    const nhapKhoKind: ZiweiNhapKhoKind = inTM && inDT ? 'BOTH' : inTM ? 'TU_MO_BRANCH' : inDT ? 'DIEN_TRACH_KHO' : 'NONE';
-    return {
-      ...ff, transform: pl.transform, starName: pl.starName, targetBranchIndex: tgt, targetBranchVi: tPal.branchVi, targetPalaceName: tPal.palaceName,
-      oppositeBranchIndex: oppB, oppositeBranchVi: opp.branchVi, oppositePalaceName: opp.palaceName, flowRelation,
-      isSelfTransform: tgt === srcB, isXungMenh: isKy && oppB === chart.menhBranch, isXungDoiCung: isKy && tgt === (srcB + 6) % 12,
-      isNhapMenh: isKy && tgt === chart.menhBranch, isNhapKho, nhapKhoKind,
-      isKhoLeaking: Boolean(isNhapKho && byBr[tgt]!.selfTransforms.some((t) => t.starName === pl.starName || t.transform === pl.transform)),
-    };
-  });
-}
-
-export function buildPhiCungMatrix(chart: ZiweiChartIR, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default', byBr?: readonly ZiweiPalaceTuHoaIR[]): ZiweiPhiCungMatrixIR {
-  const res = byBr ?? chart.palaces.map((_, b) => detectPalaceTuHoa(chart, b, gv, nv));
-  const b12 = (): ZiweiPhiTinhFlightIR[][] => Array.from({ length: 12 }, () => []);
-  const outboundByBranch: ZiweiPhiTinhFlightIR[][] = [], inboundByBranch: ZiweiIncomingPhiTinhEntryIR[][] = Array.from({ length: 12 }, () => []);
-  const matrix12x12 = Array.from({ length: 12 }, b12);
-  for (let sb = 0; sb < 12; sb++) {
-    const fls = buildFlights(chart, sb, gv, nv, res), ff = fromF(chart.palaces[sb]!);
-    outboundByBranch.push(fls);
-    for (const fl of fls) {
-      matrix12x12[sb]![fl.targetBranchIndex]!.push(fl);
-      const pushIn = (b: number, relation: 'NHAP_CUNG' | 'XUNG_CHIEU') => inboundByBranch[b]!.push({
-        ...ff, transform: fl.transform, starName: fl.starName, relation,
-        landingBranchIndex: fl.targetBranchIndex, landingBranchVi: fl.targetBranchVi, landingPalaceName: fl.targetPalaceName,
-        isXungMenh: fl.isXungMenh, isXungDoiCung: fl.isXungDoiCung, isNhapKho: fl.isNhapKho,
-      });
-      if (fl.targetBranchIndex !== sb) pushIn(fl.targetBranchIndex, 'NHAP_CUNG');
-      if (fl.oppositeBranchIndex !== sb) pushIn(fl.oppositeBranchIndex, 'XUNG_CHIEU');
-    }
-  }
-  return { outboundByBranch, inboundByBranch, matrix12x12 };
-}
-
-export function resolveLaiNhanCung(chart: ZiweiChartIR, yStem: number, gv: GengSihuaVariant = 'default', nv: NhamSihuaVariant = 'default', byBr?: readonly ZiweiPalaceTuHoaIR[], outByBr?: readonly ZiweiPhiTinhFlightIR[][]): ZiweiLaiNhanCungIR {
-  const ys = floorMod(Math.trunc(yStem), 10), match = chart.palaces.filter((p) => p.stemIndex === ys).map((p) => p.branchIndex);
-  const pb = match.find((b) => b >= 2) ?? match[0] ?? chart.menhBranch, pal = chart.palaces[pb]!, pg = getPalaceGroup(pal.palaceName);
-  const res = byBr ?? chart.palaces.map((_, b) => detectPalaceTuHoa(chart, b, gv, nv));
-  const th = res[pb]!, fls = outByBr ? outByBr[pb]! : buildFlights(chart, pb, gv, nv, res);
-  const hasLy = th.selfTransforms.length > 0, hasHt = th.centripetalTransforms.length > 0, isTu = hasLy || hasHt;
-  let noi = 0, ngoai = 0;
-  const dungTargets = fls.map(({ transform, starName, targetBranchIndex, targetBranchVi, targetPalaceName, oppositeBranchIndex, oppositePalaceName, isSelfTransform, isXungMenh, isXungDoiCung, isNhapKho }) => {
-    const targetPalaceGroup = getPalaceGroup(targetPalaceName);
-    if (targetPalaceGroup === LN) noi++; else ngoai++;
-    return { transform, starName, targetBranchIndex, targetBranchVi, targetPalaceName, targetPalaceGroup, oppositeBranchIndex, oppositePalaceName, isSelfTransform, isXungMenh, isXungDoiCung, isNhapKho };
-  });
-  const theRoleVi = (chart.silo === 'bac-phai-phi-tinh' ? loadZiweiAxiom('bac-phai-phi-tinh').phiTinhMeta?.theRoleVi?.[pg] : undefined) ?? sm().role[pg]!;
-  return {
-    stemIndex: ys, stemVi: STEMS_VI[ys]!, primaryBranchIndex: pb, primaryBranchVi: pal.branchVi, primaryPalaceName: pal.palaceName,
-    allMatchingBranches: match, palaceGroup: pg, flights: fls, hasLyTamOnLaiNhan: hasLy, hasHuongTamOnLaiNhan: hasHt, isTuHoaOnLaiNhan: isTu, tuHoaClass: th.tuHoaClass,
-    theDung: {
-      thePalaceName: pal.palaceName, thePalaceGroup: pg, theRoleVi, dungTargets, noiCungFlightCount: noi, ngoaiCungFlightCount: ngoai,
-      summaryVi: `Lai Nhân Cung tại ${pal.palaceName} (${pg === LN ? 'Lục Nội / Ngã Cung' : 'Lục Ngoại / Tha Cung'}): ${noi} hóa nhập Lục Nội, ${ngoai} hóa nhập Lục Ngoại${isTu ? ' (có Tự Hóa trên trục Thể)' : ''}.`,
-    },
-  };
-}
-
-export function analyzeZiweiMultiLayerSihua(
-  chart: ZiweiChartIR,
-  temporal: NormalizedBirthTemporal,
-  o?: MultiLayerSihuaOptions,
-): ZiweiMultiLayerSihuaIR {
-  return JSON.parse(
-    getSovanaWasmEngine().analyzeZiweiMultiLayerSihua(
-      JSON.stringify({ chart, temporal, ...(o ? { options: o } : {}) }),
-    ),
-  ) as ZiweiMultiLayerSihuaIR;
-}
+export const analyzeZiweiMultiLayerSihua = (chart: ZiweiChartIR, temporal: NormalizedBirthTemporal, o?: MultiLayerSihuaOptions): ZiweiMultiLayerSihuaIR =>
+  JSON.parse(getSovanaWasmEngine().analyzeZiweiMultiLayerSihua(JSON.stringify({ chart, temporal, ...(o ? { options: o } : {}) }))) as ZiweiMultiLayerSihuaIR;

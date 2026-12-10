@@ -6,10 +6,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sovana_east::{
     BaziChartIR, CastDivinationInput, ChartIR, CompileChartInput, EastContext, Gender,
-    GengSihuaVariant, LiuyaoCastMethod, LiuyaoFocusRelative, LuuNguyetOptions,
-    MultiLayerSihuaOptions, NhamSihuaVariant, ZiweiChartIR, ZiweiSilo, cast_qimen_chart,
-    compute_empirical_forks, derive_mai_hoa_lines, get_luu_nguyet_stem_index,
-    get_luu_thoi_stem_index,
+    GengSihuaVariant, LiuyaoCastMethod, LiuyaoFocusRelative, LiuyaoHexagramSummaryIR,
+    LiuyaoLineIR, LiuyaoPhucThanIR, LuuNguyetOptions, MultiLayerSihuaOptions, NhamSihuaVariant,
+    ZiweiChartIR, ZiweiSilo, cast_qimen_chart, compute_empirical_forks, derive_mai_hoa_lines,
+    get_luu_nguyet_stem_index, get_luu_thoi_stem_index,
 };
 use sovana_ephemeris::EphemerisEngine;
 use sovana_geo_time::{
@@ -17,14 +17,15 @@ use sovana_geo_time::{
     GeoTimeContext, LateZiPolicy, LeapMonthPolicy, LocationQuery, NormalizeBirthInput,
     NormalizedBirthTemporal, TimeMode, TimezoneQuery, TrueSolarTimeInput, canonical_json,
     canonical_json_value, compute_migration_azimuth, compute_sexagenary_pillars,
-    compute_true_solar_time, sha256_hex,
+    compute_true_solar_time, delta_t_seconds, meeus_equation_of_time_seconds, sha256_hex,
 };
 use sovana_solver::{
-    BirthTimeCertaintyMode, BirthTimeWindow, CreateRectificationSessionOptions, HopBanOptions,
-    InitRectificationOptions, InvariantProbsOrState, IsomorphicContextFilter, PriorWeightsInput,
-    RectificationQuestion, RectificationState, RuleIR, SolverContext, SolverReportIR,
-    compute_expert_palace_scores, compute_invariant_intersection_plain,
-    create_initial_rectification_state,
+    BirthTimeCertaintyMode, BirthTimeWindow, ChartPredicate, CreateRectificationSessionOptions,
+    HopBanOptions, InitRectificationOptions, InvariantProbsOrState, IsomorphicContextFilter,
+    PriorWeightsInput, RectificationQuestion, RectificationState, RuleIR, SolverContext,
+    SolverReportIR, compute_certainty_prior_weights, compute_expert_palace_scores,
+    compute_invariant_intersection_plain, create_initial_rectification_state, eval_chart_predicate,
+    extract_chart_rectification_features, validate_question_bank,
 };
 use sovana_west::{
     BirthMomentInput, JyotishChartRequest, NatalRequest, SynastryRequest, TransitsRequest,
@@ -977,6 +978,157 @@ impl SovanaEngineCore {
                 .map_err(|e| e.to_string())?;
         canonical_json(&out)
     }
+
+    pub fn detect_palace_tu_hoa(&self, input_json: &str) -> Result<String, String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct In {
+            chart: ZiweiChartIR,
+            branch_index: i64,
+            #[serde(default)]
+            geng_variant: Option<GengSihuaVariant>,
+            #[serde(default)]
+            nham_variant: Option<NhamSihuaVariant>,
+        }
+        let inp: In = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid detectPalaceTuHoa JSON: {e}"))?;
+        let out = self.east.detect_palace_tu_hoa(
+            &inp.chart,
+            inp.branch_index,
+            inp.geng_variant.unwrap_or(GengSihuaVariant::Default),
+            inp.nham_variant.unwrap_or(NhamSihuaVariant::Default),
+        );
+        canonical_json(&out)
+    }
+
+    pub fn build_phi_cung_matrix(&self, input_json: &str) -> Result<String, String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct In {
+            chart: ZiweiChartIR,
+            #[serde(default)]
+            geng_variant: Option<GengSihuaVariant>,
+            #[serde(default)]
+            nham_variant: Option<NhamSihuaVariant>,
+        }
+        let inp: In = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid buildPhiCungMatrix JSON: {e}"))?;
+        let out = self.east.build_phi_cung_matrix(
+            &inp.chart,
+            inp.geng_variant.unwrap_or(GengSihuaVariant::Default),
+            inp.nham_variant.unwrap_or(NhamSihuaVariant::Default),
+        );
+        canonical_json(&out)
+    }
+
+    pub fn resolve_lai_nhan_cung(&self, input_json: &str) -> Result<String, String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct In {
+            chart: ZiweiChartIR,
+            year_stem_index: i64,
+            #[serde(default)]
+            geng_variant: Option<GengSihuaVariant>,
+            #[serde(default)]
+            nham_variant: Option<NhamSihuaVariant>,
+        }
+        let inp: In = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid resolveLaiNhanCung JSON: {e}"))?;
+        let out = self.east.resolve_lai_nhan_cung(
+            &inp.chart,
+            inp.year_stem_index,
+            inp.geng_variant.unwrap_or(GengSihuaVariant::Default),
+            inp.nham_variant.unwrap_or(NhamSihuaVariant::Default),
+        );
+        canonical_json(&out)
+    }
+
+    pub fn analyze_liuyao_focus_target(&self, input_json: &str) -> Result<String, String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct In {
+            primary_hexagram: LiuyaoHexagramSummaryIR,
+            month_branch_index: usize,
+            nhat_than_branch: usize,
+            lines: Vec<LiuyaoLineIR>,
+            phuc_than: Vec<LiuyaoPhucThanIR>,
+            #[serde(default)]
+            focus_relative: Option<LiuyaoFocusRelative>,
+        }
+        let inp: In = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid analyzeLiuyaoFocusTarget JSON: {e}"))?;
+        let out = sovana_east::liuyao::analyze_liuyao_focus_target(
+            &self.east.liuyao,
+            &inp.primary_hexagram,
+            inp.month_branch_index,
+            inp.nhat_than_branch,
+            &inp.lines,
+            &inp.phuc_than,
+            inp.focus_relative,
+        )?;
+        canonical_json(&out)
+    }
+
+    pub fn compute_certainty_prior_weights(&self, input_json: &str) -> Result<String, String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct In {
+            mode: BirthTimeCertaintyMode,
+            #[serde(default)]
+            ambiguous_branches: Vec<i64>,
+            #[serde(default)]
+            center_branch: Option<i64>,
+            #[serde(default)]
+            window: Option<BirthTimeWindow>,
+        }
+        let inp: In = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid computeCertaintyPriorWeights JSON: {e}"))?;
+        let weights: Vec<i64> = compute_certainty_prior_weights(
+            inp.mode,
+            &inp.ambiguous_branches,
+            inp.center_branch,
+            inp.window,
+        )
+        .into_iter()
+        .map(|w| w.round() as i64)
+        .collect();
+        canonical_json(&weights)
+    }
+
+    pub fn eval_chart_predicate(&self, input_json: &str) -> Result<String, String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct In {
+            predicate: ChartPredicate,
+            chart: ChartIR,
+        }
+        let inp: In = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid evalChartPredicate JSON: {e}"))?;
+        let out = eval_chart_predicate(&self.east, &inp.predicate, &inp.chart);
+        canonical_json(&out)
+    }
+
+    pub fn extract_chart_rectification_features(&self, chart_json: &str) -> Result<String, String> {
+        let chart: ChartIR = serde_json::from_str(chart_json)
+            .map_err(|e| format!("Invalid ChartIR JSON: {e}"))?;
+        let out = extract_chart_rectification_features(&self.east, &chart);
+        canonical_json(&out)
+    }
+
+    pub fn validate_question_bank(&self, bank_json: &str) -> Result<String, String> {
+        let bank: Vec<RectificationQuestion> = serde_json::from_str(bank_json)
+            .map_err(|e| format!("Invalid RectificationQuestion bank JSON: {e}"))?;
+        validate_question_bank(&bank)?;
+        Ok("true".to_string())
+    }
+}
+
+pub fn delta_t_seconds_val(decimal_year: f64) -> f64 {
+    delta_t_seconds(decimal_year)
+}
+
+pub fn meeus_eot_seconds_val(unix_ms: i64) -> f64 {
+    meeus_equation_of_time_seconds(unix_ms)
 }
 
 /// Lightweight West-only in-memory engine holding only `SVNEPH02` ephemeris for fast serverless cold starts.
