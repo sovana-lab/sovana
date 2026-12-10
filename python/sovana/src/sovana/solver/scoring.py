@@ -111,6 +111,7 @@ def score_tier_from_number(score: int | float) -> ExpertScoreTierVi:
 def compute_expert_palace_scores(
     sheet: ZiweiChartIR | Mapping[str, Any],
 ) -> list[ExpertPalaceScore]:
+    model = sheet if isinstance(sheet, ZiweiChartIR) else ZiweiChartIR.model_validate(sheet)
     return _SCORES_ADAPTER.validate_json(
-        get_rust_engine().compute_expert_palace_scores(to_rust_json(sheet))
+        get_rust_engine().compute_expert_palace_scores(to_rust_json(model))
     )

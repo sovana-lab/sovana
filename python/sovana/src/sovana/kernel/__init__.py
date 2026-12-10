@@ -187,9 +187,13 @@ def cast_divination_at_instant(
     lines: Sequence[int] | None = None,
     focus_relative: LiuyaoFocusRelative | None = None,
 ) -> InquiryDivinationIR:
-    payload: dict[str, Any] = {"location": location, "calendarMode": calendar_mode}
-    if now_ms is not None:
-        payload["nowMs"] = int(now_ms)
+    import time
+
+    payload: dict[str, Any] = {
+        "location": location,
+        "calendarMode": calendar_mode,
+        "nowMs": int(time.time() * 1000) if now_ms is None else int(now_ms),
+    }
     if lines is not None:
         payload["lines"] = [int(v) for v in lines]
     if focus_relative is not None:

@@ -108,6 +108,7 @@ export function getNodeSovanaWasmEngine(): SovanaWasmEngineBindings {
   );
   const engine = new mod.SovanaWasmEngine(...buffers);
   const svnephCandidates = [
+    ...(process.env.SOVANA_SVNEPH02_PATH ? [process.env.SOVANA_SVNEPH02_PATH] : []),
     path.join(specDir, 'ephemeris/svneph02_1900_2100.bin'),
     path.resolve(pkgRoot, '../sovana-mcp/dist/runtime/specs/ephemeris/svneph02_1900_2100.bin'),
     path.resolve(pkgRoot, '../mcp/dist/runtime/specs/ephemeris/svneph02_1900_2100.bin'),

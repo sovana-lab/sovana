@@ -9,7 +9,7 @@ from sovana.geo_time.models import SovanaModel
 from sovana.rust_bridge import get_rust_engine, to_plain, to_rust_json
 from sovana.solver.models import SolverReportIR
 
-_NEVER_COND: dict[str, Any] = {"op": "derived_node", "nodeId": "__SOVANA_NEVER__"}
+_NEVER_COND: dict[str, Any] = {"op": "or", "args": []}
 _VALID_FLY_MODES = frozenset(("NHAP_CUNG", "XUNG_CHIEU", "ANY"))
 _VALID_TU_HOA_DIRS = frozenset(("LY_TAM", "HUONG_TAM", "SONG_TU_HOA", "ANY"))
 _VALID_DUNG_THAN_ROLES = frozenset(("dungThan", "hyThan", "kyThan", "nhanThan", "dieuHau"))
@@ -46,7 +46,9 @@ def _sanitize_cond(cond: Mapping[str, Any]) -> dict[str, Any]:
     op = cond.get("op")
     if op in ("and", "or"):
         args = cond.get("args")
-        return {**cond, "args": [_sanitize_cond(a) for a in args] if isinstance(args, list) else []}
+        if not isinstance(args, list):
+            raise ValueError(f"Logical condition '{op}' requires a list 'args'")
+        return {**cond, "args": [_sanitize_cond(a) for a in args]}
     if op == "not" and isinstance(cond.get("arg"), Mapping):
         return {**cond, "arg": _sanitize_cond(cond["arg"])}
     copy = dict(cond)

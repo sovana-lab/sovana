@@ -125,7 +125,14 @@ def compute_sexagenary_pillars(
     is_late_zi: bool,
     late_zi_policy: LateZiPolicy = "next-day",
 ) -> SexagenaryPillars:
-    _ = eph
+    from sovana.geo_time.ephemeris import civil_from_epoch_day, local_epoch_day_from_seconds
+
+    approx_epoch_day = local_epoch_day_from_seconds(instant_unix_ms, 0)
+    greg_year, _, _ = civil_from_epoch_day(approx_epoch_day)
+    if greg_year < eph.start_year or greg_year > eph.end_year:
+        raise IndexError(
+            f"Year {greg_year} out of ephemeris bounds [{eph.start_year}, {eph.end_year}]"
+        )
     payload = {
         "instantUnixMs": instant_unix_ms,
         "lunarYear": lunar_year,

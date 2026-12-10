@@ -1,3 +1,6 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { getSovanaWasmEngine } from 'sovana-geo-time';
 import { handleManageDossier } from './dossier.js';
 import { getActiveBackend } from './wasmBridge.js';
@@ -16,10 +19,23 @@ export interface McpToolDefinition {
   readonly annotations?: McpToolAnnotations;
 }
 
+const __toolsDir = path.dirname(fileURLToPath(import.meta.url));
 let cachedTools: readonly McpToolDefinition[] | null = null;
 function loadTools(): readonly McpToolDefinition[] {
   if (!cachedTools) {
-    cachedTools = JSON.parse(getSovanaWasmEngine().mcpToolDefinitionsJson()) as McpToolDefinition[];
+    const candidates = [
+      path.resolve(__toolsDir, 'runtime/mcp_tools.json'),
+      path.resolve(__toolsDir, '../dist/runtime/mcp_tools.json'),
+      path.resolve(__toolsDir, '../../../rust/crates/sovana-wasm/src/mcp_tools.json'),
+    ];
+    const staticFile = candidates.find((p) => fs.existsSync(p));
+    if (staticFile) {
+      cachedTools = JSON.parse(fs.readFileSync(staticFile, 'utf8')) as McpToolDefinition[];
+    } else {
+      cachedTools = JSON.parse(
+        getSovanaWasmEngine().mcpToolDefinitionsJson(),
+      ) as McpToolDefinition[];
+    }
   }
   return cachedTools;
 }

@@ -121,7 +121,12 @@ def _rust_safe_age(user_age: Any) -> tuple[int | float | None, bool]:
 def _sanitize_state_for_rust(
     state: RectificationState | Mapping[str, Any],
 ) -> tuple[dict[str, Any], Any, bool]:
-    raw = dict(to_plain(state))
+    model = (
+        state
+        if isinstance(state, RectificationState)
+        else RectificationState.model_validate(state)
+    )
+    raw = dict(to_plain(model))
     orig_age = raw.get("userAge")
     safe_age, restore_orig = _rust_safe_age(orig_age)
     if restore_orig:
@@ -177,8 +182,8 @@ def select_next_question(
     st_dict, _, _ = _sanitize_state_for_rust(state)
     payload: dict[str, Any] = {"state": st_dict}
     if question_bank is not None:
-        validate_question_bank(question_bank)
-        payload["questionBank"] = [to_plain(q) for q in question_bank]
+        validated_bank = validate_question_bank(question_bank)
+        payload["questionBank"] = [to_plain(q) for q in validated_bank]
     res_json = get_rust_engine().select_next_question(to_rust_json(payload))
     return None if res_json == "null" else QuestionSelectionResult.model_validate_json(res_json)
 
@@ -196,8 +201,8 @@ def answer_question(
         "answerValue": answer_value,
     }
     if question_bank is not None:
-        validate_question_bank(question_bank)
-        payload["questionBank"] = [to_plain(q) for q in question_bank]
+        validated_bank = validate_question_bank(question_bank)
+        payload["questionBank"] = [to_plain(q) for q in validated_bank]
     nxt = RectificationState.model_validate_json(
         get_rust_engine().answer_question(to_rust_json(payload))
     )
@@ -320,8 +325,8 @@ def create_rectification_session_from_charts(
     if safe_age is not None:
         opts["userAge"] = safe_age
     if question_bank is not None:
-        validate_question_bank(question_bank)
-        opts["questionBank"] = [to_plain(q) for q in question_bank]
+        validated_bank = validate_question_bank(question_bank)
+        opts["questionBank"] = [to_plain(q) for q in validated_bank]
     payload = {"candidateCharts": [to_plain(c) for c in candidate_charts], "options": opts}
     sess = RectificationSession.model_validate_json(
         get_rust_engine().create_rectification_session_from_charts(to_rust_json(payload))

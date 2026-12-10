@@ -31,10 +31,16 @@ const SPEC_FILES = [
   'sample_rules/rectification_questions.json',
 ];
 
+const mcpToolsSrc = path.join(repoRoot, 'rust', 'crates', 'sovana-wasm', 'src', 'mcp_tools.json');
+fs.mkdirSync(runtimeDir, { recursive: true });
+if (fs.existsSync(mcpToolsSrc)) {
+  fs.copyFileSync(mcpToolsSrc, path.join(runtimeDir, 'mcp_tools.json'));
+}
+
 const hasWasm = WASM_FILES.every((f) => fs.existsSync(path.join(wasmSrcDir, f)));
 if (!hasWasm) {
   console.warn(
-    `[sovana-mcp] Warning: ${wasmSrcDir} missing compiled WASM artifacts; skipping runtime bundle (East TS fallback only).`,
+    `[sovana-mcp] Warning: ${wasmSrcDir} missing compiled WASM artifacts; skipping runtime bundle (static tools catalog copied).`,
   );
   process.exit(0);
 }
