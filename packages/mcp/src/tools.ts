@@ -27,6 +27,7 @@ import {
   bridgeAnalyzeZiweiMultiLayerSihua,
   bridgeAnswerQuestion,
   bridgeCastDivinationAtInstant,
+  bridgeCastQimenChart,
   bridgeCastWesternNatal,
   bridgeCompileChartIR,
   bridgeCompileJyotishChart,
@@ -707,6 +708,41 @@ export const SOVANA_MCP_TOOLS: readonly McpToolDefinition[] = [
             'true_citra',
           ],
           default: 'sidereal_lahiri',
+        },
+      },
+    },
+  },
+  {
+    name: 'cast_qimen_chart',
+    description:
+      'Cast a deterministic Chai Bu (拆補) Thời Gia Chuyển Bàn QiMen Dun Jia (Kỳ Môn Độn Giáp) chart using NASA JPL DE440s 24 Solar Terms: Yang/Yin Dun, Thượng/Trung/Hạ Nguyên (Yuan), Ju (1..9), Earth & Heaven Plates, 9 Stars (Cửu Tinh), 8 Gates (Bát Môn), 8 Deities (Bát Thần), Tuần Thủ, Trực Phù, Trực Sử, Tuần Không, Mã Tinh, and RFC 8785 SHA-256 digest.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    inputSchema: {
+      type: 'object',
+      required: ['year', 'month', 'day', 'hour'],
+      additionalProperties: false,
+      properties: {
+        year: { type: 'integer', minimum: 1900, maximum: 2100 },
+        month: { type: 'integer', minimum: 1, maximum: 12 },
+        day: { type: 'integer', minimum: 1, maximum: 31 },
+        hour: { type: 'integer', minimum: 0, maximum: 23 },
+        minute: { type: 'integer', minimum: 0, maximum: 59, description: 'Default 0.' },
+        second: { type: 'integer', minimum: 0, maximum: 59, description: 'Default 0.' },
+        location: { type: 'string', description: 'Location in Vietnam (default "Hà Nội").' },
+        calendarMode: {
+          type: 'string',
+          enum: ['VN_HISTORICAL', 'VN_UTC7', 'CN_UTC8'],
+          description: 'Calendar regime (default "VN_HISTORICAL").',
+        },
+        timeMode: {
+          type: 'string',
+          enum: ['civil', 'true-solar'],
+          description: 'Clock basis: "true-solar" (default) or "civil".',
+        },
+        lateZiPolicy: {
+          type: 'string',
+          enum: ['next-day', 'current-day'],
+          description: 'Late Zi (23:00-24:00) day rollover policy (default "next-day").',
         },
       },
     },
@@ -1779,6 +1815,36 @@ export function callSovanaTool(name: string, args: Record<string, unknown>): Rec
 
     case 'compile_jyotish_chart': {
       return bridgeCompileJyotishChart(args);
+    }
+
+    case 'cast_qimen_chart': {
+      const year = asInt(args.year, 'year', 1900, 2100);
+      const month = asInt(args.month, 'month', 1, 12);
+      const day = asInt(args.day, 'day', 1, 31);
+      if (!isValidCivilDate(year, month, day)) {
+        throw new Error(
+          `Invalid Gregorian civil date: ${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        );
+      }
+      const hour = asInt(args.hour, 'hour', 0, 23);
+      const minute = asInt(args.minute, 'minute', 0, 59, 0);
+      const second = asInt(args.second, 'second', 0, 59, 0);
+      const location = asOptionalString(args.location, 'location', 'Hà Nội');
+      const calendarMode = asCalendarMode(args.calendarMode);
+      const timeMode = asTimeMode(args.timeMode);
+      const lateZiPolicy = asLateZiPolicy(args.lateZiPolicy);
+      return bridgeCastQimenChart({
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        location,
+        calendarMode,
+        ...(timeMode !== undefined ? { timeMode } : {}),
+        lateZiPolicy,
+      });
     }
 
     default:

@@ -2,10 +2,10 @@
 
 use crate::dossier::ManageDossierParams;
 use crate::engine::{
-    CastIchingHexagramParams, CastWesternNatalParams, CompareChartsHopBanParams,
-    CompileBaziChartParams, CompileJyotishChartParams, CompileZiweiChartParams,
-    ComputeProfectionsParams, ComputeSynastryParams, ComputeTransitsParams,
-    ConvertVietnamCalendarParams, FindAuspiciousDatesParams, McpHealthInfo,
+    CastIchingHexagramParams, CastQimenChartParams, CastWesternNatalParams,
+    CompareChartsHopBanParams, CompileBaziChartParams, CompileJyotishChartParams,
+    CompileZiweiChartParams, ComputeProfectionsParams, ComputeSynastryParams,
+    ComputeTransitsParams, ConvertVietnamCalendarParams, FindAuspiciousDatesParams, McpHealthInfo,
     RectifyBirthHourParams, ResolveVietnamLocationParams, SovanaMcpEngine, SweepPastYearsParams,
 };
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -60,6 +60,7 @@ impl SovanaMcpServer {
                 "compute_synastry" => "compute_synastry",
                 "compute_profections" => "compute_profections",
                 "compile_jyotish_chart" => "compile_jyotish_chart",
+                "cast_qimen_chart" => "cast_qimen_chart",
                 _ => "unknown",
             })
             .collect()
@@ -346,13 +347,30 @@ impl SovanaMcpServer {
             self.engine.compile_jyotish_chart(params),
         )
     }
+
+    #[tool(
+        name = "cast_qimen_chart",
+        description = "Cast a deterministic Chai Bu (拆補) Thời Gia Chuyển Bàn QiMen Dun Jia (Kỳ Môn Độn Giáp) chart using NASA JPL DE440s 24 Solar Terms: Yang/Yin Dun, Yuan, Ju (1..9), Earth & Heaven Plates, 9 Stars, 8 Gates, 8 Deities, Xun Head, Trực Phù, Trực Sử, Tuần Không, Mã Tinh, and RFC 8785 SHA-256 digest.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn cast_qimen_chart(
+        &self,
+        Parameters(params): Parameters<CastQimenChartParams>,
+    ) -> CallToolResult {
+        to_tool_result("cast_qimen_chart", self.engine.cast_qimen_chart(params))
+    }
 }
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for SovanaMcpServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
-            "SOVANA v0.6.0 native Rust MCP server (NASA JPL DE440s, Vietnam bi-temporal GIS, Zi Wei Dou Shu, Bazi, I-Ching, Hop Ban, Trach Nhat, Retrodictive Sweep, Birth-Hour Rectification, opt-in Destiny Memory manage_dossier, Western Astrology: cast_western_natal, compute_transits, compute_synastry, compute_profections, and Jyotish/Vedic Astrology: compile_jyotish_chart).",
+            "SOVANA v0.6.0 native Rust MCP server (NASA JPL DE440s, Vietnam bi-temporal GIS, Zi Wei Dou Shu, Bazi, I-Ching, QiMen Dun Jia: cast_qimen_chart, Hop Ban, Trach Nhat, Retrodictive Sweep, Birth-Hour Rectification, opt-in Destiny Memory manage_dossier, Western Astrology: cast_western_natal, compute_transits, compute_synastry, compute_profections, and Jyotish/Vedic Astrology: compile_jyotish_chart).",
         )
     }
 }

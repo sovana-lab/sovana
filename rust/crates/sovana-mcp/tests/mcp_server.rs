@@ -29,11 +29,12 @@ fn load_engine() -> Arc<SovanaMcpEngine> {
 fn all_9_east_tools_execute_with_deterministic_sha256() {
     let engine = load_engine();
     let tools = SovanaMcpServer::tool_names();
-    assert_eq!(tools.len(), 15);
+    assert_eq!(tools.len(), 16);
     assert!(tools.contains(&"resolve_vietnam_location"));
     assert!(tools.contains(&"rectify_birth_hour"));
     assert!(tools.contains(&"manage_dossier"));
     assert!(tools.contains(&"compile_jyotish_chart"));
+    assert!(tools.contains(&"cast_qimen_chart"));
 
     // 1. resolve_vietnam_location
     let loc = engine
@@ -216,7 +217,7 @@ fn all_9_east_tools_execute_with_deterministic_sha256() {
 #[test]
 fn all_4_western_tools_conform_to_west_v1_contract() {
     let engine = load_engine();
-    assert_eq!(SovanaMcpServer::tool_names().len(), 15);
+    assert_eq!(SovanaMcpServer::tool_names().len(), 16);
 
     let birth_a = WestBirthMomentParam {
         name: Some("Hanoi".into()),

@@ -7,6 +7,7 @@ use crate::normalize::{
     parse_bazi_axiom, parse_liuyao_axiom, parse_ziwei_axiom, parse_ziwei_pattern_catalog,
 };
 use crate::patterns::{detect_dinh_tap_cuc, detect_structured_patterns};
+use crate::qimen::{QimenChartIR, cast_qimen_chart};
 use crate::sihua::{
     analyze_ziwei_multi_layer_sihua, build_palace_canon_map, build_phi_cung_matrix,
     detect_palace_tu_hoa, find_ziwei_palace, get_palace_group, get_sihua_tuple_by_stem,
@@ -114,6 +115,13 @@ impl EastContext {
         focus_relative: Option<LiuyaoFocusRelative>,
     ) -> Result<LiuyaoChartIR, String> {
         cast_liuyao_chart(&self.liuyao, temporal, line_values, method, focus_relative)
+    }
+
+    pub fn cast_qimen_chart(
+        &self,
+        temporal: &NormalizedBirthTemporal,
+    ) -> Result<QimenChartIR, String> {
+        cast_qimen_chart(temporal)
     }
 
     pub fn analyze_liuyao_focus_target(

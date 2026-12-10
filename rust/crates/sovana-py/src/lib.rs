@@ -199,6 +199,10 @@ impl SovanaPyEngine {
         self.inner.cast_liuyao_chart(input_json).map_err(to_py_err)
     }
 
+    pub fn cast_qimen_chart(&self, input_json: &str) -> PyResult<String> {
+        self.inner.cast_qimen_chart(input_json).map_err(to_py_err)
+    }
+
     pub fn derive_mai_hoa_lines(&self, temporal_json: &str) -> PyResult<String> {
         self.inner
             .derive_mai_hoa_lines(temporal_json)

@@ -339,6 +339,21 @@ pub struct CastIchingHexagramParams {
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CastQimenChartParams {
+    pub year: i64,
+    pub month: i64,
+    pub day: i64,
+    pub hour: i64,
+    pub minute: Option<i64>,
+    pub second: Option<i64>,
+    pub location: Option<String>,
+    pub calendar_mode: Option<String>,
+    pub time_mode: Option<String>,
+    pub late_zi_policy: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HopBanPersonParams {
     pub label: Option<String>,
     pub year: i64,
@@ -1644,6 +1659,41 @@ impl SovanaMcpEngine {
         let req: JyotishChartRequest = serde_json::from_value(val).map_err(|e| e.to_string())?;
         let resp = west_compile_jyotish_chart(&self.ephemeris, &req).map_err(|e| e.to_string())?;
         serde_json::to_value(resp).map_err(|e| e.to_string())
+    }
+
+    pub fn cast_qimen_chart(&self, params: CastQimenChartParams) -> Result<Value, String> {
+        let year = validate_range_i64(params.year, "year", 1900, 2100)? as i32;
+        let month = validate_range_i64(params.month, "month", 1, 12)? as u32;
+        let day = validate_range_i64(params.day, "day", 1, 31)? as u32;
+        validate_civil_date_str(year, month, day)?;
+        let hour = validate_range_i64(params.hour, "hour", 0, 23)? as u32;
+        let minute = validate_range_i64(params.minute.unwrap_or(0), "minute", 0, 59)? as u32;
+        let second = validate_range_i64(params.second.unwrap_or(0), "second", 0, 59)? as u32;
+        let location = match params.location {
+            Some(ref s) => validate_non_empty_clean_str(s, "location")?,
+            None => "Hà Nội".to_string(),
+        };
+        let calendar_mode = parse_calendar_mode(params.calendar_mode.as_deref())?;
+        let time_mode = parse_time_mode(params.time_mode.as_deref())?;
+        let late_zi_policy = parse_late_zi_policy(params.late_zi_policy.as_deref())?;
+
+        let temporal = self.geo.normalize_birth_temporal(&NormalizeBirthInput {
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            second: Some(second),
+            location: LocationQuery::NameOrCode(location),
+            iana_time_zone: None,
+            calendar_mode: Some(calendar_mode),
+            leap_month_policy: None,
+            late_zi_policy: Some(late_zi_policy),
+            time_mode,
+            migration_destination: None,
+        })?;
+        let chart = self.east.cast_qimen_chart(&temporal)?;
+        serde_json::to_value(chart).map_err(|e| e.to_string())
     }
 
     pub fn manage_dossier(

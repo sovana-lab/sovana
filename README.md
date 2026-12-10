@@ -32,16 +32,16 @@ LLMs cannot reliably compute lunisolar dates, solar terms, historical timezones,
 | **Vietnam 2025 Administrative Merger** (`Nghị quyết 202/2025/QH15`: `63 → 34` provinces) | Unmapped or stale province list | Bidirectional GIS: **63 legacy provinces (696 legacy districts) ↔ 34 post-2025 provinces** + `26` historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`) + `24` special zones |
 | **True Solar Time & Geodesics** | Uses civil clock time directly | Meeus Equation of Time + longitude meridian offset + WGS-84 Vincenty geodesic azimuth |
 | **Cross-School Integrity** | Mixes Vietnamese *Nam Phái*, *Toàn Thư*, and *Phi Tinh* rules silently | Compiles isolated `nam-phai` (`105` natal stars: `14` major + `91` auxiliary/ring/sha, plus `9` Lưu Niên transit stars), `toan-thu` (`105` natal + `9` Lưu Niên stars), & **`bac-phai-phi-tinh`** (`104` natal + `9` Lưu Niên stars, 12×12 *Phi Cung*, *Tự Hóa Ly Tâm/Hướng Tâm*, *Lai Nhân Cung Thể/Dụng*) with explicit `empiricalForks` |
-| **AI Thầy Số & Hallucination Control** | Prompts ask LLM to calculate dates/stars or guess twin charts blindly | First-class zero-dependency **MCP server (`npx -y sovana-mcp@0.6.0` TS stdio & native Rust `sovana-mcp`: `15` tools; public Remote HTTP `https://vanmenh-tuvi.vercel.app/api/mcp`: `11` stateless Zero-PII tools)**, **6 Thầy Số Agent Skills**, **6 Slash Commands**, **2 Specialist Subagents**, opt-in `--sync-context` CLI & RFC 8785 SHA-256 digests |
+| **AI Thầy Số & Hallucination Control** | Prompts ask LLM to calculate dates/stars or guess twin charts blindly | First-class zero-dependency **MCP server (`npx -y sovana-mcp@0.6.0` TS stdio & native Rust `sovana-mcp`: `16` tools; public Remote HTTP `https://vanmenh-tuvi.vercel.app/api/mcp`: `12` stateless Zero-PII tools)**, **6 Thầy Số Agent Skills**, **6 Slash Commands**, **2 Specialist Subagents**, opt-in `--sync-context` CLI & RFC 8785 SHA-256 digests |
 
 ---
 
 ## Quickstart 1: Zero-Install Remote MCP URL or `npx -y sovana-mcp@0.6.0`
 
 **Fastest way (ChatGPT Free/Plus, Claude.ai Web, Cursor, VS Code — zero Node.js required):**
-Paste **`https://vanmenh-tuvi.vercel.app/api/mcp`** (Authentication: `None` / Streamable HTTP, `v0.6.0`, `11` stateless Zero-PII tools) into ChatGPT Plugins or Claude Custom Connectors — see 1-click links at **[vanmenh-tuvi.vercel.app/agents](https://vanmenh-tuvi.vercel.app/agents)**.
+Paste **`https://vanmenh-tuvi.vercel.app/api/mcp`** (Authentication: `None` / Streamable HTTP, `v0.6.0`, `12` stateless Zero-PII tools) into ChatGPT Plugins or Claude Custom Connectors — see 1-click links at **[vanmenh-tuvi.vercel.app/agents](https://vanmenh-tuvi.vercel.app/agents)**.
 
-SOVANA also ships as a **Cross-Harness Agent Plugin** — one canonical source of **Skills**, **Slash Commands**, **Specialist Subagents**, **Operating Rules**, and **local stdio MCP Tools** (`npx -y sovana-mcp@0.6.0`, `15` tools) with native manifests for every major AI coding harness:
+SOVANA also ships as a **Cross-Harness Agent Plugin** — one canonical source of **Skills**, **Slash Commands**, **Specialist Subagents**, **Operating Rules**, and **local stdio MCP Tools** (`npx -y sovana-mcp@0.6.0`, `16` tools) with native manifests for every major AI coding harness:
 
 | Harness | Install / Connect Command | Native Manifest |
 |---|---|---|
@@ -146,15 +146,15 @@ Point your MCP client `command` to `node` and `args` to `["/absolute/path/to/sov
 | **6 Specialist Skills (`skills/`)** | `thay-tu-vi` (3-Stage Master Consultation across Nam Phái `105` natal + `9` Lưu Niên stars, Toàn Thư & Bắc Phái Phi Tinh) · `thay-dinh-gio` (12-Candidate Bayesian Birth-Hour Rectification) · `thay-bat-tu` (Four Pillars & *Cùng Thông Bảo Giám* Điều Hậu) · `thay-gieo-que` (64-hexagram Chu Dịch & Lục Hào) · `thay-hop-ban` (3-mode 2-chart Synastry) · `thay-nghiem-ly` (Retrodictive Verification & Opt-In Destiny Memory) |
 | **6 Slash Commands (`commands/`)** | `/tu-vi` · `/dinh-gio` · `/bat-tu` · `/gieo-que` · `/hop-ban` · `/nghiem-ly` |
 | **2 Specialist Subagents (`agents/`)** | `sovana-diviner` (multi-system chart reading) · `sovana-rectifier` (ambiguous shichen & pre-1975 timezone rectification) |
-| **15 Local MCP Tools (`sovana-mcp` TS & Rust)** | `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `compare_charts_hopban` · `find_auspicious_dates` · `sweep_past_years` · `rectify_birth_hour` · `manage_dossier` *(opt-in via `SOVANA_DOSSIER_DIR`)* · `cast_western_natal` · `compute_transits` · `compute_synastry` · `compute_profections` · `compile_jyotish_chart` |
+| **16 Local MCP Tools (`sovana-mcp` TS & Rust)** | `resolve_vietnam_location` · `convert_vietnam_calendar` · `compile_ziwei_chart` · `compile_bazi_chart` · `cast_iching_hexagram` · `cast_qimen_chart` · `compare_charts_hopban` · `find_auspicious_dates` · `sweep_past_years` · `rectify_birth_hour` · `manage_dossier` *(opt-in via `SOVANA_DOSSIER_DIR`)* · `cast_western_natal` · `compute_transits` · `compute_synastry` · `compute_profections` · `compile_jyotish_chart` |
 
 ### MCP Tool Parity (`v0.6.0`)
 
 | Surface | Transport & Runtime | Tool Count | Tools Exposed |
 |---|---|---:|---|
-| **Local MCP (TS)** (`packages/mcp`, `npx -y sovana-mcp@0.6.0`) | stdio JSON-RPC 2.0 (Node `>=22` + bundled Rust/WASM) | **15** | 9 East (`resolve_vietnam_location`, `convert_vietnam_calendar`, `compile_ziwei_chart`, `compile_bazi_chart`, `cast_iching_hexagram`, `compare_charts_hopban`, `find_auspicious_dates`, `sweep_past_years`, `rectify_birth_hour`) + 1 opt-in Destiny Memory (`manage_dossier`) + 4 Western (`cast_western_natal`, `compute_transits`, `compute_synastry`, `compute_profections`) + 1 Vedic/Jyotish (`compile_jyotish_chart`) |
-| **Local / Self-Hosted MCP (Rust)** (`rust/crates/sovana-mcp`) | Native `rmcp` stdio + Streamable HTTP (`/mcp`) | **15** | Exact 15-tool parity with TS `sovana-mcp` (same names, schemas, and RFC 8785 SHA-256 outputs) |
-| **Remote Public MCP** (`https://vanmenh-tuvi.vercel.app/api/mcp`) | Streamable HTTP (`v0.6.0`, Auth: None / optional API key) | **11** | 4 Public Oracle tools (`cast_ziwei_bazi_chart`, `ask_ziwei_master`, `analyze_hop_ban_synastry`, `cast_liuyao_iching`) + 7 stateless deterministic tools (`resolve_vietnam_location`, `convert_vietnam_calendar`, `find_auspicious_dates`, `cast_western_natal`, `compute_transits`, `compute_synastry`, `compute_profections`) — *intentionally omits `manage_dossier` to preserve strict Zero-PII statelessness* |
+| **Local MCP (TS)** (`packages/mcp`, `npx -y sovana-mcp@0.6.0`) | stdio JSON-RPC 2.0 (Node `>=22` + bundled Rust/WASM) | **16** | 10 East (`resolve_vietnam_location`, `convert_vietnam_calendar`, `compile_ziwei_chart`, `compile_bazi_chart`, `cast_iching_hexagram`, `cast_qimen_chart`, `compare_charts_hopban`, `find_auspicious_dates`, `sweep_past_years`, `rectify_birth_hour`) + 1 opt-in Destiny Memory (`manage_dossier`) + 4 Western (`cast_western_natal`, `compute_transits`, `compute_synastry`, `compute_profections`) + 1 Vedic/Jyotish (`compile_jyotish_chart`) |
+| **Local / Self-Hosted MCP (Rust)** (`rust/crates/sovana-mcp`) | Native `rmcp` stdio + Streamable HTTP (`/mcp`) | **16** | Exact 16-tool parity with TS `sovana-mcp` (same names, schemas, and RFC 8785 SHA-256 outputs) |
+| **Remote Public MCP** (`https://vanmenh-tuvi.vercel.app/api/mcp`) | Streamable HTTP (`v0.6.0`, Auth: None / optional API key) | **12** | 4 Public Oracle tools (`cast_ziwei_bazi_chart`, `ask_ziwei_master`, `analyze_hop_ban_synastry`, `cast_liuyao_iching`) + 8 stateless deterministic tools (`resolve_vietnam_location`, `convert_vietnam_calendar`, `find_auspicious_dates`, `cast_qimen_chart`, `cast_western_natal`, `compute_transits`, `compute_synastry`, `compute_profections`) — *intentionally omits `manage_dossier` to preserve strict Zero-PII statelessness* |
 
 See [`packages/mcp/README.md`](./packages/mcp/README.md) for local package schemas, plus the [Agent Skill Blueprint](https://vanmenh-tuvi.vercel.app/skill.md) and [Interactive MCP Guide](https://vanmenh-tuvi.vercel.app/agents).
 
@@ -247,7 +247,7 @@ SOVANA builds respectfully on ideas from open-source pioneers (`iztro`, `lunar-t
 | Quantitative Bazi (*Cùng Thông Bảo Giám*) + 64-hex I-Ching | — | — | Bazi | **Both + Köppen climate audit** |
 | Bayesian Blind Birth-Hour Rectification + DAG Solver | — | — | — | **Yes (Church-Rosser confluent)** |
 | Bit-Exact TypeScript ↔ Python SHA-256 Lockstep | — | — | — | **Yes (RFC 8785 JCS)** |
-| Zero-Dependency MCP Server (`npx -y sovana-mcp@0.6.0`) | — | — | — | **Yes (`15` local TS/Rust tools + `11` remote Zero-PII tools + `--sync-context`)** |
+| Zero-Dependency MCP Server (`npx -y sovana-mcp@0.6.0`) | — | — | — | **Yes (`16` local TS/Rust tools + `12` remote Zero-PII tools + `--sync-context`)** |
 | Cross-Harness Agent Plugin (Claude / Antigravity / Codex / OpenCode / Cursor) | — | — | — | **Yes (`6` skills, `6` commands, `2` agents)** |
 
 ---

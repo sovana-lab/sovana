@@ -7,14 +7,15 @@ use serde_json::Value;
 use sovana_east::{
     BaziChartIR, CastDivinationInput, ChartIR, CompileChartInput, EastContext, Gender,
     GengSihuaVariant, LiuyaoCastMethod, LiuyaoFocusRelative, LuuNguyetOptions,
-    MultiLayerSihuaOptions, NhamSihuaVariant, ZiweiChartIR, ZiweiSilo, compute_empirical_forks,
-    derive_mai_hoa_lines, get_luu_nguyet_stem_index, get_luu_thoi_stem_index,
+    MultiLayerSihuaOptions, NhamSihuaVariant, ZiweiChartIR, ZiweiSilo, cast_qimen_chart,
+    compute_empirical_forks, derive_mai_hoa_lines, get_luu_nguyet_stem_index,
+    get_luu_thoi_stem_index,
 };
 use sovana_ephemeris::EphemerisEngine;
 use sovana_geo_time::{
     CalendarMode, ConvertLunarToSolarInput, EvaluateElectionalDayInput, FindAuspiciousDatesInput,
     GeoTimeContext, LateZiPolicy, LeapMonthPolicy, LocationQuery, NormalizeBirthInput,
-    NormalizedBirthTemporal, TimezoneQuery, TrueSolarTimeInput, canonical_json,
+    NormalizedBirthTemporal, TimeMode, TimezoneQuery, TrueSolarTimeInput, canonical_json,
     canonical_json_value, compute_migration_azimuth, compute_sexagenary_pillars,
     compute_true_solar_time, sha256_hex,
 };
@@ -226,6 +227,13 @@ pub fn sha256_canonical_str(input_json: &str) -> Result<String, String> {
     Ok(sha256_hex(&canon))
 }
 
+pub fn cast_qimen_chart_from_temporal_str(temporal_json: &str) -> Result<String, String> {
+    let temporal: NormalizedBirthTemporal = serde_json::from_str(temporal_json)
+        .map_err(|e| format!("Invalid NormalizedBirthTemporal JSON: {e}"))?;
+    let out = cast_qimen_chart(&temporal)?;
+    canonical_json(&out)
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ComputeProfectionsInput {
@@ -367,6 +375,33 @@ struct CastLiuyaoChartInput {
     method: Option<LiuyaoCastMethod>,
     #[serde(default)]
     focus_relative: Option<LiuyaoFocusRelative>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CastQimenChartInput {
+    #[serde(default)]
+    temporal: Option<NormalizedBirthTemporal>,
+    #[serde(default)]
+    year: Option<i32>,
+    #[serde(default)]
+    month: Option<u32>,
+    #[serde(default)]
+    day: Option<u32>,
+    #[serde(default)]
+    hour: Option<u32>,
+    #[serde(default)]
+    minute: Option<u32>,
+    #[serde(default)]
+    second: Option<u32>,
+    #[serde(default)]
+    location: Option<LocationQuery>,
+    #[serde(default)]
+    calendar_mode: Option<CalendarMode>,
+    #[serde(default)]
+    time_mode: Option<TimeMode>,
+    #[serde(default)]
+    late_zi_policy: Option<LateZiPolicy>,
 }
 
 #[derive(Deserialize)]
@@ -680,6 +715,49 @@ impl SovanaEngineCore {
             input.method.unwrap_or(LiuyaoCastMethod::ManualLines),
             input.focus_relative,
         )?;
+        canonical_json(&out)
+    }
+
+    pub fn cast_qimen_chart(&self, input_json: &str) -> Result<String, String> {
+        let input: CastQimenChartInput = serde_json::from_str(input_json)
+            .map_err(|e| format!("Invalid castQimenChart JSON: {e}"))?;
+        let resolved_temporal;
+        let temporal = match input.temporal {
+            Some(ref t) => t,
+            None => {
+                let year = input
+                    .year
+                    .ok_or_else(|| "castQimenChart requires 'temporal' or 'year'".to_string())?;
+                let month = input
+                    .month
+                    .ok_or_else(|| "castQimenChart requires 'month'".to_string())?;
+                let day = input
+                    .day
+                    .ok_or_else(|| "castQimenChart requires 'day'".to_string())?;
+                let hour = input
+                    .hour
+                    .ok_or_else(|| "castQimenChart requires 'hour'".to_string())?;
+                resolved_temporal = self.geo.normalize_birth_temporal(&NormalizeBirthInput {
+                    year,
+                    month,
+                    day,
+                    hour,
+                    minute: input.minute.unwrap_or(0),
+                    second: Some(input.second.unwrap_or(0)),
+                    location: input
+                        .location
+                        .unwrap_or_else(|| LocationQuery::NameOrCode("Hà Nội".to_string())),
+                    iana_time_zone: None,
+                    calendar_mode: Some(input.calendar_mode.unwrap_or(CalendarMode::VnHistorical)),
+                    leap_month_policy: None,
+                    late_zi_policy: input.late_zi_policy,
+                    time_mode: input.time_mode,
+                    migration_destination: None,
+                })?;
+                &resolved_temporal
+            }
+        };
+        let out = self.east.cast_qimen_chart(temporal)?;
         canonical_json(&out)
     }
 

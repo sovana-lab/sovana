@@ -88,6 +88,7 @@ interface WasmEngineInstance {
   computeSynastry(inputJson: string): string;
   computeProfections(inputJson: string): string;
   compileJyotishChart(inputJson: string): string;
+  castQimenChart(inputJson: string): string;
 }
 
 const require = createRequire(import.meta.url);
@@ -453,4 +454,14 @@ export function bridgeCompileJyotishChart(
 ): Record<string, unknown> {
   const engine = ensureWesternWasmEngine('compile_jyotish_chart');
   return JSON.parse(engine.compileJyotishChart(JSON.stringify(input))) as Record<string, unknown>;
+}
+
+export function bridgeCastQimenChart(input: Record<string, unknown>): Record<string, unknown> {
+  const wasm = ensureWasm();
+  if (!wasm) {
+    throw new Error(
+      "QiMen Dun Jia tool 'cast_qimen_chart' requires the compiled SOVANA WASM backend (do not force SOVANA_BACKEND=ts).",
+    );
+  }
+  return JSON.parse(wasm.engine.castQimenChart(JSON.stringify(input))) as Record<string, unknown>;
 }

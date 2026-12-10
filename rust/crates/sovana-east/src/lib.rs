@@ -8,6 +8,7 @@ pub mod diagnosis;
 pub mod liuyao;
 pub mod normalize;
 pub mod patterns;
+pub mod qimen;
 pub mod sihua;
 pub mod types;
 pub mod ziwei;
@@ -24,6 +25,12 @@ pub use normalize::{
     parse_bazi_axiom, parse_liuyao_axiom, parse_ziwei_axiom, parse_ziwei_pattern_catalog,
 };
 pub use patterns::{detect_dinh_tap_cuc, detect_structured_patterns};
+pub use qimen::{
+    QIMEN_OUTER_RING, QIMEN_STEM_SEQUENCE, QimenChartIR, QimenMaTinhIR, QimenPalaceIR,
+    QimenPillarIR, QimenPillarsIR, QimenTrucPhuIR, QimenTrucSuIR, QimenTuanKhongIR,
+    QimenXunHeadIR, SOLAR_TERM_JU_TABLE, branch_to_loshu_palace, cast_qimen_chart,
+    ma_tinh_branch_from_hour,
+};
 pub use sihua::{
     analyze_ziwei_multi_layer_sihua, build_palace_canon_map, build_phi_cung_matrix,
     detect_palace_tu_hoa, find_ziwei_palace, get_luu_nguyet_stem_index, get_luu_thoi_stem_index,

@@ -6,7 +6,7 @@ pub mod core;
 
 pub use core::{
     EastSpecBuffers, SovanaEngineCore, SovanaWestEngineCore, canonical_json_str,
-    sha256_canonical_str,
+    cast_qimen_chart_from_temporal_str, sha256_canonical_str,
 };
 
 use wasm_bindgen::prelude::*;
@@ -23,6 +23,11 @@ pub fn canonical_json_wasm(input_json: &str) -> Result<String, JsError> {
 #[wasm_bindgen(js_name = "sha256Canonical")]
 pub fn sha256_canonical_wasm(input_json: &str) -> Result<String, JsError> {
     sha256_canonical_str(input_json).map_err(to_js_err)
+}
+
+#[wasm_bindgen(js_name = "castQimenChartFromTemporal")]
+pub fn cast_qimen_chart_from_temporal_wasm(temporal_json: &str) -> Result<String, JsError> {
+    cast_qimen_chart_from_temporal_str(temporal_json).map_err(to_js_err)
 }
 
 #[wasm_bindgen]
@@ -225,6 +230,11 @@ impl SovanaWasmEngine {
     #[wasm_bindgen(js_name = "castLiuyaoChart")]
     pub fn cast_liuyao_chart(&self, input_json: &str) -> Result<String, JsError> {
         self.inner.cast_liuyao_chart(input_json).map_err(to_js_err)
+    }
+
+    #[wasm_bindgen(js_name = "castQimenChart")]
+    pub fn cast_qimen_chart(&self, input_json: &str) -> Result<String, JsError> {
+        self.inner.cast_qimen_chart(input_json).map_err(to_js_err)
     }
 
     #[wasm_bindgen(js_name = "deriveMaiHoaLines")]

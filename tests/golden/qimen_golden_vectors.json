@@ -1,0 +1,266 @@
+{
+  "schemaVersion": "1.0.0",
+  "method": "chai_bu",
+  "vectors": [
+    {
+      "id": "qm-01-dong-chi-yang",
+      "description": "Winter Solstice (Đông Chí) Yang Dun, Hà Nội",
+      "input": {
+        "year": 2024,
+        "month": 12,
+        "day": 22,
+        "hour": 10,
+        "minute": 0,
+        "location": "Hà Nội",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yang",
+        "solarTermVi": "Đông Chí",
+        "yuan": "lower",
+        "juNumber": 4,
+        "xunHeadVi": "Giáp Tuất",
+        "trucPhuStarVi": "Thiên Cầm",
+        "trucPhuTargetPalace": 7,
+        "trucSuGateVi": "Tử Môn",
+        "trucSuTargetPalace": 3,
+        "digest": "afe7969d893b88d46ffa6254f08b4a3dc93c6a5f6001c38bda5404055f84d147"
+      }
+    },
+    {
+      "id": "qm-02-dong-chi-before",
+      "description": "Pre-Winter Solstice (Đại Tuyết -> Yin Dun) transition",
+      "input": {
+        "year": 2024,
+        "month": 12,
+        "day": 21,
+        "hour": 10,
+        "minute": 0,
+        "location": "Hà Nội",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yin",
+        "solarTermVi": "Đại Tuyết",
+        "yuan": "lower",
+        "juNumber": 1,
+        "xunHeadVi": "Giáp Tý",
+        "trucPhuStarVi": "Thiên Bồng",
+        "trucPhuTargetPalace": 9,
+        "trucSuGateVi": "Hưu Môn",
+        "trucSuTargetPalace": 2,
+        "digest": "7e33e72b4a7c94e50590bc9c33dc0e93ce51e81f5b48654ecb74ed19548d4bcb"
+      }
+    },
+    {
+      "id": "qm-03-dong-chi-after",
+      "description": "Post-Winter Solstice (Đông Chí -> Yang Dun) same civil day transition",
+      "input": {
+        "year": 2024,
+        "month": 12,
+        "day": 21,
+        "hour": 18,
+        "minute": 0,
+        "location": "Hà Nội",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yang",
+        "solarTermVi": "Đông Chí",
+        "yuan": "lower",
+        "juNumber": 4,
+        "xunHeadVi": "Giáp Tý",
+        "trucPhuStarVi": "Thiên Phụ",
+        "trucPhuTargetPalace": 9,
+        "trucSuGateVi": "Đỗ Môn",
+        "trucSuTargetPalace": 4,
+        "digest": "345a39aa8109c93fd025ee8bf9803b05c0d0e9c4032a1ab1390686cc3f7b3efc"
+      }
+    },
+    {
+      "id": "qm-04-ha-chi-before",
+      "description": "Pre-Summer Solstice (Mang Chủng -> Yang Dun) transition",
+      "input": {
+        "year": 2024,
+        "month": 6,
+        "day": 21,
+        "hour": 2,
+        "minute": 0,
+        "location": "Hà Nội",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yang",
+        "solarTermVi": "Mang Chủng",
+        "yuan": "middle",
+        "juNumber": 3,
+        "xunHeadVi": "Giáp Thân",
+        "trucPhuStarVi": "Thiên Cầm",
+        "trucPhuTargetPalace": 4,
+        "trucSuGateVi": "Tử Môn",
+        "trucSuTargetPalace": 1,
+        "digest": "7c0b40a0e876c3afbaab4dd2df996d50b415ccd228dc17509e36fa3f51359486"
+      }
+    },
+    {
+      "id": "qm-05-ha-chi-after",
+      "description": "Post-Summer Solstice (Hạ Chí -> Yin Dun) same civil day transition",
+      "input": {
+        "year": 2024,
+        "month": 6,
+        "day": 21,
+        "hour": 5,
+        "minute": 0,
+        "location": "Hà Nội",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yin",
+        "solarTermVi": "Hạ Chí",
+        "yuan": "middle",
+        "juNumber": 3,
+        "xunHeadVi": "Giáp Thân",
+        "trucPhuStarVi": "Thiên Bồng",
+        "trucPhuTargetPalace": 9,
+        "trucSuGateVi": "Hưu Môn",
+        "trucSuTargetPalace": 3,
+        "digest": "4cb45dd0d0fa2331dbdc2cce486f68acf19b672ab0a08fb6cea1c0e6ac1d15c0"
+      }
+    },
+    {
+      "id": "qm-06-lap-xuan-yang",
+      "description": "Lập Xuân Yang Dun morning in TP. Hồ Chí Minh",
+      "input": {
+        "year": 2025,
+        "month": 2,
+        "day": 5,
+        "hour": 8,
+        "minute": 30,
+        "location": "TP. Hồ Chí Minh",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yang",
+        "solarTermVi": "Lập Xuân",
+        "yuan": "lower",
+        "juNumber": 2,
+        "xunHeadVi": "Giáp Tuất",
+        "trucPhuStarVi": "Thiên Xung",
+        "trucPhuTargetPalace": 4,
+        "trucSuGateVi": "Thương Môn",
+        "trucSuTargetPalace": 9,
+        "digest": "2b5d78bb9f6985565f67f28c403db809f689e67a344fe54aeebc2f00d48de35a"
+      }
+    },
+    {
+      "id": "qm-07-xuan-phan-yang",
+      "description": "Xuân Phân Yang Dun afternoon in Đà Nẵng",
+      "input": {
+        "year": 2025,
+        "month": 3,
+        "day": 25,
+        "hour": 15,
+        "minute": 15,
+        "location": "Đà Nẵng",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yang",
+        "solarTermVi": "Xuân Phân",
+        "yuan": "lower",
+        "juNumber": 6,
+        "xunHeadVi": "Giáp Dần",
+        "trucPhuStarVi": "Thiên Nhuế",
+        "trucPhuTargetPalace": 8,
+        "trucSuGateVi": "Tử Môn",
+        "trucSuTargetPalace": 8,
+        "digest": "87b6f77dc0b278756985be702bfff5f3dd4306294b9c5294fa044dc601ebdf9f"
+      }
+    },
+    {
+      "id": "qm-08-lap-thu-yin",
+      "description": "Lập Thu Yin Dun evening in Huế",
+      "input": {
+        "year": 2025,
+        "month": 8,
+        "day": 12,
+        "hour": 20,
+        "minute": 0,
+        "location": "Huế",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yin",
+        "solarTermVi": "Lập Thu",
+        "yuan": "upper",
+        "juNumber": 2,
+        "xunHeadVi": "Giáp Dần",
+        "trucPhuStarVi": "Thiên Tâm",
+        "trucPhuTargetPalace": 7,
+        "trucSuGateVi": "Khai Môn",
+        "trucSuTargetPalace": 7,
+        "digest": "2d47056b86e89309574f7a628945901a75fc06bc9e72a7b0b3775e9031e7b6a6"
+      }
+    },
+    {
+      "id": "qm-09-thu-phan-late-zi",
+      "description": "Thu Phân Yin Dun Late Tý hour (23:30) in Hà Nội",
+      "input": {
+        "year": 2025,
+        "month": 9,
+        "day": 28,
+        "hour": 23,
+        "minute": 30,
+        "location": "Hà Nội",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yin",
+        "solarTermVi": "Thu Phân",
+        "yuan": "middle",
+        "juNumber": 1,
+        "xunHeadVi": "Giáp Thân",
+        "trucPhuStarVi": "Thiên Nhậm",
+        "trucPhuTargetPalace": 1,
+        "trucSuGateVi": "Sinh Môn",
+        "trucSuTargetPalace": 4,
+        "digest": "8aaf6bc77a41c9087f448c0f32ab554cb11a1354a7e3cd04071c530752fad1cb"
+      }
+    },
+    {
+      "id": "qm-10-xu-thu-suu",
+      "description": "Xử Thử Yin Dun Sửu hour (01:45) in Thái Bình",
+      "input": {
+        "year": 2006,
+        "month": 8,
+        "day": 31,
+        "hour": 1,
+        "minute": 45,
+        "location": "Thái Bình",
+        "calendarMode": "VN_UTC7",
+        "timeMode": "true-solar"
+      },
+      "expected": {
+        "dunType": "yin",
+        "solarTermVi": "Xử Thử",
+        "yuan": "lower",
+        "juNumber": 7,
+        "xunHeadVi": "Giáp Ngọ",
+        "trucPhuStarVi": "Thiên Phụ",
+        "trucPhuTargetPalace": 4,
+        "trucSuGateVi": "Đỗ Môn",
+        "trucSuTargetPalace": 6,
+        "digest": "15e4a264a5c22fdb064b511c4b842ec0e50aeb4f296194db346467cfc90f69ad"
+      }
+    }
+  ]
+}
