@@ -1905,6 +1905,19 @@ pub fn temper_compiled_bank_likelihoods(bank: &mut [RectificationQuestion]) -> R
                 for &(idx, _) in rems.iter().take(deficit.max(0) as usize) {
                     sub_scaled[idx] += 1;
                 }
+                for i in 0..sub_count {
+                    if sub_scaled[i] == 0 {
+                        if let Some((max_idx, _)) = sub_scaled
+                            .iter()
+                            .enumerate()
+                            .filter(|&(_, &v)| v > 1)
+                            .max_by(|(ia, va), (ib, vb)| va.cmp(vb).then_with(|| ib.cmp(ia)))
+                        {
+                            sub_scaled[i] = 1;
+                            sub_scaled[max_idx] -= 1;
+                        }
+                    }
+                }
                 let mut sub_i = 0usize;
                 for o in 0..opt_count {
                     if na_flags[o] {
@@ -2638,6 +2651,106 @@ mod calibration_tests {
                 1_000_000,
                 "column {b} must sum to exact 1_000_000"
             );
+        }
+    }
+
+    #[test]
+    fn tempering_preserves_na_weights_for_six_substantive_options() {
+        let mut matrix: BTreeMap<String, sovana_solver::types::LikelihoodRow> = BTreeMap::new();
+        matrix.insert(
+            "Q6_NA".to_string(),
+            sovana_solver::types::LikelihoodRow::Array(vec![80_000.0; 12]),
+        );
+        for opt in ["Q6_A", "Q6_B", "Q6_C", "Q6_D", "Q6_E"] {
+            matrix.insert(
+                opt.to_string(),
+                sovana_solver::types::LikelihoodRow::Array(vec![40_000.0; 12]),
+            );
+        }
+        matrix.insert(
+            "Q6_F".to_string(),
+            sovana_solver::types::LikelihoodRow::Array(vec![720_000.0; 12]),
+        );
+        let q = RectificationQuestion {
+            id: "Q6".to_string(),
+            category: RectificationCategory::KinshipTopology,
+            prompt_vi: "6-option NA preservation".to_string(),
+            age_cohort: None,
+            min_age: None,
+            max_age: None,
+            chart_predicates: Some(BTreeMap::new()),
+            options: ["Q6_NA", "Q6_A", "Q6_B", "Q6_C", "Q6_D", "Q6_E", "Q6_F"]
+                .iter()
+                .map(|id| sovana_solver::types::RectificationOption {
+                    id: (*id).to_string(),
+                    label_vi: (*id).to_string(),
+                })
+                .collect(),
+            likelihood_matrix_micro: LikelihoodMatrixInput::ByOption(matrix),
+        };
+        let mut bank = vec![q];
+        temper_compiled_bank_likelihoods(&mut bank).expect("temper 6-option question");
+        let tempered = &bank[0];
+        let row_na = get_option_likelihood_row(tempered, "Q6_NA", 0);
+        for (b, &na_val) in row_na.iter().enumerate() {
+            assert_eq!(na_val, 80_000, "NA weight at branch {b} must stay exact 80_000");
+            let col_sum: i64 = tempered
+                .options
+                .iter()
+                .enumerate()
+                .map(|(idx, opt)| get_option_likelihood_row(tempered, &opt.id, idx)[b])
+                .sum();
+            assert_eq!(col_sum, 1_000_000, "column {b} must sum to exact 1_000_000");
+        }
+    }
+
+    #[test]
+    fn tempering_preserves_positive_floor_under_tiny_substantive_budget() {
+        let mut matrix: BTreeMap<String, sovana_solver::types::LikelihoodRow> = BTreeMap::new();
+        matrix.insert(
+            "QT_NA".to_string(),
+            sovana_solver::types::LikelihoodRow::Array(vec![999_996.0; 12]),
+        );
+        matrix.insert(
+            "QT_A".to_string(),
+            sovana_solver::types::LikelihoodRow::Array(vec![1_000.0; 12]),
+        );
+        for opt in ["QT_B", "QT_C", "QT_D"] {
+            matrix.insert(
+                opt.to_string(),
+                sovana_solver::types::LikelihoodRow::Array(vec![1.0; 12]),
+            );
+        }
+        let q = RectificationQuestion {
+            id: "QT".to_string(),
+            category: RectificationCategory::KinshipTopology,
+            prompt_vi: "tiny substantive budget".to_string(),
+            age_cohort: None,
+            min_age: None,
+            max_age: None,
+            chart_predicates: Some(BTreeMap::new()),
+            options: ["QT_NA", "QT_A", "QT_B", "QT_C", "QT_D"]
+                .iter()
+                .map(|id| sovana_solver::types::RectificationOption {
+                    id: (*id).to_string(),
+                    label_vi: (*id).to_string(),
+                })
+                .collect(),
+            likelihood_matrix_micro: LikelihoodMatrixInput::ByOption(matrix),
+        };
+        let mut bank = vec![q];
+        temper_compiled_bank_likelihoods(&mut bank).expect("temper tiny budget question");
+        let tempered = &bank[0];
+        let row_na = get_option_likelihood_row(tempered, "QT_NA", 0);
+        for (b, &na_val) in row_na.iter().enumerate() {
+            assert_eq!(na_val, 999_996);
+            let mut col_sum = 0i64;
+            for (idx, opt) in tempered.options.iter().enumerate() {
+                let v = get_option_likelihood_row(tempered, &opt.id, idx)[b];
+                assert!(v >= 1, "option {} at branch {b} must stay >= 1, got {v}", opt.id);
+                col_sum += v;
+            }
+            assert_eq!(col_sum, 1_000_000);
         }
     }
 }
