@@ -20,11 +20,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sovana-lab/.github/releases/download/media-v1/sovana-lab-intro-1080p.mp4" title="Watch the 60s SOVANA × VẬN MỆNH Ecosystem Tour (1080p MP4)">
-    <img src="https://raw.githubusercontent.com/sovana-lab/.github/main/brand/intro-video-poster.png" alt="Watch the 60s SOVANA × VẬN MỆNH Ecosystem Intro Video (1080p)" width="780" />
+  <a href="https://www.youtube.com/watch?v=or415NS4cik" title="Watch the 60s SOVANA × VẬN MỆNH Ecosystem Tour on YouTube">
+    <img src="https://img.youtube.com/vi/or415NS4cik/maxresdefault.jpg" alt="Watch the 60s SOVANA × VẬN MỆNH Ecosystem Intro Video on YouTube" width="780" />
   </a>
   <br />
-  <sub>▶ <strong>60s Ecosystem Walkthrough (1080p · Audio):</strong> <a href="https://github.com/sovana-lab/.github/releases/download/media-v1/sovana-lab-intro-1080p.mp4">Watch / Download MP4</a> · <a href="https://github.com/sovana-lab/.github/releases/tag/media-v1">Media Release</a></sub>
+  <sub>▶ <strong>60s Ecosystem Walkthrough:</strong> <a href="https://www.youtube.com/watch?v=or415NS4cik">Watch on YouTube</a></sub>
 </p>
 
 ---
