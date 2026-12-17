@@ -5,6 +5,7 @@
 pub mod bazi;
 pub mod core;
 pub mod diagnosis;
+pub mod liuren;
 pub mod liuyao;
 pub mod normalize;
 pub mod patterns;
@@ -19,6 +20,13 @@ pub use diagnosis::{
     AxesReport, AxisDiagnosis, AxisStatus, ContradictionFlag, DifferentialDiagnosisReport,
     detect_contradictions, diagnose_ziwei_chart, evaluate_inner_mind, evaluate_love_axis,
     evaluate_outer_career,
+};
+pub use liuren::{
+    LIUREN_KY_CUNG, LIUREN_MONTH_GENERALS, LIUREN_TWELVE_GENERALS, LiurenChartIR,
+    LiurenDirectInput, LiurenLessonIR, LiurenMonthGeneralIR, LiurenPalaceIR, LiurenQuyNhanIR,
+    LiurenTamTruyenIR, LiurenTransmissionStepIR, LiurenTuanKhongIR, cast_liuren_chart,
+    cast_liuren_direct, dich_ma_branch, is_daytime_hour_branch, ky_cung,
+    month_general_from_solar_longitude, month_general_from_solar_term, quy_nhan_branch,
 };
 pub use liuyao::{analyze_liuyao_focus_target, cast_liuyao_chart, compute_liuyao_relative_vi, derive_mai_hoa_lines};
 pub use normalize::{
