@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
 // Zero-dependency golden vector structural & RFC 8785 digest verification harness
 // for SOVANA v0.8.0 suites:
