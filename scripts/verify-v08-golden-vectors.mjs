@@ -58,6 +58,7 @@ export const V08_GOLDEN_SUITES = [
     issue: '#3/#4',
     track: 'SV-4',
     filename: 'rvn_drv_boundary_golden_vectors.json',
+    alternateFilenames: ['rvn_drv_boundary_vectors.json'],
     minVectors: 6,
     requireVectorDigest: false,
   },
@@ -76,6 +77,9 @@ function extractDigestCandidates(vector) {
   if (expected && 'sha256' in expected) {
     found.push({ loc: 'expected.sha256', value: expected.sha256 });
   }
+  if (expected && isPlainObject(expected.location) && 'sha256' in expected.location) {
+    found.push({ loc: 'expected.location.sha256', value: expected.location.sha256 });
+  }
   if ('digest' in vector) {
     found.push({ loc: 'digest', value: vector.digest });
   }
@@ -89,8 +93,10 @@ function extractDigestCandidates(vector) {
  * Validate a single golden vector JSON file against SOVANA v0.8.0 lockstep standards.
  */
 export function verifyGoldenSuiteFile(suite, goldenDir = DEFAULT_GOLDEN_DIR) {
-  const fullPath = path.join(goldenDir, suite.filename);
-  if (!fs.existsSync(fullPath)) {
+  const candidates = [suite.filename, ...(suite.alternateFilenames ?? [])];
+  const matchedFilename = candidates.find((name) => fs.existsSync(path.join(goldenDir, name)));
+  const fullPath = path.join(goldenDir, matchedFilename ?? suite.filename);
+  if (!matchedFilename) {
     return {
       id: suite.id,
       issue: suite.issue,
