@@ -1198,12 +1198,17 @@ function main() {
     console.error('KERNEL LATENCY GATE FAILED (>= 5.0 ms/op):', gates.kernelMsPerOp);
     process.exit(1);
   }
+  // v0.8.0: bump sovana-kernel gzip cap from 25 KB (25,600 B) -> 32 KB (32,768 B)
+  // for 4 new deterministic engines (FengShui, QiZheng, Jyotish, Da Liu Ren; actual 27,618 B).
   if (
     gates.bundleSizes.geoTime.gzippedBytes >= 25_600 ||
-    gates.bundleSizes.kernel.gzippedBytes >= 25_600 ||
+    gates.bundleSizes.kernel.gzippedBytes >= 32_768 ||
     gates.bundleSizes.solver.gzippedBytes >= 25_600
   ) {
-    console.error('CORE PACKAGE GZIPPED SIZE GATE FAILED (>= 25 KB):', gates.bundleSizes);
+    console.error(
+      'CORE PACKAGE GZIPPED SIZE GATE FAILED (geoTime/solver >= 25 KB or kernel >= 32 KB):',
+      gates.bundleSizes,
+    );
     process.exit(1);
   }
 
