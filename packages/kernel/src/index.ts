@@ -9,3 +9,4 @@ export {
   type KernelAssetUrls,
   type KernelBrowserInit,
 } from './data.js';
+export * from './fengshui.js';

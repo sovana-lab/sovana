@@ -1,0 +1,316 @@
+{
+  "schemaVersion": "1.0.0",
+  "method": "xuankong_battrach",
+  "vectors": [
+    {
+      "id": "fs-01-p8-can-ton-vsvh",
+      "description": "Period 8 Tọa Càn Hướng Tốn (Vượng Sơn Vượng Hướng), Male 1984 (Kua 7 Đoài, Tây Tứ Mệnh, sitting-match-only)",
+      "input": {
+        "facingAzimuthDeg": 135,
+        "constructionYear": 2010,
+        "targetYear": 2026,
+        "birthYear": 1984,
+        "gender": "male"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Càn Hướng Tốn",
+        "voidKind": "none",
+        "period": 8,
+        "structure": "vuong-son-vuong-huong",
+        "mountainCenterStar": 9,
+        "mountainFlightForward": false,
+        "facingCenterStar": 7,
+        "facingFlightForward": false,
+        "annualCenterStar": 1,
+        "kuaNumber": 7,
+        "lifeGroup": "west",
+        "compatibilityVerdict": "sitting-match-only",
+        "digest": "9004a5415d22a2f5c76d31912db119d7cf05a5ebbd1ed48afac8379baecc63b0"
+      }
+    },
+    {
+      "id": "fs-02-p8-ty-ngo-stdh",
+      "description": "Period 8 Tọa Tý Hướng Ngọ (Song Tinh Đáo Hướng), Male 2006 (Kua 3 Chấn, Đông Tứ Mệnh, full-match)",
+      "input": {
+        "facingAzimuthDeg": 180,
+        "constructionYear": 2015,
+        "targetYear": 2026,
+        "birthYear": 2006,
+        "gender": "male"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Tý Hướng Ngọ",
+        "voidKind": "none",
+        "period": 8,
+        "structure": "song-tinh-dao-huong",
+        "mountainCenterStar": 4,
+        "mountainFlightForward": true,
+        "facingCenterStar": 3,
+        "facingFlightForward": false,
+        "annualCenterStar": 1,
+        "kuaNumber": 3,
+        "lifeGroup": "east",
+        "compatibilityVerdict": "full-match",
+        "digest": "144ef0f2e7c4e154d8ebf5c98f60c79ad7435936220df70a28e98ad36e93b0a0"
+      }
+    },
+    {
+      "id": "fs-03-p8-ngo-ty-stdt",
+      "description": "Period 8 Tọa Ngọ Hướng Tý (Song Tinh Đáo Tọa), Female 1995 (Kua 1 Khảm, Đông Tứ Mệnh, full-match)",
+      "input": {
+        "facingAzimuthDeg": 0,
+        "constructionYear": 2008,
+        "targetYear": 2025,
+        "birthYear": 1995,
+        "gender": "female"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Ngọ Hướng Tý",
+        "voidKind": "none",
+        "period": 8,
+        "structure": "song-tinh-dao-toa",
+        "mountainCenterStar": 3,
+        "mountainFlightForward": false,
+        "facingCenterStar": 4,
+        "facingFlightForward": true,
+        "annualCenterStar": 2,
+        "kuaNumber": 1,
+        "lifeGroup": "east",
+        "compatibilityVerdict": "full-match",
+        "digest": "cfb9129319fb5ef1c6b3d73667a916c10ea4ac7fd156251ea2fe12db792a9365"
+      }
+    },
+    {
+      "id": "fs-04-p8-khon-can-tsht-phumau",
+      "description": "Period 8 Tọa Khôn Hướng Cấn (Thượng Sơn Hạ Thủy + Phụ Mẫu Tam Ban Quái + Star 5 center forward), Male 1986 (Kua 5->2 Khôn)",
+      "input": {
+        "facingAzimuthDeg": 45,
+        "constructionYear": 2012,
+        "targetYear": 2024,
+        "birthYear": 1986,
+        "gender": "male"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Khôn Hướng Cấn",
+        "voidKind": "none",
+        "period": 8,
+        "structure": "thuong-son-ha-thuy",
+        "mountainCenterStar": 5,
+        "mountainFlightForward": true,
+        "facingCenterStar": 2,
+        "facingFlightForward": true,
+        "annualCenterStar": 3,
+        "kuaNumber": 2,
+        "lifeGroup": "west",
+        "compatibilityVerdict": "full-match",
+        "digest": "a0352265c18b1e0fbbf916fed39cc4ae6ffe148c87dc032968cef05cb376a01a"
+      }
+    },
+    {
+      "id": "fs-05-p8-mui-suu-vsvh-star5",
+      "description": "Period 8 Tọa Mùi Hướng Sửu (Vượng Sơn Vượng Hướng + Star 5 center backward Phản Ngâm Sơn), Female 1990 (Kua 5->8 Cấn)",
+      "input": {
+        "facingAzimuthDeg": 30,
+        "constructionYear": 2020,
+        "targetYear": 2026,
+        "birthYear": 1990,
+        "gender": "female"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Mùi Hướng Sửu",
+        "voidKind": "none",
+        "period": 8,
+        "structure": "vuong-son-vuong-huong",
+        "mountainCenterStar": 5,
+        "mountainFlightForward": false,
+        "facingCenterStar": 2,
+        "facingFlightForward": false,
+        "annualCenterStar": 1,
+        "kuaNumber": 8,
+        "lifeGroup": "west",
+        "compatibilityVerdict": "full-match",
+        "digest": "ca208440a0baaec5b7b524f9d09515a9508e1b8d4a41d39166b3413f354fd758"
+      }
+    },
+    {
+      "id": "fs-06-p9-nham-binh-stdh",
+      "description": "Period 9 Tọa Nhâm Hướng Bính (Song Tinh Đáo Hướng + Star 5 center forward), Male 2000 (Kua 9 Ly, full-match)",
+      "input": {
+        "facingAzimuthDeg": 165,
+        "constructionYear": 2024,
+        "targetYear": 2026,
+        "birthYear": 2000,
+        "gender": "male"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Nhâm Hướng Bính",
+        "voidKind": "none",
+        "period": 9,
+        "structure": "song-tinh-dao-huong",
+        "mountainCenterStar": 5,
+        "mountainFlightForward": true,
+        "facingCenterStar": 4,
+        "facingFlightForward": false,
+        "annualCenterStar": 1,
+        "kuaNumber": 9,
+        "lifeGroup": "east",
+        "compatibilityVerdict": "full-match",
+        "digest": "8bec6fced74f2e527516274a735f960f5a2543928a9f16418b0540def006ec6b"
+      }
+    },
+    {
+      "id": "fs-07-p9-ty-ngo-stdt",
+      "description": "Period 9 Tọa Tý Hướng Ngọ (Song Tinh Đáo Tọa + Star 5 center backward), targetYear 2027 (annual 9), Female 2000 (Kua 6 Càn, mismatch)",
+      "input": {
+        "facingAzimuthDeg": 180,
+        "constructionYear": 2026,
+        "targetYear": 2027,
+        "birthYear": 2000,
+        "gender": "female"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Tý Hướng Ngọ",
+        "voidKind": "none",
+        "period": 9,
+        "structure": "song-tinh-dao-toa",
+        "mountainCenterStar": 5,
+        "mountainFlightForward": false,
+        "facingCenterStar": 4,
+        "facingFlightForward": true,
+        "annualCenterStar": 9,
+        "kuaNumber": 6,
+        "lifeGroup": "west",
+        "compatibilityVerdict": "mismatch",
+        "digest": "087a2c0af5ed1b35f996fd1f56a819b9a3d19f5d59e75738577992329157179d"
+      }
+    },
+    {
+      "id": "fs-08-p7-can-ton-lienchau",
+      "description": "Period 7 Tọa Càn Hướng Tốn (Thượng Sơn Hạ Thủy + Liên Châu Tam Ban Quái), targetYear 2022 (annual 5), Male 1995 (Kua 5->2 Khôn)",
+      "input": {
+        "facingAzimuthDeg": 135,
+        "constructionYear": 1995,
+        "targetYear": 2022,
+        "birthYear": 1995,
+        "gender": "male"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Càn Hướng Tốn",
+        "voidKind": "none",
+        "period": 7,
+        "structure": "thuong-son-ha-thuy",
+        "mountainCenterStar": 8,
+        "mountainFlightForward": true,
+        "facingCenterStar": 6,
+        "facingFlightForward": true,
+        "annualCenterStar": 5,
+        "kuaNumber": 2,
+        "lifeGroup": "west",
+        "compatibilityVerdict": "sitting-match-only",
+        "digest": "e1f44c70a422e8d8ec0d5e07e74b27d59557a6a135d697c03019c4bbaec02cdd"
+      }
+    },
+    {
+      "id": "fs-09-p7-dau-mao-vsvh-facing-match",
+      "description": "Period 7 Tọa Dậu Hướng Mão (Vượng Sơn Vượng Hướng + Star 5 facing backward), Female 1988 (Kua 3 Chấn, facing-match-only)",
+      "input": {
+        "facingAzimuthDeg": 90,
+        "constructionYear": 1988,
+        "targetYear": 2023,
+        "birthYear": 1988,
+        "gender": "female"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Dậu Hướng Mão",
+        "voidKind": "none",
+        "period": 7,
+        "structure": "vuong-son-vuong-huong",
+        "mountainCenterStar": 9,
+        "mountainFlightForward": false,
+        "facingCenterStar": 5,
+        "facingFlightForward": false,
+        "annualCenterStar": 4,
+        "kuaNumber": 3,
+        "lifeGroup": "east",
+        "compatibilityVerdict": "facing-match-only",
+        "digest": "422ffe0404c7661149fecff8521ce52ffee90f0fc1414ef5df7a73ff8bce7f86"
+      }
+    },
+    {
+      "id": "fs-10-p9-dai-khong-vong",
+      "description": "Period 9 Quý 21.5° near Khảm/Cấn trigram boundary 22.5° (Đại Không Vong ±1.5°), Female 2008 (Kua 5->8 Cấn, mismatch)",
+      "input": {
+        "facingAzimuthDeg": 21.5,
+        "constructionYear": 2025,
+        "targetYear": 2025,
+        "birthYear": 2008,
+        "gender": "female"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Đinh Hướng Quý",
+        "voidKind": "dai-khong-vong",
+        "period": 9,
+        "structure": "song-tinh-dao-huong",
+        "mountainCenterStar": 4,
+        "mountainFlightForward": true,
+        "facingCenterStar": 5,
+        "facingFlightForward": false,
+        "annualCenterStar": 2,
+        "kuaNumber": 8,
+        "lifeGroup": "west",
+        "compatibilityVerdict": "mismatch",
+        "digest": "b32d496c3ac0038ddf90ac624a6c6ca11d5e4e25a6a8fb87feb76164a7ab1dce"
+      }
+    },
+    {
+      "id": "fs-11-p9-tieu-khong-vong-no-resident",
+      "description": "Period 9 Tý 353.25° near Nhâm/Tý intra-trigram boundary 352.5° (Tiểu Không Vong ±1.5°), omitted resident (null batTrach)",
+      "input": {
+        "facingAzimuthDeg": 353.25,
+        "constructionYear": 2030,
+        "targetYear": 2026
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Ngọ Hướng Tý",
+        "voidKind": "tieu-khong-vong",
+        "period": 9,
+        "structure": "song-tinh-dao-huong",
+        "mountainCenterStar": 4,
+        "mountainFlightForward": true,
+        "facingCenterStar": 5,
+        "facingFlightForward": false,
+        "annualCenterStar": 1,
+        "kuaNumber": null,
+        "lifeGroup": null,
+        "compatibilityVerdict": null,
+        "digest": "2941e2c31abdb548cb2462573315a8a3634dd081be99ee6403f6db447609bcb7"
+      }
+    },
+    {
+      "id": "fs-12-p5-giap-canh-negative-azimuth",
+      "description": "Period 5 negative azimuth -105° -> 255° Canh (Tọa Giáp Hướng Canh), targetYear 2020 (annual 7), Male 1990 (Kua 1 Khảm)",
+      "input": {
+        "facingAzimuthDeg": -105,
+        "constructionYear": 1955,
+        "targetYear": 2020,
+        "birthYear": 1990,
+        "gender": "male"
+      },
+      "expected": {
+        "axisLabelVi": "Tọa Giáp Hướng Canh",
+        "voidKind": "none",
+        "period": 5,
+        "structure": "thuong-son-ha-thuy",
+        "mountainCenterStar": 3,
+        "mountainFlightForward": true,
+        "facingCenterStar": 7,
+        "facingFlightForward": true,
+        "annualCenterStar": 7,
+        "kuaNumber": 1,
+        "lifeGroup": "east",
+        "compatibilityVerdict": "sitting-match-only",
+        "digest": "734be01d823ba88fc5842d9294b4254257de7562369ccd884435f95194a04b5d"
+      }
+    }
+  ]
+}

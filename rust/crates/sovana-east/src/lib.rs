@@ -39,3 +39,5 @@ pub use sihua::{
 };
 pub use types::*;
 pub use ziwei::{cast_ziwei_chart, compare_code_point, sexagenary_index};
+
+pub mod fengshui;
