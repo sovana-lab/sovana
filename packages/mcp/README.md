@@ -136,9 +136,9 @@ node packages/mcp/dist/cli.js --version
 
 ---
 
-## Exposed Tools (`10` Tools: `9` Deterministic Read-Only + `1` Opt-In Dossier Store)
+## Exposed Tools (`16` Tools: `15` Deterministic Read-Only + `1` Opt-In Dossier Store)
 
-Tools `1–9` expose read-only annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`). Tool `10` (`manage_dossier`) exposes `{ readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }` and stays disabled until `SOVANA_DOSSIER_DIR` is explicitly set:
+Tools `1–9` and `11–16` expose read-only annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`). Tool `10` (`manage_dossier`) exposes `{ readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }` and stays disabled until `SOVANA_DOSSIER_DIR` is explicitly set:
 
 1. **`resolve_vietnam_location`** — Resolve any province, `696` legacy districts, `26` historical aliases (`Sài Gòn`, `Gia Định`, `Hà Tây`), `24` special zones, or WGS-84 coordinates with bidirectional `63 ↔ 34` province mapping (`Nghị quyết 202/2025/QH15`).
 2. **`convert_vietnam_calendar`** — Bidirectional solar ↔ lunar (`1900–2100`), pre-1975 South (`UTC+8`) / North (`UTC+7`) timezone resolver, Meeus True Solar Time, 24 Solar Terms, and Vietnam `UTC+7` (`121-CP`) vs Beijing `UTC+8` divergence flag (`isLunarDivergentVnCn`).
@@ -150,6 +150,12 @@ Tools `1–9` expose read-only annotations (`readOnlyHint: true`, `destructiveHi
 8. **`sweep_past_years`** — Multi-year historical/forward sweep across `1..15` years (`years[]` or `{ fromYear, toYear }`) returning *Đại Hạn* palace transitions, *Lưu Niên* / *Tiểu Hạn* palaces, *Lưu Niên Tứ Hóa*, `topAnnualShifts` (`|annualDelta| >= 2`), `activeDinhTapHits`, and `sweepSha256`.
 9. **`rectify_birth_hour`** — 12-candidate Bayesian birth-hour rectification (`mode: "init" | "step"`) via Shannon entropy maximization over `PUBLIC_RECTIFICATION_QUESTIONS`, returning ranked candidates (`probMicro`), `entropyMillibits`, `status` (`COLLECTING | LOCKED | INVARIANT_INTERSECTION`), `lockedShichenBranch`, and `nextQuestion`.
 10. **`manage_dossier`** — Opt-in local Destiny Memory JSON store (`list`, `get`, `save_profile`, `log_verified_event`, `log_prediction`, `score_prediction`, `delete`) gated behind `SOVANA_DOSSIER_DIR`, strict ASCII slugs, symlink/traversal guards, `256 KB` cap, and atomic writes.
+11. **`cast_qimen_chart`** — Chai Bu *Kỳ Môn Độn Giáp* chart (10 intents, Ký Khôn 2, 1080-chart layout) with deterministic `sha256`.
+12. **`cast_western_natal`** — NASA JPL DE440s (`SVNEPH02`) Western natal chart (19 bodies, 9 house systems, Hellenistic dignities, 4 Lots).
+13. **`compute_transits`** — Exact Western transit-to-natal aspects and orb diagnostics.
+14. **`compute_synastry`** — Two-chart Western inter-aspect synastry matrix.
+15. **`compute_profections`** — Annual Hellenistic profections, time lord, and solar return context.
+16. **`compile_jyotish_chart`** — Vedic / Jyotish sidereal chart (`lahiri`, `raman`, `kp`, `true_citra`) with Vimshottari Dasha.
 
 ---
 
