@@ -1,0 +1,1602 @@
+{
+  "schemaVersion": "1.0.0",
+  "engine": "sovana-qizheng-siyu",
+  "description": "Bit-exact Rust <-> TypeScript golden vectors for Thất Chính Tứ Dư (7 Luminaries, 4 Virtual Points, 28 Lunar Mansions, 12 Zodiacal Palaces) backed by NASA JPL DE440s reference longitudes.",
+  "ziQiEpochNote": "Tử Khí uses the classical 28-year uniform cycle (360° / 10227.1792 days = 0.03520032°/day), anchored by default to 0.0° at J2000.0 (JD 2451545.0) and configurable via ziQiEpochLonDeg.",
+  "yueBeiNote": "Nguyệt Bột (Mean Lunar Apogee / Black Moon Lilith) uses Meeus Ch. 47 mean lunar perigee + 180° = (263.3532465° + 40.690137287° * T_julian_years) mod 360°.",
+  "vectors": [
+    {
+      "id": "qz-01-1900-early-century",
+      "description": "1900-01-02 JPL DE440s early-century reference",
+      "input": {
+        "jdTt": 2415021.4999677436,
+        "utcIso": "1900-01-02T00:00:00Z",
+        "luminaries": {
+          "sun": 281.173205263,
+          "moon": 286.885622079,
+          "mercury": 260.287243218,
+          "venus": 307.617768469,
+          "mars": 284.638479956,
+          "jupiter": 241.330990075,
+          "saturn": 267.833028766
+        },
+        "rahuDeg": 259.108369233
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 281.173205,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 0.993205,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 11.173205
+          },
+          "moon": {
+            "longitudeDeg": 286.885622,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.705622,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 16.885622
+          },
+          "mercury": {
+            "longitudeDeg": 260.287243,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 4.127243,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 20.287243
+          },
+          "venus": {
+            "longitudeDeg": 307.617768,
+            "mansionVi": "Ngưu",
+            "mansionHan": "牛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 3.567768,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 7.617768
+          },
+          "mars": {
+            "longitudeDeg": 284.63848,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 4.45848,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 14.63848
+          },
+          "jupiter": {
+            "longitudeDeg": 241.33099,
+            "mansionVi": "Đê",
+            "mansionHan": "氐",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 16.25099,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 1.33099
+          },
+          "saturn": {
+            "longitudeDeg": 267.833029,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 11.673029,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 27.833029
+          },
+          "rahu": {
+            "longitudeDeg": 259.108369,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 2.948369,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 19.108369
+          },
+          "ketu": {
+            "longitudeDeg": 79.108369,
+            "mansionVi": "Tất",
+            "mansionHan": "畢",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 10.648369,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 19.108369
+          },
+          "yue_bei": {
+            "longitudeDeg": 154.506619,
+            "mansionVi": "Tinh",
+            "mansionHan": "星",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 7.226619,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 4.506619
+          },
+          "zi_qi": {
+            "longitudeDeg": 154.361042,
+            "mansionVi": "Tinh",
+            "mansionHan": "星",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 7.081042,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 4.361042
+          }
+        },
+        "digest": "a092d2f1dc00b2eba2bb5e067aefdf2bd37e477a9a1d1111158de536f9fcdfe1"
+      }
+    },
+    {
+      "id": "qz-02-1942-winter-solstice",
+      "description": "1942-12-22 JPL DE440s Winter Solstice (Đông Chí)",
+      "input": {
+        "jdTt": 2430715.9864104325,
+        "utcIso": "1942-12-22T11:40:00Z",
+        "luminaries": {
+          "sun": 270.000348294,
+          "moon": 88.465511964,
+          "mercury": 281.926802065,
+          "venus": 278.733839042,
+          "mars": 244.758585149,
+          "jupiter": 112.741567059,
+          "saturn": 67.408787291
+        },
+        "rahuDeg": 148.017333437
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 270.000348,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 13.840348,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 0.000348
+          },
+          "moon": {
+            "longitudeDeg": 88.465512,
+            "mansionVi": "Sâm",
+            "mansionHan": "參",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 3.785512,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 28.465512
+          },
+          "mercury": {
+            "longitudeDeg": 281.926802,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 1.746802,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 11.926802
+          },
+          "venus": {
+            "longitudeDeg": 278.733839,
+            "mansionVi": "Cơ",
+            "mansionHan": "箕",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 7.473839,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 8.733839
+          },
+          "mars": {
+            "longitudeDeg": 244.758585,
+            "mansionVi": "Phòng",
+            "mansionHan": "房",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 1.818585,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 4.758585
+          },
+          "jupiter": {
+            "longitudeDeg": 112.741567,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 17.441567,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 22.741567
+          },
+          "saturn": {
+            "longitudeDeg": 67.408787,
+            "mansionVi": "Mão",
+            "mansionHan": "昴",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 7.998787,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 7.408787
+          },
+          "rahu": {
+            "longitudeDeg": 148.017333,
+            "mansionVi": "Tinh",
+            "mansionHan": "星",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 0.737333,
+            "palaceBranchIndex": 6,
+            "palaceBranchVi": "Ngọ",
+            "degreeInPalace": 28.017333
+          },
+          "ketu": {
+            "longitudeDeg": 328.017333,
+            "mansionVi": "Hư",
+            "mansionHan": "虛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 4.617333,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 28.017333
+          },
+          "yue_bei": {
+            "longitudeDeg": 102.927723,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 7.627723,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 12.927723
+          },
+          "zi_qi": {
+            "longitudeDeg": 346.812017,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 13.462017,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 16.812017
+          }
+        },
+        "digest": "ddfe4e78cb742579c39c944afe2f6af5269c0da56a85f41a13fe8e430be724cd"
+      }
+    },
+    {
+      "id": "qz-03-1968-tet-mau-than",
+      "description": "1968-01-29 JPL DE440s Tết Mậu Thân epoch",
+      "input": {
+        "jdTt": 2439885.2504437575,
+        "utcIso": "1968-01-29T18:00:00Z",
+        "luminaries": {
+          "sun": 308.903384872,
+          "moon": 309.702555951,
+          "mercury": 327.169341705,
+          "venus": 273.686386463,
+          "mars": 345.824407436,
+          "jupiter": 153.577720177,
+          "saturn": 7.925421478
+        },
+        "rahuDeg": 22.471090629
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 308.903385,
+            "mansionVi": "Ngưu",
+            "mansionHan": "牛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 4.853385,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 8.903385
+          },
+          "moon": {
+            "longitudeDeg": 309.702556,
+            "mansionVi": "Ngưu",
+            "mansionHan": "牛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 5.652556,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 9.702556
+          },
+          "mercury": {
+            "longitudeDeg": 327.169342,
+            "mansionVi": "Hư",
+            "mansionHan": "虛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 3.769342,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 27.169342
+          },
+          "venus": {
+            "longitudeDeg": 273.686386,
+            "mansionVi": "Cơ",
+            "mansionHan": "箕",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 2.426386,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 3.686386
+          },
+          "mars": {
+            "longitudeDeg": 345.824407,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 12.474407,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 15.824407
+          },
+          "jupiter": {
+            "longitudeDeg": 153.57772,
+            "mansionVi": "Tinh",
+            "mansionHan": "星",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 6.29772,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 3.57772
+          },
+          "saturn": {
+            "longitudeDeg": 7.925421,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 14.435421,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 7.925421
+          },
+          "rahu": {
+            "longitudeDeg": 22.471091,
+            "mansionVi": "Khuê",
+            "mansionHan": "奎",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 1.891091,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 22.471091
+          },
+          "ketu": {
+            "longitudeDeg": 202.471091,
+            "mansionVi": "Chẩn",
+            "mansionHan": "軫",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 11.741091,
+            "palaceBranchIndex": 4,
+            "palaceBranchVi": "Thìn",
+            "degreeInPalace": 22.471091
+          },
+          "yue_bei": {
+            "longitudeDeg": 44.416052,
+            "mansionVi": "Lâu",
+            "mansionHan": "婁",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 10.446052,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 14.416052
+          },
+          "zi_qi": {
+            "longitudeDeg": 309.573062,
+            "mansionVi": "Ngưu",
+            "mansionHan": "牛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 5.523062,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 9.573062
+          }
+        },
+        "digest": "53c5ca3be24b8e91f62f4cb9744ae0727d93164f436a807a5e4744706e53ef6b"
+      }
+    },
+    {
+      "id": "qz-04-2000-j2000-epoch",
+      "description": "2000-01-01T12:00Z canonical J2000.0 epoch (formula Rahu/YueBei/ZiQi)",
+      "input": {
+        "jdTt": 2451545.0007391204,
+        "utcIso": "2000-01-01T12:00:00Z",
+        "luminaries": {
+          "sun": 280.368918861,
+          "moon": 223.323755354,
+          "mercury": 271.889277448,
+          "venus": 241.565788664,
+          "mars": 327.963302757,
+          "jupiter": 25.253087144,
+          "saturn": 40.395663247
+        }
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 280.368919,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 0.188919,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 10.368919
+          },
+          "moon": {
+            "longitudeDeg": 223.323755,
+            "mansionVi": "Cang",
+            "mansionHan": "亢",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 8.833755,
+            "palaceBranchIndex": 3,
+            "palaceBranchVi": "Mão",
+            "degreeInPalace": 13.323755
+          },
+          "mercury": {
+            "longitudeDeg": 271.889277,
+            "mansionVi": "Cơ",
+            "mansionHan": "箕",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 0.629277,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 1.889277
+          },
+          "venus": {
+            "longitudeDeg": 241.565789,
+            "mansionVi": "Đê",
+            "mansionHan": "氐",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 16.485789,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 1.565789
+          },
+          "mars": {
+            "longitudeDeg": 327.963303,
+            "mansionVi": "Hư",
+            "mansionHan": "虛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 4.563303,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 27.963303
+          },
+          "jupiter": {
+            "longitudeDeg": 25.253087,
+            "mansionVi": "Khuê",
+            "mansionHan": "奎",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 4.673087,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 25.253087
+          },
+          "saturn": {
+            "longitudeDeg": 40.395663,
+            "mansionVi": "Lâu",
+            "mansionHan": "婁",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 6.425663,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 10.395663
+          },
+          "rahu": {
+            "longitudeDeg": 125.044509,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 29.744509,
+            "palaceBranchIndex": 6,
+            "palaceBranchVi": "Ngọ",
+            "degreeInPalace": 5.044509
+          },
+          "ketu": {
+            "longitudeDeg": 305.044509,
+            "mansionVi": "Ngưu",
+            "mansionHan": "牛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 0.994509,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 5.044509
+          },
+          "yue_bei": {
+            "longitudeDeg": 263.353329,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 7.193329,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 23.353329
+          },
+          "zi_qi": {
+            "longitudeDeg": 0.000026,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.510026,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 0.000026
+          }
+        },
+        "digest": "fb52abd5f3040ae1a58db0297639dc004bbd0464d0c0788e345933c3e7dfd273"
+      }
+    },
+    {
+      "id": "qz-05-2000-vernal-equinox",
+      "description": "2000-03-20T07:35Z Vernal Equinox wrap boundary near 360°/0°",
+      "input": {
+        "jdTt": 2451623.8167121457,
+        "utcIso": "2000-03-20T07:35:00Z",
+        "luminaries": {
+          "sun": 359.99983213,
+          "moon": 181.489178225,
+          "mercury": 334.168133415,
+          "venus": 338.440323669,
+          "mars": 27.980707097,
+          "jupiter": 36.600139705,
+          "saturn": 44.220348074
+        },
+        "rahuDeg": 120.866815735
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 359.999832,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.509832,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 29.999832
+          },
+          "moon": {
+            "longitudeDeg": 181.489178,
+            "mansionVi": "Dực",
+            "mansionHan": "翼",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 7.799178,
+            "palaceBranchIndex": 4,
+            "palaceBranchVi": "Thìn",
+            "degreeInPalace": 1.489178
+          },
+          "mercury": {
+            "longitudeDeg": 334.168133,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 0.818133,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 4.168133
+          },
+          "venus": {
+            "longitudeDeg": 338.440324,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 5.090324,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 8.440324
+          },
+          "mars": {
+            "longitudeDeg": 27.980707,
+            "mansionVi": "Khuê",
+            "mansionHan": "奎",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 7.400707,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 27.980707
+          },
+          "jupiter": {
+            "longitudeDeg": 36.60014,
+            "mansionVi": "Lâu",
+            "mansionHan": "婁",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 2.63014,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 6.60014
+          },
+          "saturn": {
+            "longitudeDeg": 44.220348,
+            "mansionVi": "Lâu",
+            "mansionHan": "婁",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 10.250348,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 14.220348
+          },
+          "rahu": {
+            "longitudeDeg": 120.866816,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 25.566816,
+            "palaceBranchIndex": 6,
+            "palaceBranchVi": "Ngọ",
+            "degreeInPalace": 0.866816
+          },
+          "ketu": {
+            "longitudeDeg": 300.866816,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 20.686816,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 0.866816
+          },
+          "yue_bei": {
+            "longitudeDeg": 272.133706,
+            "mansionVi": "Cơ",
+            "mansionHan": "箕",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 0.873706,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 2.133706
+          },
+          "zi_qi": {
+            "longitudeDeg": 2.774374,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 9.284374,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 2.774374
+          }
+        },
+        "digest": "4339c0f9f24bd238e613c701a0eb856a4f301a08fbbd2a15864f98b03b0de626"
+      }
+    },
+    {
+      "id": "qz-06-2020-great-conjunction",
+      "description": "2020-12-21T18:20Z Jupiter-Saturn Great Conjunction at 0° Aquarius (Tý)",
+      "input": {
+        "jdTt": 2459205.264723789,
+        "utcIso": "2020-12-21T18:20:00Z",
+        "luminaries": {
+          "sun": 270.352013911,
+          "moon": 357.875641774,
+          "mercury": 271.269152874,
+          "venus": 247.601920407,
+          "mars": 23.212009524,
+          "jupiter": 300.486019138,
+          "saturn": 300.486063659
+        },
+        "rahuDeg": 79.400131156
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 270.352014,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 14.192014,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 0.352014
+          },
+          "moon": {
+            "longitudeDeg": 357.875642,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 4.385642,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 27.875642
+          },
+          "mercury": {
+            "longitudeDeg": 271.269153,
+            "mansionVi": "Cơ",
+            "mansionHan": "箕",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 0.009153,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 1.269153
+          },
+          "venus": {
+            "longitudeDeg": 247.60192,
+            "mansionVi": "Phòng",
+            "mansionHan": "房",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 4.66192,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 7.60192
+          },
+          "mars": {
+            "longitudeDeg": 23.21201,
+            "mansionVi": "Khuê",
+            "mansionHan": "奎",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 2.63201,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 23.21201
+          },
+          "jupiter": {
+            "longitudeDeg": 300.486019,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 20.306019,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 0.486019
+          },
+          "saturn": {
+            "longitudeDeg": 300.486064,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 20.306064,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 0.486064
+          },
+          "rahu": {
+            "longitudeDeg": 79.400131,
+            "mansionVi": "Tất",
+            "mansionHan": "畢",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 10.940131,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 19.400131
+          },
+          "ketu": {
+            "longitudeDeg": 259.400131,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 3.240131,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 19.400131
+          },
+          "yue_bei": {
+            "longitudeDeg": 36.733735,
+            "mansionVi": "Lâu",
+            "mansionHan": "婁",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 2.763735,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 6.733735
+          },
+          "zi_qi": {
+            "longitudeDeg": 269.643784,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 13.483784,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 29.643784
+          }
+        },
+        "digest": "ee4031807bce78cec74018bb3c91792cae47bdb12321c7fe0ab3d984e774e8a9"
+      }
+    },
+    {
+      "id": "qz-07-2024-spring",
+      "description": "2024-04-01 JPL DE440s Aries/Tuất ingress",
+      "input": {
+        "jdTt": 2460402.4272455997,
+        "utcIso": "2024-04-01T22:14:00Z",
+        "luminaries": {
+          "sun": 12.666524646,
+          "moon": 280.058476024,
+          "mercury": 27.218618399,
+          "venus": 355.995172025,
+          "mars": 337.731811483,
+          "jupiter": 47.552302829,
+          "saturn": 343.703319625
+        }
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 12.666525,
+            "mansionVi": "Bích",
+            "mansionHan": "壁",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 3.506525,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 12.666525
+          },
+          "moon": {
+            "longitudeDeg": 280.058476,
+            "mansionVi": "Cơ",
+            "mansionHan": "箕",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 8.798476,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 10.058476
+          },
+          "mercury": {
+            "longitudeDeg": 27.218618,
+            "mansionVi": "Khuê",
+            "mansionHan": "奎",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 6.638618,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 27.218618
+          },
+          "venus": {
+            "longitudeDeg": 355.995172,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 2.505172,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 25.995172
+          },
+          "mars": {
+            "longitudeDeg": 337.731811,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 4.381811,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 7.731811
+          },
+          "jupiter": {
+            "longitudeDeg": 47.552303,
+            "mansionVi": "Vị",
+            "mansionHan": "胃",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 0.612303,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 17.552303
+          },
+          "saturn": {
+            "longitudeDeg": 343.70332,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 10.35332,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 13.70332
+          },
+          "rahu": {
+            "longitudeDeg": 16.010544,
+            "mansionVi": "Bích",
+            "mansionHan": "壁",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.850544,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 16.010544
+          },
+          "ketu": {
+            "longitudeDeg": 196.010544,
+            "mansionVi": "Chẩn",
+            "mansionHan": "軫",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 5.280544,
+            "palaceBranchIndex": 4,
+            "palaceBranchVi": "Thìn",
+            "degreeInPalace": 16.010544
+          },
+          "yue_bei": {
+            "longitudeDeg": 170.101859,
+            "mansionVi": "Trương",
+            "mansionHan": "張",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 14.411859,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 20.101859
+          },
+          "zi_qi": {
+            "longitudeDeg": 311.78429,
+            "mansionVi": "Nữ",
+            "mansionHan": "女",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 0.06429,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 11.78429
+          }
+        },
+        "digest": "ee0c94d78c8bf61f4846876d49f899b14deebcbc65e9c1f74cdec5b74956e237"
+      }
+    },
+    {
+      "id": "qz-08-2024-autumn",
+      "description": "2024-09-18 JPL DE440s Virgo/Tỵ & Dực/Chẩn transition",
+      "input": {
+        "jdTt": 2460571.6078043496,
+        "utcIso": "2024-09-18T02:34:00Z",
+        "luminaries": {
+          "sun": 175.678912858,
+          "moon": 355.675110177,
+          "mercury": 164.77481975,
+          "venus": 203.90253364,
+          "mars": 97.794864379,
+          "jupiter": 80.602121511,
+          "saturn": 345.274230527
+        },
+        "rahuDeg": 7.05124798
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 175.678913,
+            "mansionVi": "Dực",
+            "mansionHan": "翼",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 1.988913,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 25.678913
+          },
+          "moon": {
+            "longitudeDeg": 355.67511,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 2.18511,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 25.67511
+          },
+          "mercury": {
+            "longitudeDeg": 164.77482,
+            "mansionVi": "Trương",
+            "mansionHan": "張",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 9.08482,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 14.77482
+          },
+          "venus": {
+            "longitudeDeg": 203.902534,
+            "mansionVi": "Giác",
+            "mansionHan": "角",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 0.062534,
+            "palaceBranchIndex": 4,
+            "palaceBranchVi": "Thìn",
+            "degreeInPalace": 23.902534
+          },
+          "mars": {
+            "longitudeDeg": 97.794864,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 2.494864,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 7.794864
+          },
+          "jupiter": {
+            "longitudeDeg": 80.602122,
+            "mansionVi": "Tất",
+            "mansionHan": "畢",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 12.142122,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 20.602122
+          },
+          "saturn": {
+            "longitudeDeg": 345.274231,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 11.924231,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 15.274231
+          },
+          "rahu": {
+            "longitudeDeg": 7.051248,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 13.561248,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 7.051248
+          },
+          "ketu": {
+            "longitudeDeg": 187.051248,
+            "mansionVi": "Dực",
+            "mansionHan": "翼",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 13.361248,
+            "palaceBranchIndex": 4,
+            "palaceBranchVi": "Thìn",
+            "degreeInPalace": 7.051248
+          },
+          "yue_bei": {
+            "longitudeDeg": 188.949169,
+            "mansionVi": "Dực",
+            "mansionHan": "翼",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 15.259169,
+            "palaceBranchIndex": 4,
+            "palaceBranchVi": "Thìn",
+            "degreeInPalace": 8.949169
+          },
+          "zi_qi": {
+            "longitudeDeg": 317.7395,
+            "mansionVi": "Nữ",
+            "mansionHan": "女",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.0195,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 17.7395
+          }
+        },
+        "digest": "d3177c55953ed83b3eb1d9693b2382d96ec1dea130f26854465292003227b291"
+      }
+    },
+    {
+      "id": "qz-09-2026-summer",
+      "description": "2026-07-04 JPL DE440s Cancer/Mùi & Tỉnh widest mansion",
+      "input": {
+        "jdTt": 2461226.1258725245,
+        "utcIso": "2026-07-04T15:00:00Z",
+        "luminaries": {
+          "sun": 102.65842922,
+          "moon": 334.411361869,
+          "mercury": 115.361444967,
+          "venus": 144.289267687,
+          "mars": 64.129547022,
+          "jupiter": 120.941363885,
+          "saturn": 14.332281657
+        },
+        "rahuDeg": 332.394971752
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 102.658429,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 7.358429,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 12.658429
+          },
+          "moon": {
+            "longitudeDeg": 334.411362,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 1.061362,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 4.411362
+          },
+          "mercury": {
+            "longitudeDeg": 115.361445,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 20.061445,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 25.361445
+          },
+          "venus": {
+            "longitudeDeg": 144.289268,
+            "mansionVi": "Liễu",
+            "mansionHan": "柳",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 13.989268,
+            "palaceBranchIndex": 6,
+            "palaceBranchVi": "Ngọ",
+            "degreeInPalace": 24.289268
+          },
+          "mars": {
+            "longitudeDeg": 64.129547,
+            "mansionVi": "Mão",
+            "mansionHan": "昴",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 4.719547,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 4.129547
+          },
+          "jupiter": {
+            "longitudeDeg": 120.941364,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 25.641364,
+            "palaceBranchIndex": 6,
+            "palaceBranchVi": "Ngọ",
+            "degreeInPalace": 0.941364
+          },
+          "saturn": {
+            "longitudeDeg": 14.332282,
+            "mansionVi": "Bích",
+            "mansionHan": "壁",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 5.172282,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 14.332282
+          },
+          "rahu": {
+            "longitudeDeg": 332.394972,
+            "mansionVi": "Hư",
+            "mansionHan": "虛",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 8.994972,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 2.394972
+          },
+          "ketu": {
+            "longitudeDeg": 152.394972,
+            "mansionVi": "Tinh",
+            "mansionHan": "星",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 5.114972,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 2.394972
+          },
+          "yue_bei": {
+            "longitudeDeg": 261.864789,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 5.704789,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 21.864789
+          },
+          "zi_qi": {
+            "longitudeDeg": 340.778747,
+            "mansionVi": "Nguy",
+            "mansionHan": "危",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 7.428747,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 10.778747
+          }
+        },
+        "digest": "55b9fe1603e15718439e556facfc39ed099d7f17c424832ec20acdbce383d816"
+      }
+    },
+    {
+      "id": "qz-10-2087-future",
+      "description": "2087-04-10 JPL DE440s late-21st-century epoch",
+      "input": {
+        "jdTt": 2483420.7422834304,
+        "utcIso": "2087-04-10T05:46:00Z",
+        "luminaries": {
+          "sun": 20.606809292,
+          "moon": 112.804047867,
+          "mercury": 14.53250892,
+          "venus": 62.759041352,
+          "mars": 106.438902843,
+          "jupiter": 159.863773112,
+          "saturn": 31.612294213
+        }
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 20.606809,
+            "mansionVi": "Khuê",
+            "mansionHan": "奎",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 0.026809,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 20.606809
+          },
+          "moon": {
+            "longitudeDeg": 112.804048,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 17.504048,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 22.804048
+          },
+          "mercury": {
+            "longitudeDeg": 14.532509,
+            "mansionVi": "Bích",
+            "mansionHan": "壁",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 5.372509,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 14.532509
+          },
+          "venus": {
+            "longitudeDeg": 62.759041,
+            "mansionVi": "Mão",
+            "mansionHan": "昴",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 3.349041,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 2.759041
+          },
+          "mars": {
+            "longitudeDeg": 106.438903,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 11.138903,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 16.438903
+          },
+          "jupiter": {
+            "longitudeDeg": 159.863773,
+            "mansionVi": "Trương",
+            "mansionHan": "張",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 4.173773,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 9.863773
+          },
+          "saturn": {
+            "longitudeDeg": 31.612294,
+            "mansionVi": "Khuê",
+            "mansionHan": "奎",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 11.032294,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 1.612294
+          },
+          "rahu": {
+            "longitudeDeg": 237.105544,
+            "mansionVi": "Đê",
+            "mansionHan": "氐",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 12.025544,
+            "palaceBranchIndex": 3,
+            "palaceBranchVi": "Mão",
+            "degreeInPalace": 27.105544
+          },
+          "ketu": {
+            "longitudeDeg": 57.105544,
+            "mansionVi": "Vị",
+            "mansionHan": "胃",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 10.165544,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 27.105544
+          },
+          "yue_bei": {
+            "longitudeDeg": 214.42328,
+            "mansionVi": "Giác",
+            "mansionHan": "角",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 10.58328,
+            "palaceBranchIndex": 3,
+            "palaceBranchVi": "Mão",
+            "degreeInPalace": 4.42328
+          },
+          "zi_qi": {
+            "longitudeDeg": 42.036389,
+            "mansionVi": "Lâu",
+            "mansionHan": "婁",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 8.066389,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 12.036389
+          }
+        },
+        "digest": "2ecaf5b76f4d947ea6d29ee565bf58758f973165921c61c98edb355f6770a309"
+      }
+    },
+    {
+      "id": "qz-11-mansion-boundaries-wrap",
+      "description": "Exact 0° Aries (Thất wrap), Giác start (203.84°), Chủy narrow (83.71°), and 359.999999° Hợi edge",
+      "input": {
+        "jdTt": 2451545,
+        "utcIso": "2000-01-01T12:00:00Z",
+        "luminaries": {
+          "sun": 0,
+          "moon": 203.84,
+          "mercury": 83.71,
+          "venus": 84.68,
+          "mars": 353.49,
+          "jupiter": 9.16,
+          "saturn": 359.999999
+        },
+        "rahuDeg": 180
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 0,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.51,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 0
+          },
+          "moon": {
+            "longitudeDeg": 203.84,
+            "mansionVi": "Giác",
+            "mansionHan": "角",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 0,
+            "palaceBranchIndex": 4,
+            "palaceBranchVi": "Thìn",
+            "degreeInPalace": 23.84
+          },
+          "mercury": {
+            "longitudeDeg": 83.71,
+            "mansionVi": "Chủy",
+            "mansionHan": "觜",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 0,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 23.71
+          },
+          "venus": {
+            "longitudeDeg": 84.68,
+            "mansionVi": "Sâm",
+            "mansionHan": "參",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 0,
+            "palaceBranchIndex": 8,
+            "palaceBranchVi": "Thân",
+            "degreeInPalace": 24.68
+          },
+          "mars": {
+            "longitudeDeg": 353.49,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 0,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 23.49
+          },
+          "jupiter": {
+            "longitudeDeg": 9.16,
+            "mansionVi": "Bích",
+            "mansionHan": "壁",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 0,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 9.16
+          },
+          "saturn": {
+            "longitudeDeg": 359.999999,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.509999,
+            "palaceBranchIndex": 11,
+            "palaceBranchVi": "Hợi",
+            "degreeInPalace": 29.999999
+          },
+          "rahu": {
+            "longitudeDeg": 180,
+            "mansionVi": "Dực",
+            "mansionHan": "翼",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 6.31,
+            "palaceBranchIndex": 4,
+            "palaceBranchVi": "Thìn",
+            "degreeInPalace": 0
+          },
+          "ketu": {
+            "longitudeDeg": 0,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.51,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 0
+          },
+          "yue_bei": {
+            "longitudeDeg": 263.353247,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 7.193247,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 23.353247
+          },
+          "zi_qi": {
+            "longitudeDeg": 0,
+            "mansionVi": "Thất",
+            "mansionHan": "室",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 6.51,
+            "palaceBranchIndex": 10,
+            "palaceBranchVi": "Tuất",
+            "degreeInPalace": 0
+          }
+        },
+        "digest": "0107bf7bbb2c38f2187d418c7207541c8f199af6d13545f41ed29995eb6cfa10"
+      }
+    },
+    {
+      "id": "qz-12-ziqi-half-cycle-custom-epoch",
+      "description": "Half 28-year Zi Qi cycle (+5113.5896d = +180°) with custom J2000.0 epoch longitude 318.909°",
+      "input": {
+        "jdTt": 2456658.5896,
+        "utcIso": null,
+        "luminaries": {
+          "sun": 90,
+          "moon": 120,
+          "mercury": 150,
+          "venus": 210,
+          "mars": 240,
+          "jupiter": 270,
+          "saturn": 300
+        },
+        "ziQiEpochLonDeg": 318.909
+      },
+      "expected": {
+        "bodies": {
+          "sun": {
+            "longitudeDeg": 90,
+            "mansionVi": "Sâm",
+            "mansionHan": "參",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 5.32,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 0
+          },
+          "moon": {
+            "longitudeDeg": 120,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 24.7,
+            "palaceBranchIndex": 6,
+            "palaceBranchVi": "Ngọ",
+            "degreeInPalace": 0
+          },
+          "mercury": {
+            "longitudeDeg": 150,
+            "mansionVi": "Tinh",
+            "mansionHan": "星",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 2.72,
+            "palaceBranchIndex": 5,
+            "palaceBranchVi": "Tỵ",
+            "degreeInPalace": 0
+          },
+          "venus": {
+            "longitudeDeg": 210,
+            "mansionVi": "Giác",
+            "mansionHan": "角",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 6.16,
+            "palaceBranchIndex": 3,
+            "palaceBranchVi": "Mão",
+            "degreeInPalace": 0
+          },
+          "mars": {
+            "longitudeDeg": 240,
+            "mansionVi": "Đê",
+            "mansionHan": "氐",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 14.92,
+            "palaceBranchIndex": 2,
+            "palaceBranchVi": "Dần",
+            "degreeInPalace": 0
+          },
+          "jupiter": {
+            "longitudeDeg": 270,
+            "mansionVi": "Vĩ",
+            "mansionHan": "尾",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 13.84,
+            "palaceBranchIndex": 1,
+            "palaceBranchVi": "Sửu",
+            "degreeInPalace": 0
+          },
+          "saturn": {
+            "longitudeDeg": 300,
+            "mansionVi": "Đẩu",
+            "mansionHan": "斗",
+            "groupVi": "Bắc Huyền Vũ",
+            "degreeInMansion": 19.82,
+            "palaceBranchIndex": 0,
+            "palaceBranchVi": "Tý",
+            "degreeInPalace": 0
+          },
+          "rahu": {
+            "longitudeDeg": 214.260763,
+            "mansionVi": "Giác",
+            "mansionHan": "角",
+            "groupVi": "Đông Thanh Long",
+            "degreeInMansion": 10.420763,
+            "palaceBranchIndex": 3,
+            "palaceBranchVi": "Mão",
+            "degreeInPalace": 4.260763
+          },
+          "ketu": {
+            "longitudeDeg": 34.260763,
+            "mansionVi": "Lâu",
+            "mansionHan": "婁",
+            "groupVi": "Tây Bạch Hổ",
+            "degreeInMansion": 0.290763,
+            "palaceBranchIndex": 9,
+            "palaceBranchVi": "Dậu",
+            "degreeInPalace": 4.260763
+          },
+          "yue_bei": {
+            "longitudeDeg": 113.02515,
+            "mansionVi": "Tỉnh",
+            "mansionHan": "井",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 17.72515,
+            "palaceBranchIndex": 7,
+            "palaceBranchVi": "Mùi",
+            "degreeInPalace": 23.02515
+          },
+          "zi_qi": {
+            "longitudeDeg": 138.909,
+            "mansionVi": "Liễu",
+            "mansionHan": "柳",
+            "groupVi": "Nam Chu Tước",
+            "degreeInMansion": 8.609,
+            "palaceBranchIndex": 6,
+            "palaceBranchVi": "Ngọ",
+            "degreeInPalace": 18.909
+          }
+        },
+        "digest": "15839fb2bed310b98b3a6887c1b1be106379d70d8f4e31e0d1f5017c0635efa5"
+      }
+    }
+  ]
+}

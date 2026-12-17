@@ -1,0 +1,669 @@
+{
+  "schemaVersion": "1.0.0",
+  "parallel17LatDeg": 17.006,
+  "description": "Empirical pre-1975 RVN/DRV 17th-parallel boundary test vectors across Vĩnh Linh, Gio Linh, Đông Hà, Đồng Hới, Huế, Đà Nẵng, Quảng Trị, and Quảng Bình (1954-1975), generated strictly by executing local sovana-geo-time with RFC 8785 SHA-256 digests.",
+  "vectors": [
+    {
+      "id": "rvn-drv-01-vinh-linh-1954-contested",
+      "description": "Vĩnh Linh (north of 17th parallel, 17.016°N) during 1954 Geneva contested window (DRV UTC+7, contested)",
+      "input": {
+        "year": 1954,
+        "month": 10,
+        "day": 15,
+        "hour": 8,
+        "minute": 30,
+        "second": 0,
+        "location": "Vĩnh Linh, Quảng Trị",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Huyện Vĩnh Linh, Quảng Trị",
+          "matchedBy": "district",
+          "province63Code": "45",
+          "post2025Id": "quang-tri",
+          "lat": 17.016,
+          "lon": 106.93384,
+          "tzZone": "VN_NORTH_DRV",
+          "sha256": "f82c8f3ab474c33c22c19181e7034bc90d28379d37342e07688e0e3f7dfe9183"
+        },
+        "timezone": {
+          "zoneId": "VN_NORTH_DRV",
+          "regimeId": "VN_1945_1954_CONTESTED",
+          "utcOffsetSeconds": 25200,
+          "utcOffsetLabel": "+07:00",
+          "isContestedZone": true,
+          "candidateOffsetsSeconds": [
+            25200,
+            28800
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": true,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "08:51:43",
+          "shichenBranch": 4,
+          "shichenBranchVi": "Thìn"
+        },
+        "lunarActive": {
+          "lunarYear": 1954,
+          "lunarMonth": 9,
+          "lunarDay": 19,
+          "isLeapMonth": false,
+          "offsetSeconds": 25200
+        },
+        "temporalSha256": "61df837dc9c1cb4146d4455ba60d6d2db45ce63060a023b8d31d66d3ba2eafd9"
+      }
+    },
+    {
+      "id": "rvn-drv-02-gio-linh-1954-contested",
+      "description": "Gio Linh (south of 17th parallel, 16.91667°N) same timestamp during 1954 contested window (RVN UTC+8, contested)",
+      "input": {
+        "year": 1954,
+        "month": 10,
+        "day": 15,
+        "hour": 8,
+        "minute": 30,
+        "second": 0,
+        "location": "Gio Linh, Quảng Trị",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Huyện Gio Linh, Quảng Trị",
+          "matchedBy": "district",
+          "province63Code": "45",
+          "post2025Id": "quang-tri",
+          "lat": 16.91667,
+          "lon": 107,
+          "tzZone": "VN_SOUTH_RVN",
+          "sha256": "f06250321bc41580b1b83ed292cf183ca9226a3ab6d6a5cb7f9e329b79702f96"
+        },
+        "timezone": {
+          "zoneId": "VN_SOUTH_RVN",
+          "regimeId": "VN_SOUTH_1947_1955_UTC8",
+          "utcOffsetSeconds": 28800,
+          "utcOffsetLabel": "+08:00",
+          "isContestedZone": true,
+          "candidateOffsetsSeconds": [
+            28800,
+            25200
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": true,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "07:51:59",
+          "shichenBranch": 4,
+          "shichenBranchVi": "Thìn"
+        },
+        "lunarActive": {
+          "lunarYear": 1954,
+          "lunarMonth": 9,
+          "lunarDay": 19,
+          "isLeapMonth": false,
+          "offsetSeconds": 28800
+        },
+        "temporalSha256": "46f0de8be3f91bef1164b7308fe8bb8cb955c993c30cab4deee4c8389d0a8fd1"
+      }
+    },
+    {
+      "id": "rvn-drv-03-dong-ha-1957-rvn-utc7-interlude",
+      "description": "Đông Hà during 1955-1959 South Vietnam temporary UTC+7 statutory interlude",
+      "input": {
+        "year": 1957,
+        "month": 8,
+        "day": 20,
+        "hour": 12,
+        "minute": 0,
+        "second": 0,
+        "location": "Đông Hà, Quảng Trị",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Thành phố Đông Hà, Quảng Trị",
+          "matchedBy": "district",
+          "province63Code": "45",
+          "post2025Id": "quang-tri",
+          "lat": 16.80549,
+          "lon": 107.09066,
+          "tzZone": "VN_SOUTH_RVN",
+          "sha256": "b21284433e4e79748cb2323812a0564e3cc553c296534d9550c5431a9153ae1b"
+        },
+        "timezone": {
+          "zoneId": "VN_SOUTH_RVN",
+          "regimeId": "VN_SOUTH_1955_1959_UTC7",
+          "utcOffsetSeconds": 25200,
+          "utcOffsetLabel": "+07:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            25200
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "12:04:56",
+          "shichenBranch": 6,
+          "shichenBranchVi": "Ngọ"
+        },
+        "lunarActive": {
+          "lunarYear": 1957,
+          "lunarMonth": 7,
+          "lunarDay": 25,
+          "isLeapMonth": false,
+          "offsetSeconds": 25200
+        },
+        "temporalSha256": "5213ad626af64101d05c57783e5b5dd5b3b8ec6cced1f6d03b02a64041507980"
+      }
+    },
+    {
+      "id": "rvn-drv-04-vinh-linh-1962-drv-utc7",
+      "description": "Vĩnh Linh (DRV UTC+7) at 01:15 civil time paired with Gio Linh across the 17th parallel",
+      "input": {
+        "year": 1962,
+        "month": 3,
+        "day": 10,
+        "hour": 1,
+        "minute": 15,
+        "second": 0,
+        "location": "Vĩnh Linh, Quảng Trị",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Huyện Vĩnh Linh, Quảng Trị",
+          "matchedBy": "district",
+          "province63Code": "45",
+          "post2025Id": "quang-tri",
+          "lat": 17.016,
+          "lon": 106.93384,
+          "tzZone": "VN_NORTH_DRV",
+          "sha256": "f82c8f3ab474c33c22c19181e7034bc90d28379d37342e07688e0e3f7dfe9183"
+        },
+        "timezone": {
+          "zoneId": "VN_NORTH_DRV",
+          "regimeId": "VN_NORTH_DRV_1955_1967_UTC7",
+          "utcOffsetSeconds": 25200,
+          "utcOffsetLabel": "+07:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            25200
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "01:12:06",
+          "shichenBranch": 1,
+          "shichenBranchVi": "Sửu"
+        },
+        "lunarActive": {
+          "lunarYear": 1962,
+          "lunarMonth": 2,
+          "lunarDay": 5,
+          "isLeapMonth": false,
+          "offsetSeconds": 25200
+        },
+        "temporalSha256": "cfbd7738d91b0592b2d1ce9432f33ebc7377a10ecee1fada0d894b1635233ec4"
+      }
+    },
+    {
+      "id": "rvn-drv-05-gio-linh-1962-rvn-utc8",
+      "description": "Gio Linh (RVN UTC+8) at 01:15 civil time — 1h offset shift across Bến Hải river shifts Shichen from Sửu to Tý",
+      "input": {
+        "year": 1962,
+        "month": 3,
+        "day": 10,
+        "hour": 1,
+        "minute": 15,
+        "second": 0,
+        "location": "Gio Linh, Quảng Trị",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Huyện Gio Linh, Quảng Trị",
+          "matchedBy": "district",
+          "province63Code": "45",
+          "post2025Id": "quang-tri",
+          "lat": 16.91667,
+          "lon": 107,
+          "tzZone": "VN_SOUTH_RVN",
+          "sha256": "f06250321bc41580b1b83ed292cf183ca9226a3ab6d6a5cb7f9e329b79702f96"
+        },
+        "timezone": {
+          "zoneId": "VN_SOUTH_RVN",
+          "regimeId": "VN_SOUTH_RVN_1960_1975_UTC8",
+          "utcOffsetSeconds": 28800,
+          "utcOffsetLabel": "+08:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            28800
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "00:12:21",
+          "shichenBranch": 0,
+          "shichenBranchVi": "Tý"
+        },
+        "lunarActive": {
+          "lunarYear": 1962,
+          "lunarMonth": 2,
+          "lunarDay": 5,
+          "isLeapMonth": false,
+          "offsetSeconds": 28800
+        },
+        "temporalSha256": "d475323f186f24fad97b7dbe84b13faa826204ac1e98dd1b19250671dc9d7fd2"
+      }
+    },
+    {
+      "id": "rvn-drv-06-dong-hoi-1968-drv-121cp",
+      "description": "Đồng Hới, Quảng Bình on 1968 Tết Mậu Thân (DRV UTC+7 + Decision 121-CP active)",
+      "input": {
+        "year": 1968,
+        "month": 1,
+        "day": 29,
+        "hour": 1,
+        "minute": 15,
+        "second": 0,
+        "location": "Đồng Hới, Quảng Bình",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Thành Phố Đồng Hới, Quảng Bình",
+          "matchedBy": "district",
+          "province63Code": "44",
+          "post2025Id": "quang-tri",
+          "lat": 17.44677,
+          "lon": 106.57712,
+          "tzZone": "VN_NORTH_DRV",
+          "sha256": "fa4728363501457311f7ef47a4ba5f0759b288bc8381adadaed5bb5ae9cb4eef"
+        },
+        "timezone": {
+          "zoneId": "VN_NORTH_DRV",
+          "regimeId": "VN_NORTH_DRV_1968_1975_UTC7",
+          "utcOffsetSeconds": 25200,
+          "utcOffsetLabel": "+07:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            25200
+          ],
+          "decision121CpLunar": true,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "01:08:22",
+          "shichenBranch": 1,
+          "shichenBranchVi": "Sửu"
+        },
+        "lunarActive": {
+          "lunarYear": 1968,
+          "lunarMonth": 1,
+          "lunarDay": 1,
+          "isLeapMonth": false,
+          "offsetSeconds": 25200
+        },
+        "temporalSha256": "180d08da671394fcf3d65616228a62d0b1c1c8546947c6f1e5314075c0ff0686"
+      }
+    },
+    {
+      "id": "rvn-drv-07-hue-1968-rvn-utc8-tet",
+      "description": "Huế on 1968 Tết Mậu Thân (RVN UTC+8, Decision 121-CP inactive, CN_UTC8 historical lunar offset)",
+      "input": {
+        "year": 1968,
+        "month": 1,
+        "day": 29,
+        "hour": 1,
+        "minute": 15,
+        "second": 0,
+        "location": "Huế",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Thành phố Huế",
+          "matchedBy": "legacy63",
+          "province63Code": "46",
+          "post2025Id": "hue",
+          "lat": 16.4637,
+          "lon": 107.5909,
+          "tzZone": "VN_SOUTH_RVN",
+          "sha256": "55a6e5d1a22b5a5b840f9d97d9ebc3fedc7df474913660fd5653e1fc4e1c1baf"
+        },
+        "timezone": {
+          "zoneId": "VN_SOUTH_RVN",
+          "regimeId": "VN_SOUTH_RVN_1960_1975_UTC8",
+          "utcOffsetSeconds": 28800,
+          "utcOffsetLabel": "+08:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            28800
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "00:12:26",
+          "shichenBranch": 0,
+          "shichenBranchVi": "Tý"
+        },
+        "lunarActive": {
+          "lunarYear": 1967,
+          "lunarMonth": 12,
+          "lunarDay": 30,
+          "isLeapMonth": false,
+          "offsetSeconds": 28800
+        },
+        "temporalSha256": "adff185a33ae991a985e2c576a629017b2fe7bd2a10d25941bc0b3cd4fd43305"
+      }
+    },
+    {
+      "id": "rvn-drv-08-dong-ha-1970-rvn-utc8",
+      "description": "Đông Hà late-night birth under 1960-1975 RVN UTC+8 regime",
+      "input": {
+        "year": 1970,
+        "month": 7,
+        "day": 1,
+        "hour": 23,
+        "minute": 10,
+        "second": 0,
+        "location": "Đông Hà, Quảng Trị",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Thành phố Đông Hà, Quảng Trị",
+          "matchedBy": "district",
+          "province63Code": "45",
+          "post2025Id": "quang-tri",
+          "lat": 16.80549,
+          "lon": 107.09066,
+          "tzZone": "VN_SOUTH_RVN",
+          "sha256": "b21284433e4e79748cb2323812a0564e3cc553c296534d9550c5431a9153ae1b"
+        },
+        "timezone": {
+          "zoneId": "VN_SOUTH_RVN",
+          "regimeId": "VN_SOUTH_RVN_1960_1975_UTC8",
+          "utcOffsetSeconds": 28800,
+          "utcOffsetLabel": "+08:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            28800
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "22:14:38",
+          "shichenBranch": 11,
+          "shichenBranchVi": "Hợi"
+        },
+        "lunarActive": {
+          "lunarYear": 1970,
+          "lunarMonth": 5,
+          "lunarDay": 28,
+          "isLeapMonth": false,
+          "offsetSeconds": 28800
+        },
+        "temporalSha256": "d306e4027b81f731a2cbe94b9b38a09aee3463c147364d2d2d426bf823afb8a3"
+      }
+    },
+    {
+      "id": "rvn-drv-09-quang-binh-1971-drv-utc7",
+      "description": "Quảng Bình legacy province 44 (merged post-2025 into quang-tri) preserving DRV UTC+7",
+      "input": {
+        "year": 1971,
+        "month": 5,
+        "day": 19,
+        "hour": 5,
+        "minute": 20,
+        "second": 0,
+        "location": "Quảng Bình",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Tỉnh Quảng Bình",
+          "matchedBy": "legacy63",
+          "province63Code": "44",
+          "post2025Id": "quang-tri",
+          "lat": 17.4689,
+          "lon": 106.6223,
+          "tzZone": "VN_NORTH_DRV",
+          "sha256": "7af48988ba69a26a2eef893f344cb109849cb93242032d488358b5d4bcd24960"
+        },
+        "timezone": {
+          "zoneId": "VN_NORTH_DRV",
+          "regimeId": "VN_NORTH_DRV_1968_1975_UTC7",
+          "utcOffsetSeconds": 25200,
+          "utcOffsetLabel": "+07:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            25200
+          ],
+          "decision121CpLunar": true,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "05:30:08",
+          "shichenBranch": 3,
+          "shichenBranchVi": "Mão"
+        },
+        "lunarActive": {
+          "lunarYear": 1971,
+          "lunarMonth": 4,
+          "lunarDay": 25,
+          "isLeapMonth": false,
+          "offsetSeconds": 25200
+        },
+        "temporalSha256": "cca59afd073d89b24d6b2e3bd7753cd5496da4d4c3c41d3188211dd4c1948f2a"
+      }
+    },
+    {
+      "id": "rvn-drv-10-quang-tri-1972-rvn-utc8",
+      "description": "Quảng Trị province 45 during 1972 under statutory RVN UTC+8 regime",
+      "input": {
+        "year": 1972,
+        "month": 4,
+        "day": 30,
+        "hour": 14,
+        "minute": 45,
+        "second": 0,
+        "location": "Quảng Trị",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Tỉnh Quảng Trị",
+          "matchedBy": "legacy63",
+          "province63Code": "45",
+          "post2025Id": "quang-tri",
+          "lat": 16.8163,
+          "lon": 107.1003,
+          "tzZone": "VN_SOUTH_RVN",
+          "sha256": "b2d5c6a1f0fc459a8429fe00386b94d28747f47b170da1bdef8020dc0c9a1802"
+        },
+        "timezone": {
+          "zoneId": "VN_SOUTH_RVN",
+          "regimeId": "VN_SOUTH_RVN_1960_1975_UTC8",
+          "utcOffsetSeconds": 28800,
+          "utcOffsetLabel": "+08:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            28800
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": false
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": false
+        },
+        "trueSolarTime": {
+          "formattedTime": "13:56:12",
+          "shichenBranch": 7,
+          "shichenBranchVi": "Mùi"
+        },
+        "lunarActive": {
+          "lunarYear": 1972,
+          "lunarMonth": 3,
+          "lunarDay": 17,
+          "isLeapMonth": false,
+          "offsetSeconds": 28800
+        },
+        "temporalSha256": "9f7997b46acfe9e48e51d56487464f59f90ecd6bfacfeb35d4d3c8e8b77fe8b9"
+      }
+    },
+    {
+      "id": "rvn-drv-11-da-nang-1975-06-12-pre-unification",
+      "description": "Đà Nẵng 30 minutes before PRG 1975-06-13 timezone unification (final RVN UTC+8 hour, fold flag active)",
+      "input": {
+        "year": 1975,
+        "month": 6,
+        "day": 12,
+        "hour": 23,
+        "minute": 30,
+        "second": 0,
+        "location": "Đà Nẵng",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Thành phố Đà Nẵng",
+          "matchedBy": "legacy63",
+          "province63Code": "48",
+          "post2025Id": "da-nang",
+          "lat": 16.0544,
+          "lon": 108.2022,
+          "tzZone": "VN_SOUTH_RVN",
+          "sha256": "737d1a0158a86e94f10eb3b4fd1184724ac223f7ca10538ad1e886d8f7ea62c3"
+        },
+        "timezone": {
+          "zoneId": "VN_SOUTH_RVN",
+          "regimeId": "VN_SOUTH_RVN_1960_1975_UTC8",
+          "utcOffsetSeconds": 28800,
+          "utcOffsetLabel": "+08:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            28800
+          ],
+          "decision121CpLunar": false,
+          "isDstGapOrFold": true
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": true
+        },
+        "trueSolarTime": {
+          "formattedTime": "22:43:07",
+          "shichenBranch": 11,
+          "shichenBranchVi": "Hợi"
+        },
+        "lunarActive": {
+          "lunarYear": 1975,
+          "lunarMonth": 5,
+          "lunarDay": 3,
+          "isLeapMonth": false,
+          "offsetSeconds": 28800
+        },
+        "temporalSha256": "6549c184709ba036c9b68a49c392516f3236eb87db9218d774273e2aaee3c928"
+      }
+    },
+    {
+      "id": "rvn-drv-12-da-nang-1975-06-13-post-unification",
+      "description": "Đà Nẵng 30 minutes after PRG 1975-06-13 timezone unification (VN_UNIFIED_UTC7, Decision 121-CP active)",
+      "input": {
+        "year": 1975,
+        "month": 6,
+        "day": 13,
+        "hour": 0,
+        "minute": 30,
+        "second": 0,
+        "location": "Đà Nẵng",
+        "calendarMode": "VN_HISTORICAL"
+      },
+      "expected": {
+        "location": {
+          "canonicalName": "Thành phố Đà Nẵng",
+          "matchedBy": "legacy63",
+          "province63Code": "48",
+          "post2025Id": "da-nang",
+          "lat": 16.0544,
+          "lon": 108.2022,
+          "tzZone": "VN_SOUTH_RVN",
+          "sha256": "737d1a0158a86e94f10eb3b4fd1184724ac223f7ca10538ad1e886d8f7ea62c3"
+        },
+        "timezone": {
+          "zoneId": "VN_SOUTH_RVN",
+          "regimeId": "VN_UNIFIED_UTC7",
+          "utcOffsetSeconds": 25200,
+          "utcOffsetLabel": "+07:00",
+          "isContestedZone": false,
+          "candidateOffsetsSeconds": [
+            25200
+          ],
+          "decision121CpLunar": true,
+          "isDstGapOrFold": true
+        },
+        "uncertainty": {
+          "isContestedTimezone": false,
+          "isDstGapOrFold": true
+        },
+        "trueSolarTime": {
+          "formattedTime": "00:43:06",
+          "shichenBranch": 0,
+          "shichenBranchVi": "Tý"
+        },
+        "lunarActive": {
+          "lunarYear": 1975,
+          "lunarMonth": 5,
+          "lunarDay": 4,
+          "isLeapMonth": false,
+          "offsetSeconds": 25200
+        },
+        "temporalSha256": "836542073e80dd3738300d6faf3e76fbd8d4aac2ab8be075580bf6b4a8480b17"
+      }
+    }
+  ]
+}
