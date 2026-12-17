@@ -4,6 +4,7 @@ pub mod aspects;
 pub mod engine;
 pub mod hellenistic;
 pub mod houses;
+pub mod jyotish;
 pub mod types;
 pub mod vedic;
 pub mod zodiac;
