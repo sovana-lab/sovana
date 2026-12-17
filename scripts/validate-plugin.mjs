@@ -78,6 +78,27 @@ assert(
   pyInit.includes(`__version__ = "${expectedVersion}"`),
   `Python __init__.py __version__ does not match ${expectedVersion}`,
 );
+const cargoToml = readFileSync(join(ROOT, 'rust/Cargo.toml'), 'utf8');
+assert(
+  cargoToml.includes(`version = "${expectedVersion}"`),
+  `rust/Cargo.toml workspace version does not match ${expectedVersion}`,
+);
+
+// Sync guard for README.md & packages/mcp/README.md (prevent stale tool counts & versions)
+const rootReadme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+assert(
+  rootReadme.includes(`sovana-mcp@${expectedVersion}`),
+  `README.md must reference sovana-mcp@${expectedVersion}`,
+);
+assert(
+  !rootReadme.includes('`12` stateless Zero-PII tools') && !rootReadme.includes('| **12** |'),
+  'README.md still contains stale Remote MCP 12-tool count (expected 17)',
+);
+const mcpReadme = readFileSync(join(ROOT, 'packages/mcp/README.md'), 'utf8');
+assert(
+  mcpReadme.includes('Exposed Tools (`16` Tools'),
+  'packages/mcp/README.md must document all 16 exposed tools',
+);
 
 // Official MCP Registry & directory manifests (server.json, smithery.yaml, glama.json, Dockerfile)
 const serverJson = readJson('server.json');
