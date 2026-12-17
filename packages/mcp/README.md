@@ -97,6 +97,10 @@ mcpServers:
       - "sovana-mcp"
 ```
 
+### Goose, Zed, Cline & Roo Code
+
+Verified YAML / JSON / TOML setup snippets (both `npx -y sovana-mcp` and local `node packages/mcp/dist/cli.js`) plus live `tools/list` verification output (`16` tools) are documented in [`docs/CLIENT_SETUP_GUIDES.md`](../../docs/CLIENT_SETUP_GUIDES.md).
+
 ### Opt-In Destiny Memory (`manage_dossier`) & Context Sync (`--sync-context`)
 
 `manage_dossier` is **disabled by default for privacy** unless `SOVANA_DOSSIER_DIR` is explicitly set in your MCP client config:

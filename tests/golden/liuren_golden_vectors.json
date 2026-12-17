@@ -1,0 +1,1006 @@
+{
+  "schemaVersion": "1.0.0",
+  "method": "da_liu_ren_classical",
+  "vectors": [
+    {
+      "id": "lr-01-tac-khac-trung-tham",
+      "description": "Tặc Khắc — Trùng Thẩm (Hạ Tặc Thượng): Giáp Tý, Dậu/Ngọ (offset=3, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 0,
+        "dayBranch": 0,
+        "monthGeneral": 9,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Giáp Tý",
+        "monthGeneralBranch": 9,
+        "monthGeneralVi": "Tòng Khôi",
+        "plateOffset": 3,
+        "tongMon": "tac_khac",
+        "tongMonVi": "Tặc Khắc",
+        "subType": "trung_tham",
+        "subTypeVi": "Trùng Thẩm",
+        "tamTruyenBranches": [
+          8,
+          11,
+          2
+        ],
+        "tamTruyenVi": [
+          "Thân",
+          "Hợi",
+          "Dần"
+        ],
+        "tamTruyenRelativesVi": [
+          "Quan Quỷ",
+          "Phụ Mẫu",
+          "Huynh Đệ"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Thanh Long",
+          "Chu Tước",
+          "Thiên Hậu"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 10,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          10,
+          11
+        ],
+        "digest": "f6d8c8cdd9fc0e614cd9d9cebff045d295beec67c39c215ad531361e83ed5120"
+      }
+    },
+    {
+      "id": "lr-02-tac-khac-nguyen-thu",
+      "description": "Tặc Khắc — Nguyên Thủ (Thượng Khắc Hạ): Mậu Thìn, Mão/Ngọ (offset=9, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 4,
+        "dayBranch": 4,
+        "monthGeneral": 3,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Mậu Thìn",
+        "monthGeneralBranch": 3,
+        "monthGeneralVi": "Thái Xung",
+        "plateOffset": 9,
+        "tongMon": "tac_khac",
+        "tongMonVi": "Tặc Khắc",
+        "subType": "nguyen_thu",
+        "subTypeVi": "Nguyên Thủ",
+        "tamTruyenBranches": [
+          2,
+          11,
+          8
+        ],
+        "tamTruyenVi": [
+          "Dần",
+          "Hợi",
+          "Thân"
+        ],
+        "tamTruyenRelativesVi": [
+          "Quan Quỷ",
+          "Thê Tài",
+          "Tử Tôn"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Đằng Xà",
+          "Thái Âm",
+          "Bạch Hổ"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 4,
+        "quyNhanIsForward": true,
+        "tuanKhongBranches": [
+          10,
+          11
+        ],
+        "digest": "aba3aa556d1a32a0bdd66947e858a859503eed7483fbabaead60e939ffa59527"
+      }
+    },
+    {
+      "id": "lr-03-ty-dung-tri-nhat",
+      "description": "Tỷ Dụng — Tri Nhất (polarity match): Giáp Tý, Hợi/Ngọ (offset=5, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 0,
+        "dayBranch": 0,
+        "monthGeneral": 11,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Giáp Tý",
+        "monthGeneralBranch": 11,
+        "monthGeneralVi": "Đăng Minh",
+        "plateOffset": 5,
+        "tongMon": "ty_dung",
+        "tongMonVi": "Tỷ Dụng",
+        "subType": "tri_nhat",
+        "subTypeVi": "Tri Nhất",
+        "tamTruyenBranches": [
+          0,
+          5,
+          10
+        ],
+        "tamTruyenVi": [
+          "Tý",
+          "Tỵ",
+          "Tuất"
+        ],
+        "tamTruyenRelativesVi": [
+          "Phụ Mẫu",
+          "Tử Tôn",
+          "Thê Tài"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Đằng Xà",
+          "Thái Thường",
+          "Lục Hợp"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 8,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          10,
+          11
+        ],
+        "digest": "b48d22f0bf1e4b6c02054bc3eb36d745f44407eb404acb20c44343158fc38339"
+      }
+    },
+    {
+      "id": "lr-04-thiep-hai-depth",
+      "description": "Thiệp Hại — Depth wins (Thìn depth 3 > Tý depth 1): Giáp Thân, Thân/Ngọ (offset=2, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 0,
+        "dayBranch": 8,
+        "monthGeneral": 8,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Giáp Thân",
+        "monthGeneralBranch": 8,
+        "monthGeneralVi": "Truyền Tống",
+        "plateOffset": 2,
+        "tongMon": "thiep_hai",
+        "tongMonVi": "Thiệp Hại",
+        "subType": "thiep_hai",
+        "subTypeVi": "Thiệp Hại",
+        "tamTruyenBranches": [
+          4,
+          6,
+          8
+        ],
+        "tamTruyenVi": [
+          "Thìn",
+          "Ngọ",
+          "Thân"
+        ],
+        "tamTruyenRelativesVi": [
+          "Thê Tài",
+          "Tử Tôn",
+          "Quan Quỷ"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Lục Hợp",
+          "Thanh Long",
+          "Bạch Hổ"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 11,
+        "quyNhanIsForward": true,
+        "tuanKhongBranches": [
+          6,
+          7
+        ],
+        "digest": "1c5e8a3181ebc9c48e132ec4cc7dffd54518105dbd58c85ca21c62501d3dd20d"
+      }
+    },
+    {
+      "id": "lr-05-thiep-hai-kien-co",
+      "description": "Thiệp Hại — Kiến Cơ (Mạnh beats Quý, tied depth 4): Bính Tý, Sửu/Ngọ (offset=7, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 2,
+        "dayBranch": 0,
+        "monthGeneral": 1,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Bính Tý",
+        "monthGeneralBranch": 1,
+        "monthGeneralVi": "Đại Cát",
+        "plateOffset": 7,
+        "tongMon": "thiep_hai",
+        "tongMonVi": "Thiệp Hại",
+        "subType": "kien_co",
+        "subTypeVi": "Kiến Cơ",
+        "tamTruyenBranches": [
+          0,
+          7,
+          2
+        ],
+        "tamTruyenVi": [
+          "Tý",
+          "Mùi",
+          "Dần"
+        ],
+        "tamTruyenRelativesVi": [
+          "Quan Quỷ",
+          "Tử Tôn",
+          "Phụ Mẫu"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Đằng Xà",
+          "Thái Thường",
+          "Lục Hợp"
+        ],
+        "quyNhanHeavenBranch": 11,
+        "quyNhanEarthBranch": 4,
+        "quyNhanIsForward": true,
+        "tuanKhongBranches": [
+          8,
+          9
+        ],
+        "digest": "c3ab8ea314c41cbd684c925fa9f7c73065be57849f55a522aa4999b54ca12bb1"
+      }
+    },
+    {
+      "id": "lr-06-thiep-hai-sat-vi",
+      "description": "Thiệp Hại — Sát Vi (Cụ Bất Tỷ + Trọng beats Quý, tied depth 1): Đinh Mão, Mùi/Ngọ (offset=1, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 3,
+        "dayBranch": 3,
+        "monthGeneral": 7,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Đinh Mão",
+        "monthGeneralBranch": 7,
+        "monthGeneralVi": "Tiểu Cát",
+        "plateOffset": 1,
+        "tongMon": "thiep_hai",
+        "tongMonVi": "Thiệp Hại",
+        "subType": "sat_vi",
+        "subTypeVi": "Sát Vi",
+        "tamTruyenBranches": [
+          4,
+          5,
+          6
+        ],
+        "tamTruyenVi": [
+          "Thìn",
+          "Tỵ",
+          "Ngọ"
+        ],
+        "tamTruyenRelativesVi": [
+          "Tử Tôn",
+          "Huynh Đệ",
+          "Huynh Đệ"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Bạch Hổ",
+          "Thiên Không",
+          "Thanh Long"
+        ],
+        "quyNhanHeavenBranch": 11,
+        "quyNhanEarthBranch": 10,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          10,
+          11
+        ],
+        "digest": "44e402daec96682dcf13d2d83131390d2f9f16af67a4d17e68e673949d21d25a"
+      }
+    },
+    {
+      "id": "lr-07-dao-khac-hao-shi",
+      "description": "Dao Khắc — Hạo Thỉ (remote branch controls dayStem): Giáp Thìn, Tuất/Ngọ (offset=4, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 0,
+        "dayBranch": 4,
+        "monthGeneral": 10,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Giáp Thìn",
+        "monthGeneralBranch": 10,
+        "monthGeneralVi": "Hà Khôi",
+        "plateOffset": 4,
+        "tongMon": "dao_khac",
+        "tongMonVi": "Dao Khắc",
+        "subType": "hao_shi",
+        "subTypeVi": "Hạo Thỉ",
+        "tamTruyenBranches": [
+          8,
+          0,
+          4
+        ],
+        "tamTruyenVi": [
+          "Thân",
+          "Tý",
+          "Thìn"
+        ],
+        "tamTruyenRelativesVi": [
+          "Quan Quỷ",
+          "Phụ Mẫu",
+          "Thê Tài"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Thanh Long",
+          "Đằng Xà",
+          "Huyền Vũ"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 9,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          2,
+          3
+        ],
+        "digest": "396084160112111b1b5692aea2ee399e6c7095e25b62b322cce036fbf228751d"
+      }
+    },
+    {
+      "id": "lr-08-dao-khac-dan-xa",
+      "description": "Dao Khắc — Đạn Xạ (dayStem controls remote branch): Canh Thìn, Dậu/Ngọ (offset=3, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 6,
+        "dayBranch": 4,
+        "monthGeneral": 9,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Canh Thìn",
+        "monthGeneralBranch": 9,
+        "monthGeneralVi": "Tòng Khôi",
+        "plateOffset": 3,
+        "tongMon": "dao_khac",
+        "tongMonVi": "Dao Khắc",
+        "subType": "dan_xa",
+        "subTypeVi": "Đạn Xạ",
+        "tamTruyenBranches": [
+          2,
+          5,
+          8
+        ],
+        "tamTruyenVi": [
+          "Dần",
+          "Tỵ",
+          "Thân"
+        ],
+        "tamTruyenRelativesVi": [
+          "Thê Tài",
+          "Quan Quỷ",
+          "Huynh Đệ"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Thiên Hậu",
+          "Thái Thường",
+          "Thanh Long"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 10,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          8,
+          9
+        ],
+        "digest": "ac7bf8e0759b2d97199dd9d447d92de80fd412b72c81895cf09e14f3bf61ec56"
+      }
+    },
+    {
+      "id": "lr-09-mao-tinh-ho-thi",
+      "description": "Mão Tinh — Hổ Thị (Yang day, 4 distinct lessons, zero controls): Mậu Thân, Mùi/Ngọ (offset=1, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 4,
+        "dayBranch": 8,
+        "monthGeneral": 7,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Mậu Thân",
+        "monthGeneralBranch": 7,
+        "monthGeneralVi": "Tiểu Cát",
+        "plateOffset": 1,
+        "tongMon": "mao_tinh",
+        "tongMonVi": "Mão Tinh",
+        "subType": "ho_thi",
+        "subTypeVi": "Hổ Thị",
+        "tamTruyenBranches": [
+          10,
+          9,
+          6
+        ],
+        "tamTruyenVi": [
+          "Tuất",
+          "Dậu",
+          "Ngọ"
+        ],
+        "tamTruyenRelativesVi": [
+          "Huynh Đệ",
+          "Tử Tôn",
+          "Phụ Mẫu"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Huyền Vũ",
+          "Thái Thường",
+          "Thanh Long"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 0,
+        "quyNhanIsForward": true,
+        "tuanKhongBranches": [
+          2,
+          3
+        ],
+        "digest": "4c74560b714f37931fcfd1b41dda047b0f1294f170db272e4d35c8140e293a68"
+      }
+    },
+    {
+      "id": "lr-10-mao-tinh-dong-xa",
+      "description": "Mão Tinh — Đông Xà (Yin day, 4 distinct lessons, zero controls): Kỷ Dậu, Tỵ/Ngọ (offset=11, nighttime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 5,
+        "dayBranch": 9,
+        "monthGeneral": 5,
+        "hourBranch": 6,
+        "isDaytime": false
+      },
+      "expected": {
+        "dayPillarVi": "Kỷ Dậu",
+        "monthGeneralBranch": 5,
+        "monthGeneralVi": "Thái Ất",
+        "plateOffset": 11,
+        "tongMon": "mao_tinh",
+        "tongMonVi": "Mão Tinh",
+        "subType": "dong_xa",
+        "subTypeVi": "Đông Xà",
+        "tamTruyenBranches": [
+          10,
+          6,
+          8
+        ],
+        "tamTruyenVi": [
+          "Tuất",
+          "Ngọ",
+          "Thân"
+        ],
+        "tamTruyenRelativesVi": [
+          "Huynh Đệ",
+          "Phụ Mẫu",
+          "Tử Tôn"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Thái Âm",
+          "Chu Tước",
+          "Quý Nhân"
+        ],
+        "quyNhanHeavenBranch": 8,
+        "quyNhanEarthBranch": 9,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          2,
+          3
+        ],
+        "digest": "9e4ed96035e39559bafb4a6d0e85019c914606a2124a6ad02116db17cb96123d"
+      }
+    },
+    {
+      "id": "lr-11-biet-trach-duong",
+      "description": "Biệt Trạch — Dương (3 distinct lessons, Ngũ Hợp Can): Mậu Ngọ, Mùi/Ngọ (offset=1, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 4,
+        "dayBranch": 6,
+        "monthGeneral": 7,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Mậu Ngọ",
+        "monthGeneralBranch": 7,
+        "monthGeneralVi": "Tiểu Cát",
+        "plateOffset": 1,
+        "tongMon": "biet_trach",
+        "tongMonVi": "Biệt Trạch",
+        "subType": "biet_trach_duong",
+        "subTypeVi": "Biệt Trạch Dương",
+        "tamTruyenBranches": [
+          2,
+          6,
+          6
+        ],
+        "tamTruyenVi": [
+          "Dần",
+          "Ngọ",
+          "Ngọ"
+        ],
+        "tamTruyenRelativesVi": [
+          "Quan Quỷ",
+          "Phụ Mẫu",
+          "Phụ Mẫu"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Đằng Xà",
+          "Thanh Long",
+          "Thanh Long"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 0,
+        "quyNhanIsForward": true,
+        "tuanKhongBranches": [
+          0,
+          1
+        ],
+        "digest": "fcf1ab1f46bd9a3233c3b7eb23b817b69f5a64611ac472845f1cdfeca31fbbd1"
+      }
+    },
+    {
+      "id": "lr-12-biet-trach-am",
+      "description": "Biệt Trạch — Âm (3 distinct lessons, Chi Tiền Tam Hợp +4): Tân Sửu, Dậu/Ngọ (offset=3, nighttime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 7,
+        "dayBranch": 1,
+        "monthGeneral": 9,
+        "hourBranch": 6,
+        "isDaytime": false
+      },
+      "expected": {
+        "dayPillarVi": "Tân Sửu",
+        "monthGeneralBranch": 9,
+        "monthGeneralVi": "Tòng Khôi",
+        "plateOffset": 3,
+        "tongMon": "biet_trach",
+        "tongMonVi": "Biệt Trạch",
+        "subType": "biet_trach_am",
+        "subTypeVi": "Biệt Trạch Âm",
+        "tamTruyenBranches": [
+          5,
+          1,
+          1
+        ],
+        "tamTruyenVi": [
+          "Tỵ",
+          "Sửu",
+          "Sửu"
+        ],
+        "tamTruyenRelativesVi": [
+          "Quan Quỷ",
+          "Phụ Mẫu",
+          "Phụ Mẫu"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Lục Hợp",
+          "Thiên Hậu",
+          "Thiên Hậu"
+        ],
+        "quyNhanHeavenBranch": 2,
+        "quyNhanEarthBranch": 11,
+        "quyNhanIsForward": true,
+        "tuanKhongBranches": [
+          4,
+          5
+        ],
+        "digest": "3de99a8b0c0d4d23da97842cb7399f02f793bc431ced1ea6bfb77cded2171136"
+      }
+    },
+    {
+      "id": "lr-13-bat-chuyen-duong",
+      "description": "Bát Chuyên — Dương (2 distinct lessons, forward 3 from K1.top, precedes Dao Khắc): Giáp Dần, Tuất/Ngọ (offset=4, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 0,
+        "dayBranch": 2,
+        "monthGeneral": 10,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Giáp Dần",
+        "monthGeneralBranch": 10,
+        "monthGeneralVi": "Hà Khôi",
+        "plateOffset": 4,
+        "tongMon": "bat_chuyen",
+        "tongMonVi": "Bát Chuyên",
+        "subType": "bat_chuyen_duong",
+        "subTypeVi": "Bát Chuyên Dương",
+        "tamTruyenBranches": [
+          8,
+          6,
+          6
+        ],
+        "tamTruyenVi": [
+          "Thân",
+          "Ngọ",
+          "Ngọ"
+        ],
+        "tamTruyenRelativesVi": [
+          "Quan Quỷ",
+          "Tử Tôn",
+          "Tử Tôn"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Thanh Long",
+          "Bạch Hổ",
+          "Bạch Hổ"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 9,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          0,
+          1
+        ],
+        "digest": "2f03eaa7391c745d59ccce0c6ec7c23ac6a9870aafa50384f6c06c5fe817ea02"
+      }
+    },
+    {
+      "id": "lr-14-bat-chuyen-am",
+      "description": "Bát Chuyên — Âm (2 distinct lessons, backward 3 from K4.top): Kỷ Mùi, Mùi/Ngọ (offset=1, nighttime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 5,
+        "dayBranch": 7,
+        "monthGeneral": 7,
+        "hourBranch": 6,
+        "isDaytime": false
+      },
+      "expected": {
+        "dayPillarVi": "Kỷ Mùi",
+        "monthGeneralBranch": 7,
+        "monthGeneralVi": "Tiểu Cát",
+        "plateOffset": 1,
+        "tongMon": "bat_chuyen",
+        "tongMonVi": "Bát Chuyên",
+        "subType": "bat_chuyen_am",
+        "subTypeVi": "Bát Chuyên Âm",
+        "tamTruyenBranches": [
+          7,
+          8,
+          8
+        ],
+        "tamTruyenVi": [
+          "Mùi",
+          "Thân",
+          "Thân"
+        ],
+        "tamTruyenRelativesVi": [
+          "Huynh Đệ",
+          "Tử Tôn",
+          "Tử Tôn"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Đằng Xà",
+          "Quý Nhân",
+          "Quý Nhân"
+        ],
+        "quyNhanHeavenBranch": 8,
+        "quyNhanEarthBranch": 7,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          0,
+          1
+        ],
+        "digest": "3b82c3db247dfd780904b85d841f11abfec9616eade30946730ca4bc09e004d0"
+      }
+    },
+    {
+      "id": "lr-15-phuc-ngam-tu-nham",
+      "description": "Phục Ngâm — Tự Nhâm (Yang day, no control, Hình progression): Giáp Tý, Ngọ/Ngọ (offset=0, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 0,
+        "dayBranch": 0,
+        "monthGeneral": 6,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Giáp Tý",
+        "monthGeneralBranch": 6,
+        "monthGeneralVi": "Thắng Quang",
+        "plateOffset": 0,
+        "tongMon": "phuc_ngam",
+        "tongMonVi": "Phục Ngâm",
+        "subType": "tu_nham",
+        "subTypeVi": "Tự Nhâm",
+        "tamTruyenBranches": [
+          2,
+          5,
+          8
+        ],
+        "tamTruyenVi": [
+          "Dần",
+          "Tỵ",
+          "Thân"
+        ],
+        "tamTruyenRelativesVi": [
+          "Huynh Đệ",
+          "Tử Tôn",
+          "Quan Quỷ"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Đằng Xà",
+          "Câu Trận",
+          "Bạch Hổ"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 1,
+        "quyNhanIsForward": true,
+        "tuanKhongBranches": [
+          10,
+          11
+        ],
+        "digest": "c1caf6551fe4384f0a4166875e103017a9489dfa3722f054cf7d1fdc5e1cd4f9"
+      }
+    },
+    {
+      "id": "lr-16-phuc-ngam-bat-ngu-at",
+      "description": "Phục Ngâm — Bất Ngu (Ất day Hạ Tặc Thượng + self-punishment Xung): Ất Sửu, Ngọ/Ngọ (offset=0, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 1,
+        "dayBranch": 1,
+        "monthGeneral": 6,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Ất Sửu",
+        "monthGeneralBranch": 6,
+        "monthGeneralVi": "Thắng Quang",
+        "plateOffset": 0,
+        "tongMon": "phuc_ngam",
+        "tongMonVi": "Phục Ngâm",
+        "subType": "bat_ngu",
+        "subTypeVi": "Bất Ngu",
+        "tamTruyenBranches": [
+          4,
+          10,
+          7
+        ],
+        "tamTruyenVi": [
+          "Thìn",
+          "Tuất",
+          "Mùi"
+        ],
+        "tamTruyenRelativesVi": [
+          "Thê Tài",
+          "Thê Tài",
+          "Thê Tài"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Câu Trận",
+          "Thái Âm",
+          "Bạch Hổ"
+        ],
+        "quyNhanHeavenBranch": 0,
+        "quyNhanEarthBranch": 0,
+        "quyNhanIsForward": true,
+        "tuanKhongBranches": [
+          10,
+          11
+        ],
+        "digest": "b9277c052af90ee742563f2137f5c09e053aac02e5d8e72012f0f68fb5f425bf"
+      }
+    },
+    {
+      "id": "lr-17-phuc-ngam-bat-ngu-quy",
+      "description": "Phục Ngâm — Bất Ngu (Quý day Thượng Khắc Hạ): Quý Hợi, Tý/Tý (offset=0, nighttime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 9,
+        "dayBranch": 11,
+        "monthGeneral": 0,
+        "hourBranch": 0,
+        "isDaytime": false
+      },
+      "expected": {
+        "dayPillarVi": "Quý Hợi",
+        "monthGeneralBranch": 0,
+        "monthGeneralVi": "Thần Hậu",
+        "plateOffset": 0,
+        "tongMon": "phuc_ngam",
+        "tongMonVi": "Phục Ngâm",
+        "subType": "bat_ngu",
+        "subTypeVi": "Bất Ngu",
+        "tamTruyenBranches": [
+          1,
+          10,
+          7
+        ],
+        "tamTruyenVi": [
+          "Sửu",
+          "Tuất",
+          "Mùi"
+        ],
+        "tamTruyenRelativesVi": [
+          "Quan Quỷ",
+          "Quan Quỷ",
+          "Quan Quỷ"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Câu Trận",
+          "Bạch Hổ",
+          "Thái Âm"
+        ],
+        "quyNhanHeavenBranch": 5,
+        "quyNhanEarthBranch": 5,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          0,
+          1
+        ],
+        "digest": "a380640bd170cbb0b7af18b08848efd267aa9ed6c3403af5eb478eaf1f2e80da"
+      }
+    },
+    {
+      "id": "lr-18-phuc-ngam-do-truyen",
+      "description": "Phục Ngâm — Đỗ Truyền (Yin day, no control, Tý-Mão mutual Xung): Đinh Mão, Ngọ/Ngọ (offset=0, nighttime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 3,
+        "dayBranch": 3,
+        "monthGeneral": 6,
+        "hourBranch": 6,
+        "isDaytime": false
+      },
+      "expected": {
+        "dayPillarVi": "Đinh Mão",
+        "monthGeneralBranch": 6,
+        "monthGeneralVi": "Thắng Quang",
+        "plateOffset": 0,
+        "tongMon": "phuc_ngam",
+        "tongMonVi": "Phục Ngâm",
+        "subType": "do_truyen",
+        "subTypeVi": "Đỗ Truyền",
+        "tamTruyenBranches": [
+          3,
+          0,
+          6
+        ],
+        "tamTruyenVi": [
+          "Mão",
+          "Tý",
+          "Ngọ"
+        ],
+        "tamTruyenRelativesVi": [
+          "Phụ Mẫu",
+          "Quan Quỷ",
+          "Huynh Đệ"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Thiên Không",
+          "Huyền Vũ",
+          "Lục Hợp"
+        ],
+        "quyNhanHeavenBranch": 9,
+        "quyNhanEarthBranch": 9,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          10,
+          11
+        ],
+        "digest": "c80b883577e360587934dbb04b3f48a76ed7b431fe142325a33c0322ddb101db"
+      }
+    },
+    {
+      "id": "lr-19-phan-ngam-vo-y",
+      "description": "Phản Ngâm — Vô Y (offset=6 with controls): Giáp Tý, Tý/Ngọ (offset=6, daytime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 0,
+        "dayBranch": 0,
+        "monthGeneral": 0,
+        "hourBranch": 6,
+        "isDaytime": true
+      },
+      "expected": {
+        "dayPillarVi": "Giáp Tý",
+        "monthGeneralBranch": 0,
+        "monthGeneralVi": "Thần Hậu",
+        "plateOffset": 6,
+        "tongMon": "phan_ngam",
+        "tongMonVi": "Phản Ngâm",
+        "subType": "vo_y",
+        "subTypeVi": "Vô Y",
+        "tamTruyenBranches": [
+          2,
+          8,
+          2
+        ],
+        "tamTruyenVi": [
+          "Dần",
+          "Thân",
+          "Dần"
+        ],
+        "tamTruyenRelativesVi": [
+          "Huynh Đệ",
+          "Quan Quỷ",
+          "Huynh Đệ"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Thiên Hậu",
+          "Thanh Long",
+          "Thiên Hậu"
+        ],
+        "quyNhanHeavenBranch": 1,
+        "quyNhanEarthBranch": 7,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          10,
+          11
+        ],
+        "digest": "ca97853978802b4a8d901a8d47b391424cfd696392fef839abb7957f8f6cd377"
+      }
+    },
+    {
+      "id": "lr-20-phan-ngam-tinh-lan",
+      "description": "Phản Ngâm — Tỉnh Lan (offset=6 zero controls, Dịch Mã Sơ Truyền): Tân Sửu, Tý/Ngọ (offset=6, nighttime)",
+      "mode": "direct",
+      "input": {
+        "dayStem": 7,
+        "dayBranch": 1,
+        "monthGeneral": 0,
+        "hourBranch": 6,
+        "isDaytime": false
+      },
+      "expected": {
+        "dayPillarVi": "Tân Sửu",
+        "monthGeneralBranch": 0,
+        "monthGeneralVi": "Thần Hậu",
+        "plateOffset": 6,
+        "tongMon": "phan_ngam",
+        "tongMonVi": "Phản Ngâm",
+        "subType": "tinh_lan",
+        "subTypeVi": "Tỉnh Lan",
+        "tamTruyenBranches": [
+          11,
+          7,
+          4
+        ],
+        "tamTruyenVi": [
+          "Hợi",
+          "Mùi",
+          "Thìn"
+        ],
+        "tamTruyenRelativesVi": [
+          "Tử Tôn",
+          "Phụ Mẫu",
+          "Phụ Mẫu"
+        ],
+        "tamTruyenGeneralsVi": [
+          "Lục Hợp",
+          "Bạch Hổ",
+          "Thái Âm"
+        ],
+        "quyNhanHeavenBranch": 2,
+        "quyNhanEarthBranch": 8,
+        "quyNhanIsForward": false,
+        "tuanKhongBranches": [
+          4,
+          5
+        ],
+        "digest": "3b8e42516c9649e2221361f9a3318acc7329a679fed4f3fb6a96b50f6d99c27b"
+      }
+    }
+  ]
+}

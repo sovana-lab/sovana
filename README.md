@@ -63,7 +63,7 @@ SOVANA also ships as a **Cross-Harness Agent Plugin** — one canonical source o
 
 ### Standalone MCP Config (`npx -y sovana-mcp`)
 
-Supported across **Claude** (Desktop & Code), **Cursor**, **VS Code** (`.vscode/mcp.json`), **Windsurf**, **Antigravity**, **Gemini CLI**, **Continue**, **OpenCode**, and **Codex** — see complete copy-paste configs in [`packages/mcp/README.md`](./packages/mcp/README.md) and the [Interactive AI Agents & MCP Guide](https://vanmenh-tuvi.vercel.app/agents).
+Supported across **Claude** (Desktop & Code), **Cursor**, **VS Code** (`.vscode/mcp.json`), **Windsurf**, **Antigravity**, **Gemini CLI**, **Continue**, **OpenCode**, **Codex**, **Goose**, **Zed**, **Cline**, and **Roo Code** — see complete copy-paste configs in [`docs/CLIENT_SETUP_GUIDES.md`](./docs/CLIENT_SETUP_GUIDES.md), [`packages/mcp/README.md`](./packages/mcp/README.md), and the [Interactive AI Agents & MCP Guide](https://vanmenh-tuvi.vercel.app/agents).
 
 <details open>
 <summary><strong>Claude Desktop / Cursor / Windsurf / Antigravity (JSON)</strong></summary>
